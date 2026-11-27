@@ -1,0 +1,8 @@
+{
+  "name": "dsh-theme-integration",
+  "description": "DSH 主题与界面增强插件：支持 Claude / ChatGPT / Codex / Antigravity / Cursor 品牌图标、标题、问候语、内置字体与模型选择器。",
+  "meta": {
+    "title": "dsh-theme-integration",
+    "description": "DSH 主题与界面增强插件：支持品牌图标、标题、新对话欢迎语、对应工具字体与 Claude 风格模型选择器。"
+  }
+}

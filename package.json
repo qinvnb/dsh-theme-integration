@@ -1,0 +1,59 @@
+{
+  "name": "dsh-theme-integration",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "description": "DSH theme & UI integration plugin: brand identity replacement (Claude, ChatGPT, Codex, Antigravity, Cursor), bundled web fonts, hero greeting customization, and Claude-style model picker.",
+  "engines": {
+    "node": ">=24.9"
+  },
+  "exports": {
+    ".": "./src/index.js",
+    "./client": "./src/client.js",
+    "./icon": "./assets/icon.svg",
+    "./locale/*.json": "./locale/*.json",
+    "./package.json": "./package.json"
+  },
+  "icon": "assets/icon.svg",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-plugin-manager",
+        "@deepseek-ai/dsh-client-ui-settings"
+      ]
+    }
+  },
+  "files": [
+    "src",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE",
+    "assets",
+    "locale"
+  ],
+  "peerDependencies": {
+    "@deepseek-ai/schemastery": "*"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test *.test.mjs",
+    "check": "npm run build && npm test"
+  },
+  "author": "qinvnb",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/qinvnb/dsh-theme-integration.git"
+  },
+  "homepage": "https://github.com/qinvnb/dsh-theme-integration#readme",
+  "bugs": {
+    "url": "https://github.com/qinvnb/dsh-theme-integration/issues"
+  }
+}

@@ -1,0 +1,40 @@
+import React from 'react';
+
+const paths = {
+  check: ['m5 12 4 4L19 6'],
+  search: ['M10.5 3a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15', 'm16 16 5 5'],
+  palette: [
+    'M12 2a10 10 0 0 0 0 20c1.4 0 2.5-1.1 2.5-2.5 0-.6-.2-1.2-.6-1.6-.4-.4-.6-.9-.6-1.5 0-1.4 1.1-2.4 2.5-2.4H18a4 4 0 0 0 4-4c0-4.4-4.5-8-10-8Z',
+    'M7.5 10.5h.01',
+    'M10.5 7.5h.01',
+    'M15.5 7.5h.01',
+  ],
+  sparkles: [
+    'M12 3 13.8 8.2 19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z',
+    'M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z',
+  ],
+  sliders: ['M4 21v-7', 'M4 10V3', 'M12 21v-9', 'M12 8V3', 'M20 21v-5', 'M20 12V3', 'M2 14h4', 'M10 8h4', 'M18 16h4'],
+  type: ['M4 7V4h16v3', 'M9 20h6', 'M12 4v16'],
+  info: ['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18', 'M12 11v6', 'M12 7h.01'],
+  refresh: ['M20 10a8 8 0 0 0-14-5L3 8', 'M3 3v5h5', 'M4 14a8 8 0 0 0 14 5l3-3', 'M21 21v-5h-5'],
+  warning: ['m12 3 10 18H2L12 3Z', 'M12 9v5', 'M12 17h.01'],
+};
+
+export function Icon({ name, size = 16, ...props }) {
+  return React.createElement(
+    'svg',
+    {
+      width: size,
+      height: size,
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 1.65,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      'aria-hidden': true,
+      ...props,
+    },
+    ...(paths[name] ?? paths.info).map((d, i) => React.createElement('path', { key: i, d })),
+  );
+}

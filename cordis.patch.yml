@@ -1,0 +1,4 @@
+- insert:
+    - id: theme-integration
+      name: dsh-theme-integration
+      config: {}
