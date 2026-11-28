@@ -51,12 +51,12 @@ const CODE_FONT_VARS = [
   '--ds-font-family-mono',
 ];
 
-const NON_UI_EXCLUSIONS = ':not(code):not(pre):not(pre *):not(kbd):not(samp):not(tt):not(.katex):not(.katex *):not(.ti-font-sample):not(.cm-editor):not(.cm-editor *):not(.monaco-editor):not(.monaco-editor *):not(svg):not(svg *)';
+const NON_UI_EXCLUSIONS = ':not(code):not(pre):not(pre *):not(kbd):not(samp):not(tt):not(.katex):not(.katex *):not(.ti-font-sample):not(.ti-font-sample *):not(.ti-font-preview-code):not(.cm-editor):not(.cm-editor *):not(.monaco-editor):not(.monaco-editor *):not(svg):not(svg *)';
 
 function resolveFontsBaseUrl(doc) {
   try {
     if (doc?.baseURI) {
-      return new URL('dsh-theme-integration/fonts/', doc.baseURI).href;
+      return new URL('/dsh-theme-integration/fonts/', doc.baseURI).href;
     }
   } catch {
     // Fall back to root-relative route when document.baseURI is unavailable.
@@ -64,20 +64,54 @@ function resolveFontsBaseUrl(doc) {
   return '/dsh-theme-integration/fonts/';
 }
 
-function buildFontFaceRules(fontsBaseUrl) {
-  return [
+function resolveCustomFontUrl(customFontFile, doc) {
+  if (!customFontFile) return null;
+  try {
+    if (doc?.baseURI) {
+      return new URL(customFontFile, doc.baseURI).href;
+    }
+  } catch {
+    // Fall back to root-relative route.
+  }
+  return customFontFile;
+}
+
+function customFontFormat(url) {
+  if (url.endsWith('.woff2')) return 'woff2';
+  if (url.endsWith('.otf')) return 'opentype';
+  return 'truetype';
+}
+
+function buildFontFaceRules(fontsBaseUrl, customFontFile, doc) {
+  const faces = [
     `@font-face{font-family:"DSH Theme Inter";src:url("${fontsBaseUrl}InterVariable.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}`,
+    `@font-face{font-family:"DSH Theme Geist";src:url("${fontsBaseUrl}GeistVariable.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}`,
+    `@font-face{font-family:"DSH Theme Plus Jakarta Sans";src:url("${fontsBaseUrl}PlusJakartaSansVariable.woff2") format("woff2");font-weight:200 800;font-style:normal;font-display:swap}`,
+    `@font-face{font-family:"DSH Theme Outfit";src:url("${fontsBaseUrl}OutfitVariable.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}`,
+    `@font-face{font-family:"DSH Theme Lora";src:url("${fontsBaseUrl}LoraVariable.woff2") format("woff2");font-weight:400 700;font-style:normal;font-display:swap}`,
     `@font-face{font-family:"DSH Theme Noto Serif";src:url("${fontsBaseUrl}NotoSerifVariable.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}`,
+    `@font-face{font-family:"DSH Theme Fira Code";src:url("${fontsBaseUrl}FiraCodeVariable.woff2") format("woff2");font-weight:300 700;font-style:normal;font-display:swap}`,
     `@font-face{font-family:"DSH Theme JetBrains Mono";src:url("${fontsBaseUrl}JetBrainsMonoVariable.woff2") format("woff2");font-weight:100 800;font-style:normal;font-display:swap}`,
     `@font-face{font-family:"DSH Theme JetBrains Mono";src:url("${fontsBaseUrl}JetBrainsMonoItalicVariable.woff2") format("woff2");font-weight:100 800;font-style:italic;font-display:swap}`,
-  ].join('\n');
+  ];
+  const resolvedCustom = resolveCustomFontUrl(customFontFile, doc);
+  if (resolvedCustom) {
+    faces.push(
+      `@font-face{font-family:"DSH Theme Custom";src:url("${resolvedCustom}") format("${customFontFormat(resolvedCustom)}");font-weight:100 900;font-style:normal;font-display:swap}`,
+    );
+  }
+  return faces.join('\n');
 }
 
 export function buildTypographyCss(identity, doc) {
   const { preset, fontProfile, active } = identity;
   const fontsBaseUrl = resolveFontsBaseUrl(doc);
-  const rules = [buildFontFaceRules(fontsBaseUrl)];
+  const rules = [buildFontFaceRules(fontsBaseUrl, fontProfile.customFontFile, doc)];
   const hasTypographyOverride = fontProfile.effectiveStyle !== 'default';
+  const hasMetricOverride =
+    (fontProfile.fontSize ?? 0) > 0 ||
+    (fontProfile.fontLineHeight ?? 0) > 0 ||
+    (fontProfile.fontWeight ?? 0) > 0;
   const hasAccentOverride = Boolean(preset.accent);
 
   if (active) {
@@ -92,7 +126,7 @@ export function buildTypographyCss(identity, doc) {
     );
   }
 
-  if (active || hasTypographyOverride || hasAccentOverride) {
+  if (active || hasTypographyOverride || hasMetricOverride || hasAccentOverride) {
     const rootDecls = [
       `--ti-font-brand:${fontProfile.brandFont}`,
       `--ti-font-hero:${fontProfile.heroFont}`,
@@ -124,30 +158,58 @@ export function buildTypographyCss(identity, doc) {
         rootDecls.push(`${varName}:${fontProfile.proseFont}!important`);
       }
     }
+    if ((fontProfile.fontSize ?? 0) > 0) {
+      rootDecls.push(`--ti-font-size:${fontProfile.fontSize}px`);
+      rootDecls.push(`--dsw-font-markdown-base-font-size:${fontProfile.fontSize}px!important`);
+    }
+    if ((fontProfile.fontLineHeight ?? 0) > 0) {
+      rootDecls.push(`--ti-line-height:${(fontProfile.fontLineHeight / 100).toFixed(2)}`);
+    }
+    if ((fontProfile.fontWeight ?? 0) > 0) {
+      rootDecls.push(`--ti-font-weight:${fontProfile.fontWeight}`);
+    }
     rules.push(`:root,body,[data-ds-dark-theme],[data-theme]{${rootDecls.join(';')}}`);
   }
 
   if (hasTypographyOverride) {
     if (fontProfile.uiFont) {
       rules.push(
-        `html,body,body #root,body button,body input,body textarea,body select,body summary,body [popover],body [role="dialog"],body [role="menu"],body [role="listbox"]{font-family:var(--ti-font-ui)!important}`,
-        `body *${NON_UI_EXCLUSIONS}{font-family:var(--ti-font-ui)!important}`,
+        `:where(html,body,body #root,body button,body input,body textarea,body select,body summary,body [popover],body [role="dialog"],body [role="menu"],body [role="listbox"]){font-family:var(--ti-font-ui)!important}`,
+        `:where(body *${NON_UI_EXCLUSIONS}){font-family:var(--ti-font-ui)!important}`,
       );
     }
     if (fontProfile.proseFont && fontProfile.proseFont !== fontProfile.uiFont) {
       const proseContainers = ':is(h1,h2,h3,h4,h5,h6,.markdown-body,[class*="markdown"],[class*="Markdown"],[class*="prose"],[class*="Prose"])';
       rules.push(
-        `body ${proseContainers},body ${proseContainers} *${NON_UI_EXCLUSIONS}{font-family:var(--ti-font-prose)!important}`,
+        `body ${proseContainers},body ${proseContainers} :where(*${NON_UI_EXCLUSIONS}){font-family:var(--ti-font-prose)!important}`,
       );
     }
     if (fontProfile.codeFont) {
       rules.push(
-        `body :is(code,pre,pre *,kbd,samp,tt,.cm-editor,.cm-editor *,.monaco-editor,.monaco-editor *){font-family:var(--ti-font-code)!important}`,
+        `html body :is(code,pre,pre *,kbd,samp,tt,.cm-editor,.cm-editor *,.monaco-editor,.monaco-editor *,[class*="codeBlock"],[class*="codeBlock"] *){font-family:var(--ti-font-code)!important}`,
       );
     }
     rules.push(
       `body .ti-brand-wordmark{font-family:var(--ti-font-brand)!important}`,
       `body [data-ti-hero-headline],body [data-ti-hero-headline] *{font-family:var(--ti-font-hero)!important}`,
+    );
+  }
+
+  if ((fontProfile.fontSize ?? 0) > 0) {
+    const px = `${fontProfile.fontSize}px`;
+    rules.push(
+      `:where(body,body .markdown-body,body .markdown-body p,body .markdown-body li,body [class*="markdown"] p,body [class*="markdown"] li,body [class*="prose"] p,body [class*="prose"] li,body textarea,body [contenteditable="true"]){font-size:${px}!important}`,
+    );
+  }
+  if ((fontProfile.fontLineHeight ?? 0) > 0) {
+    const lh = (fontProfile.fontLineHeight / 100).toFixed(2);
+    rules.push(
+      `body :is(.markdown-body,[class*="markdown"],[class*="Markdown"],[class*="prose"],[class*="Prose"]) :is(p,li,blockquote,td,th){line-height:${lh}!important}`,
+    );
+  }
+  if ((fontProfile.fontWeight ?? 0) > 0) {
+    rules.push(
+      `:where(body,body p,body li,body textarea,body input){font-weight:${fontProfile.fontWeight}!important}`,
     );
   }
 
@@ -175,6 +237,11 @@ function createIdentityStore(initial) {
         state.fontProfile?.uiFont === next.fontProfile?.uiFont &&
         state.fontProfile?.proseFont === next.fontProfile?.proseFont &&
         state.fontProfile?.codeFont === next.fontProfile?.codeFont &&
+        state.fontProfile?.customFontFile === next.fontProfile?.customFontFile &&
+        state.fontProfile?.codeFontStyle === next.fontProfile?.codeFontStyle &&
+        state.fontProfile?.fontSize === next.fontProfile?.fontSize &&
+        state.fontProfile?.fontLineHeight === next.fontProfile?.fontLineHeight &&
+        state.fontProfile?.fontWeight === next.fontProfile?.fontWeight &&
         state.preset.id === next.preset.id
       ) {
         return;
@@ -338,12 +405,20 @@ export function mountBrandIdentity(ctx, docOverride) {
     let styleEl = null;
     const syncTypographyStyle = () => {
       if (!doc?.head || typeof doc.createElement !== 'function') return;
+      const snap = store.getSnapshot();
       if (!styleEl) {
         styleEl = doc.createElement('style');
         styleEl.setAttribute?.('data-ti-typography', 'true');
         doc.head.appendChild?.(styleEl);
+      } else if (doc.head.lastElementChild && doc.head.lastElementChild !== styleEl) {
+        doc.head.appendChild?.(styleEl);
       }
-      styleEl.textContent = buildTypographyCss(store.getSnapshot(), doc);
+      styleEl.textContent = buildTypographyCss(snap, doc);
+      if (snap.fontProfile?.effectiveStyle && snap.fontProfile.effectiveStyle !== 'default') {
+        doc.documentElement?.setAttribute?.('data-ti-font', snap.fontProfile.effectiveStyle);
+      } else {
+        doc.documentElement?.removeAttribute?.('data-ti-font');
+      }
     };
     const unsubTypography = store.subscribe(() => {
       syncTypographyStyle();
@@ -449,6 +524,7 @@ export function mountBrandIdentity(ctx, docOverride) {
       unsubTypography();
       styleEl?.remove?.();
       styleEl = null;
+      doc?.documentElement?.removeAttribute?.('data-ti-font');
       if (unregisterSlots) {
         unregisterSlots();
         unregisterSlots = null;

@@ -87,36 +87,91 @@ var BRAND_COLORS = {
   antigravity: "#4285f4",
   generic: "currentColor"
 };
-var SERIF_FONT_STACK = '"Anthropic Serif Web Text","Anthropic Serif","DSH Theme Noto Serif","Noto Serif SC","Source Han Serif SC","STSong",Georgia,serif';
-var SANS_FONT_STACK = '"Anthropic Sans Web Text","Anthropic Sans","DSH Theme Inter","Noto Sans SC","Source Han Sans SC","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif';
-var OPENAI_SANS_STACK = '"OpenAI Sans","S\xF6hne","DSH Theme Inter","Noto Sans SC","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif';
-var GOOGLE_SANS_STACK = '"Google Sans","Product Sans","DSH Theme Inter","Noto Sans SC","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif';
-var CURSOR_SANS_STACK = '"DSH Theme Inter","SF Pro Text","Segoe UI Variable","Noto Sans SC","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif';
-var MONO_FONT_STACK = '"Anthropic Mono Web","DSH Theme JetBrains Mono","Noto Sans SC",ui-monospace,Consolas,monospace';
+var SERIF_FONT_STACK = '"DSH Theme Noto Serif","Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",Georgia,serif';
+var LORA_SERIF_STACK = '"DSH Theme Lora","Noto Serif SC","Source Han Serif SC","Songti SC","STSong",Georgia,serif';
+var KAITI_FONT_STACK = '"DSH Theme Lora","LXGW WenKai","LXGW WenKai Screen","STKaiti","KaiTi","Kaiti SC","BiauKai",Georgia,serif';
+var GEIST_SANS_STACK = '"DSH Theme Geist","Noto Sans SC","Source Han Sans SC","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif';
+var JAKARTA_SANS_STACK = '"DSH Theme Plus Jakarta Sans","Noto Sans SC","DengXian","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif';
+var OUTFIT_SANS_STACK = '"DSH Theme Outfit","STXihei","Noto Sans SC","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif';
+var SANS_FONT_STACK = '"DSH Theme Inter","Noto Sans SC","Source Han Sans SC","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif';
+var OPENAI_SANS_STACK = '"OpenAI Sans","S\xF6hne","DSH Theme Plus Jakarta Sans","DSH Theme Inter","Noto Sans SC","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif';
+var GOOGLE_SANS_STACK = '"Google Sans","Product Sans","DSH Theme Outfit","DSH Theme Inter","Noto Sans SC","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif';
+var CURSOR_SANS_STACK = '"DSH Theme Geist","DSH Theme Inter","SF Pro Text","Segoe UI Variable","Noto Sans SC","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif';
+var MONO_FONT_STACK = '"DSH Theme JetBrains Mono","Cascadia Mono","Consolas","Noto Sans SC","Microsoft YaHei UI",ui-monospace,monospace';
+var FIRA_MONO_STACK = '"DSH Theme Fira Code","DSH Theme JetBrains Mono","Cascadia Code","Consolas","Noto Sans SC",ui-monospace,monospace';
+var CASCADIA_MONO_STACK = '"Cascadia Code","Cascadia Mono","DSH Theme JetBrains Mono","Consolas","Noto Sans SC",ui-monospace,monospace';
+var QUICK_SYSTEM_FONTS = Object.freeze([
+  { id: "Noto Sans SC", label: "\u601D\u6E90\u9ED1\u4F53", labelEn: "Noto Sans SC" },
+  { id: "Noto Serif SC", label: "\u601D\u6E90\u5B8B\u4F53", labelEn: "Noto Serif SC" },
+  { id: "DengXian", label: "\u7B49\u7EBF", labelEn: "DengXian" },
+  { id: "STXihei", label: "\u534E\u6587\u7EC6\u9ED1", labelEn: "STXihei" },
+  { id: "STKaiti", label: "\u534E\u6587\u6977\u4F53", labelEn: "STKaiti" },
+  { id: "STFangsong", label: "\u534E\u6587\u4EFF\u5B8B", labelEn: "STFangsong" },
+  { id: "LXGW WenKai", label: "\u971E\u9E5C\u6587\u6977", labelEn: "LXGW WenKai" },
+  { id: "Cascadia Code", label: "Cascadia Code", labelEn: "Cascadia Code" }
+]);
+var CODE_FONT_STYLE_META = Object.freeze({
+  auto: { id: "auto", label: "\u8DDF\u968F\u65B9\u6848", labelEn: "Auto", stack: null },
+  jetbrains: { id: "jetbrains", label: "JetBrains Mono", labelEn: "JetBrains Mono", stack: MONO_FONT_STACK },
+  fira: { id: "fira", label: "Fira Code", labelEn: "Fira Code", stack: FIRA_MONO_STACK },
+  cascadia: { id: "cascadia", label: "Cascadia Code", labelEn: "Cascadia Code", stack: CASCADIA_MONO_STACK },
+  inherit: { id: "inherit", label: "\u8DDF\u968F\u5168\u5C40", labelEn: "Same as UI", stack: "inherit" }
+});
+var CODE_FONT_STYLE_LIST = Object.freeze(Object.values(CODE_FONT_STYLE_META));
 var FONT_STYLE_META = Object.freeze({
   auto: {
     id: "auto",
     label: "\u8DDF\u968F\u54C1\u724C\u5DE5\u5177",
     sampleFont: "inherit",
-    desc: "\u81EA\u52A8\u5339\u914D\u6240\u9009\u54C1\u724C\u5B98\u65B9\u6392\u7248\uFF08Claude \u886C\u7EBF + Inter / ChatGPT\u30FBCursor\u30FBAntigravity \u65E0\u886C\u7EBF / Codex \u4EE3\u7801\u98CE\uFF09"
+    desc: "\u81EA\u52A8\u5339\u914D\u6240\u9009\u54C1\u724C\u5B98\u65B9\u6392\u7248\uFF08Claude \u886C\u7EBF / ChatGPT\u30FBCursor\u30FBAntigravity \u73B0\u4EE3\u65E0\u886C\u7EBF / Codex \u79D1\u6280\u98CE\uFF09"
+  },
+  geist: {
+    id: "geist",
+    label: "\u6781\u7B80\u79D1\u6280 (Geist)",
+    sampleFont: GEIST_SANS_STACK,
+    desc: "Vercel Geist + \u601D\u6E90\u9ED1\u4F53\uFF0C\u6781\u7B80\u9510\u5229\u3001\u6570\u5B57\u4E0E\u82F1\u6587\u6781\u5EA6\u6E05\u723D"
+  },
+  jakarta: {
+    id: "jakarta",
+    label: "\u67D4\u548C\u73B0\u4EE3 (Jakarta)",
+    sampleFont: JAKARTA_SANS_STACK,
+    desc: "Plus Jakarta Sans + \u601D\u6E90\u9ED1\u4F53/\u7B49\u7EBF\uFF0C\u5706\u6DA6\u4EB2\u548C\u7684\u73B0\u4EE3\u5DE5\u4F5C\u53F0\u89C2\u611F"
+  },
+  outfit: {
+    id: "outfit",
+    label: "\u8F7B\u76C8\u51E0\u4F55 (Outfit)",
+    sampleFont: OUTFIT_SANS_STACK,
+    desc: "Outfit + \u534E\u6587\u7EC6\u9ED1/\u601D\u6E90\u9ED1\u4F53\uFF0C\u8F7B\u5FEB\u901A\u900F\u3001\u89C6\u89C9\u8D1F\u62C5\u6781\u4F4E"
+  },
+  editorial: {
+    id: "editorial",
+    label: "\u5178\u96C5\u4E66\u5377 (Lora)",
+    sampleFont: LORA_SERIF_STACK,
+    desc: "Lora \u4F18\u96C5\u886C\u7EBF + \u601D\u6E90\u5B8B\u4F53\uFF0C\u9002\u5408\u957F\u6587\u9605\u8BFB\u4E0E\u6DF1\u5EA6\u601D\u8003"
   },
   claude: {
     id: "claude",
-    label: "Claude \u886C\u7EBF\u4F53",
+    label: "Claude \u7ECF\u5178\u886C\u7EBF",
     sampleFont: SERIF_FONT_STACK,
-    desc: "\u4F7F\u7528 Claude \u63D2\u4EF6\u5185\u7F6E Noto Serif \u6807\u9898/\u6B63\u6587 + Inter \u754C\u9762 + JetBrains Mono \u4EE3\u7801\u5B57\u4F53"
+    desc: "Noto Serif + \u601D\u6E90\u5B8B\u4F53\u5168\u5C40\u886C\u7EBF\u6392\u7248\uFF0C\u4EE3\u7801\u5757\u4FDD\u6301\u7B49\u5BBD"
+  },
+  kaiti: {
+    id: "kaiti",
+    label: "\u6E29\u6DA6\u6977\u4E66 (\u6977\u4F53)",
+    sampleFont: KAITI_FONT_STACK,
+    desc: "Lora \u82F1\u6587 + \u971E\u9E5C\u6587\u6977 / \u534E\u6587\u6977\u4F53\uFF0C\u6E29\u6DA6\u67D4\u548C\u7684\u4E2D\u6587\u9605\u8BFB\u4F53\u9A8C"
   },
   inter: {
     id: "inter",
-    label: "\u73B0\u4EE3\u65E0\u886C\u7EBF (Inter)",
+    label: "\u7ECF\u5178\u65E0\u886C\u7EBF (Inter)",
     sampleFont: SANS_FONT_STACK,
-    desc: "\u5168\u754C\u9762\u4E0E\u6B63\u6587\u4F7F\u7528\u5185\u7F6E Inter Variable \u65E0\u886C\u7EBF\u5B57\u4F53\uFF0C\u8D34\u8FD1 ChatGPT / Cursor / Antigravity"
+    desc: "Inter Variable + \u601D\u6E90\u9ED1\u4F53\uFF0C\u7ECF\u5178\u4E2D\u6027\u9AD8\u53EF\u8BFB\u6027\u754C\u9762\u5B57\u4F53"
   },
   mono: {
     id: "mono",
-    label: "\u5F00\u53D1\u8005\u7B49\u5BBD (Mono)",
-    sampleFont: MONO_FONT_STACK,
-    desc: "\u4F7F\u7528\u5185\u7F6E JetBrains Mono \u53EF\u53D8\u7B49\u5BBD\u5B57\u4F53\u7EDF\u4E00\u754C\u9762\u3001\u6807\u9898\u4E0E\u6B63\u6587"
+    label: "\u5F00\u53D1\u8005\u7B49\u5BBD (Fira)",
+    sampleFont: FIRA_MONO_STACK,
+    desc: "Fira Code / JetBrains Mono \u5168\u754C\u9762\u7B49\u5BBD\uFF0C\u6781\u5BA2\u7EC8\u7AEF\u98CE\u683C"
   },
   default: {
     id: "default",
@@ -151,7 +206,7 @@ var BRAND_PRESET_META = Object.freeze({
     accent: "#d97757",
     brandFontStyle: "claude",
     brandFont: SERIF_FONT_STACK,
-    uiFont: SANS_FONT_STACK,
+    uiFont: SERIF_FONT_STACK,
     proseFont: SERIF_FONT_STACK,
     codeFont: MONO_FONT_STACK,
     wordmarkWeight: 500,
@@ -300,10 +355,28 @@ function prependFontStack(customFont, fallbackStack) {
   if (!customFont) return fallbackStack;
   return `${customFont}, ${fallbackStack}`;
 }
+var STYLE_FONT_MAP = Object.freeze({
+  geist: { ui: GEIST_SANS_STACK, prose: GEIST_SANS_STACK, code: MONO_FONT_STACK },
+  jakarta: { ui: JAKARTA_SANS_STACK, prose: JAKARTA_SANS_STACK, code: MONO_FONT_STACK },
+  outfit: { ui: OUTFIT_SANS_STACK, prose: OUTFIT_SANS_STACK, code: MONO_FONT_STACK },
+  editorial: { ui: LORA_SERIF_STACK, prose: LORA_SERIF_STACK, code: MONO_FONT_STACK },
+  claude: { ui: SERIF_FONT_STACK, prose: SERIF_FONT_STACK, code: MONO_FONT_STACK },
+  kaiti: { ui: KAITI_FONT_STACK, prose: KAITI_FONT_STACK, code: MONO_FONT_STACK },
+  inter: { ui: SANS_FONT_STACK, prose: SANS_FONT_STACK, code: MONO_FONT_STACK },
+  mono: { ui: FIRA_MONO_STACK, prose: FIRA_MONO_STACK, code: FIRA_MONO_STACK }
+});
 function resolveFontProfile(config, presetId) {
   const styleId = normalizeFontStyleId(config?.fontStyle);
   const preset = BRAND_PRESET_META[presetId] ?? BRAND_PRESET_META.deepseek;
   const customFont = sanitizeCustomFontFamily(config?.customFontFamily);
+  const customFontFile = typeof config?.customFontFile === "string" && /^\/dsh-theme-integration\/fonts\/custom\/[a-f0-9-]{36}\.(woff2|ttf|otf)$/.test(config.customFontFile.trim()) ? config.customFontFile.trim() : "";
+  const codeFontStyle = CODE_FONT_STYLE_META[config?.codeFontStyle] ? config.codeFontStyle : "auto";
+  const rawFontSize = Number(config?.fontSize);
+  const fontSize = Number.isFinite(rawFontSize) && rawFontSize > 0 ? Math.max(12, Math.min(20, Math.round(rawFontSize))) : 0;
+  const rawLineHeight = Number(config?.fontLineHeight);
+  const fontLineHeight = Number.isFinite(rawLineHeight) && rawLineHeight > 0 ? Math.max(130, Math.min(210, Math.round(rawLineHeight))) : 0;
+  const rawWeight = Number(config?.fontWeight);
+  const fontWeight = [300, 350, 400, 500, 600].includes(rawWeight) ? rawWeight : 0;
   let base;
   if (styleId === "auto") {
     if (preset.brandFontStyle === "default") {
@@ -327,35 +400,16 @@ function resolveFontProfile(config, presetId) {
         codeFont: preset.codeFont
       };
     }
-  } else if (styleId === "claude") {
+  } else if (STYLE_FONT_MAP[styleId]) {
+    const entry = STYLE_FONT_MAP[styleId];
     base = {
       styleId,
-      effectiveStyle: "claude",
-      brandFont: SERIF_FONT_STACK,
-      heroFont: SERIF_FONT_STACK,
-      uiFont: SANS_FONT_STACK,
-      proseFont: SERIF_FONT_STACK,
-      codeFont: MONO_FONT_STACK
-    };
-  } else if (styleId === "inter") {
-    base = {
-      styleId,
-      effectiveStyle: "inter",
-      brandFont: SANS_FONT_STACK,
-      heroFont: SANS_FONT_STACK,
-      uiFont: SANS_FONT_STACK,
-      proseFont: SANS_FONT_STACK,
-      codeFont: MONO_FONT_STACK
-    };
-  } else if (styleId === "mono") {
-    base = {
-      styleId,
-      effectiveStyle: "mono",
-      brandFont: MONO_FONT_STACK,
-      heroFont: MONO_FONT_STACK,
-      uiFont: MONO_FONT_STACK,
-      proseFont: MONO_FONT_STACK,
-      codeFont: MONO_FONT_STACK
+      effectiveStyle: styleId,
+      brandFont: entry.prose,
+      heroFont: entry.prose,
+      uiFont: entry.ui,
+      proseFont: entry.prose,
+      codeFont: entry.code
     };
   } else {
     base = {
@@ -368,22 +422,53 @@ function resolveFontProfile(config, presetId) {
       codeFont: null
     };
   }
-  if (!customFont) {
-    return { ...base, customFont: "" };
+  const leadingFonts = [];
+  if (customFontFile) leadingFonts.push('"DSH Theme Custom"');
+  if (customFont) leadingFonts.push(customFont);
+  const customPrefix = leadingFonts.join(", ");
+  let uiFont = base.uiFont;
+  let proseFont = base.proseFont;
+  let brandFont = base.brandFont;
+  let heroFont = base.heroFont;
+  let codeFont = base.codeFont;
+  let effectiveStyle = base.effectiveStyle;
+  if (customPrefix) {
+    const fallbackUi = uiFont ?? GEIST_SANS_STACK;
+    const fallbackProse = proseFont ?? fallbackUi;
+    const fallbackBrand = effectiveStyle === "default" ? fallbackUi : brandFont;
+    effectiveStyle = effectiveStyle === "default" ? "custom" : effectiveStyle;
+    brandFont = prependFontStack(customPrefix, fallbackBrand);
+    heroFont = prependFontStack(customPrefix, fallbackBrand);
+    uiFont = prependFontStack(customPrefix, fallbackUi);
+    proseFont = prependFontStack(customPrefix, fallbackProse);
+    if (styleId === "mono") {
+      codeFont = prependFontStack(customPrefix, codeFont ?? FIRA_MONO_STACK);
+    } else {
+      codeFont = codeFont ?? MONO_FONT_STACK;
+    }
   }
-  const fallbackUi = base.uiFont ?? SANS_FONT_STACK;
-  const fallbackProse = base.proseFont ?? fallbackUi;
-  const fallbackBrand = base.effectiveStyle === "default" ? fallbackUi : base.brandFont;
-  const fallbackCode = base.codeFont ?? MONO_FONT_STACK;
+  if (codeFontStyle !== "auto") {
+    if (codeFontStyle === "inherit") {
+      codeFont = uiFont ?? "inherit";
+    } else {
+      codeFont = CODE_FONT_STYLE_META[codeFontStyle].stack;
+    }
+    if (effectiveStyle === "default") effectiveStyle = "custom";
+  }
   return {
-    ...base,
-    effectiveStyle: base.effectiveStyle === "default" ? "custom" : base.effectiveStyle,
+    styleId,
+    effectiveStyle,
+    brandFont,
+    heroFont,
+    uiFont,
+    proseFont,
+    codeFont,
     customFont,
-    brandFont: prependFontStack(customFont, fallbackBrand),
-    heroFont: prependFontStack(customFont, fallbackBrand),
-    uiFont: prependFontStack(customFont, fallbackUi),
-    proseFont: prependFontStack(customFont, fallbackProse),
-    codeFont: styleId === "mono" ? prependFontStack(customFont, fallbackCode) : fallbackCode
+    customFontFile,
+    codeFontStyle,
+    fontSize,
+    fontLineHeight,
+    fontWeight
   };
 }
 function resolveBrandIdentity(config) {
@@ -499,12 +584,18 @@ function resolveEffortAccent(effortState) {
 }
 
 // client/service-utils.js
+var ALL_BACKGROUND_REGIONS = Object.freeze(["main", "sidebar", "rightPanel", "cards"]);
 var DEFAULT_THEME_CONFIG = Object.freeze({
   brandPreset: "deepseek",
   customTitle: "",
   customGreeting: "",
   fontStyle: "auto",
   customFontFamily: "",
+  customFontFile: "",
+  codeFontStyle: "auto",
+  fontSize: 0,
+  fontLineHeight: 0,
+  fontWeight: 0,
   backgroundMode: "none",
   backgroundPreset: "aurora",
   backgroundImage: "",
@@ -512,14 +603,45 @@ var DEFAULT_THEME_CONFIG = Object.freeze({
   backgroundFit: "cover",
   backgroundOpacity: 82,
   backgroundBlur: 0,
+  backgroundMaskColor: "auto",
+  backgroundMaskOpacity: 32,
+  backgroundRegions: ALL_BACKGROUND_REGIONS.join(","),
   enhancedModelPicker: true
 });
 var VALID_BG_MODES = /* @__PURE__ */ new Set(["none", "preset", "image", "url"]);
 var VALID_BG_FITS = /* @__PURE__ */ new Set(["cover", "contain", "tile"]);
+var VALID_BG_MASK_MODES = /* @__PURE__ */ new Set(["auto", "dark", "light", "accent"]);
+var VALID_CODE_FONT_STYLES = /* @__PURE__ */ new Set(["auto", "jetbrains", "fira", "cascadia", "inherit"]);
+var VALID_FONT_WEIGHTS = /* @__PURE__ */ new Set([0, 300, 350, 400, 500, 600]);
+var HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+var CUSTOM_FONT_URL_RE = /^\/dsh-theme-integration\/fonts\/custom\/[a-f0-9-]{36}\.(woff2|ttf|otf)$/;
 function clampNumber(value, min, max, fallback) {
   const num = Number(value);
   if (!Number.isFinite(num)) return fallback;
   return Math.max(min, Math.min(max, Math.round(num)));
+}
+function normalizeMaskColor(raw) {
+  if (typeof raw !== "string") return DEFAULT_THEME_CONFIG.backgroundMaskColor;
+  const trimmed = raw.trim();
+  if (VALID_BG_MASK_MODES.has(trimmed)) return trimmed;
+  if (HEX_COLOR_RE.test(trimmed)) return trimmed.toLowerCase();
+  return DEFAULT_THEME_CONFIG.backgroundMaskColor;
+}
+function isSafeCustomFontUrl(raw) {
+  return typeof raw === "string" && CUSTOM_FONT_URL_RE.test(raw.trim());
+}
+function parseBackgroundRegions(raw) {
+  if (Array.isArray(raw)) {
+    return ALL_BACKGROUND_REGIONS.filter((id) => raw.includes(id));
+  }
+  if (typeof raw === "string") {
+    const tokens = new Set(raw.split(",").map((s) => s.trim()).filter(Boolean));
+    return ALL_BACKGROUND_REGIONS.filter((id) => tokens.has(id));
+  }
+  return [...ALL_BACKGROUND_REGIONS];
+}
+function serializeBackgroundRegions(list) {
+  return parseBackgroundRegions(list).join(",");
 }
 function readService(scope, name) {
   if (typeof scope?.get === "function") return scope.get(name);
@@ -539,6 +661,14 @@ function normalizeThemeConfig(value) {
   const customGreeting = typeof value?.customGreeting === "string" ? value.customGreeting : "";
   const fontStyle = typeof value?.fontStyle === "string" && value.fontStyle ? value.fontStyle : DEFAULT_THEME_CONFIG.fontStyle;
   const customFontFamily = typeof value?.customFontFamily === "string" ? value.customFontFamily : "";
+  const customFontFile = isSafeCustomFontUrl(value?.customFontFile) ? value.customFontFile.trim() : "";
+  const codeFontStyle = VALID_CODE_FONT_STYLES.has(value?.codeFontStyle) ? value.codeFontStyle : DEFAULT_THEME_CONFIG.codeFontStyle;
+  const rawFontSize = Number(value?.fontSize);
+  const fontSize = Number.isFinite(rawFontSize) && rawFontSize > 0 ? Math.max(12, Math.min(20, Math.round(rawFontSize))) : 0;
+  const rawLineHeight = Number(value?.fontLineHeight);
+  const fontLineHeight = Number.isFinite(rawLineHeight) && rawLineHeight > 0 ? Math.max(130, Math.min(210, Math.round(rawLineHeight))) : 0;
+  const rawFontWeight = Number(value?.fontWeight);
+  const fontWeight = VALID_FONT_WEIGHTS.has(rawFontWeight) ? rawFontWeight : 0;
   const backgroundMode = VALID_BG_MODES.has(value?.backgroundMode) ? value.backgroundMode : DEFAULT_THEME_CONFIG.backgroundMode;
   const backgroundPreset = typeof value?.backgroundPreset === "string" && value.backgroundPreset ? value.backgroundPreset : DEFAULT_THEME_CONFIG.backgroundPreset;
   const backgroundImage = typeof value?.backgroundImage === "string" ? value.backgroundImage : "";
@@ -546,6 +676,9 @@ function normalizeThemeConfig(value) {
   const backgroundFit = VALID_BG_FITS.has(value?.backgroundFit) ? value.backgroundFit : DEFAULT_THEME_CONFIG.backgroundFit;
   const backgroundOpacity = clampNumber(value?.backgroundOpacity, 0, 100, DEFAULT_THEME_CONFIG.backgroundOpacity);
   const backgroundBlur = clampNumber(value?.backgroundBlur, 0, 24, DEFAULT_THEME_CONFIG.backgroundBlur);
+  const backgroundMaskColor = normalizeMaskColor(value?.backgroundMaskColor);
+  const backgroundMaskOpacity = clampNumber(value?.backgroundMaskOpacity, 0, 95, DEFAULT_THEME_CONFIG.backgroundMaskOpacity);
+  const backgroundRegions = value?.backgroundRegions === void 0 ? DEFAULT_THEME_CONFIG.backgroundRegions : serializeBackgroundRegions(value.backgroundRegions);
   const enhancedModelPicker = value?.enhancedModelPicker !== false;
   return {
     brandPreset,
@@ -553,6 +686,11 @@ function normalizeThemeConfig(value) {
     customGreeting,
     fontStyle,
     customFontFamily,
+    customFontFile,
+    codeFontStyle,
+    fontSize,
+    fontLineHeight,
+    fontWeight,
     backgroundMode,
     backgroundPreset,
     backgroundImage,
@@ -560,6 +698,9 @@ function normalizeThemeConfig(value) {
     backgroundFit,
     backgroundOpacity,
     backgroundBlur,
+    backgroundMaskColor,
+    backgroundMaskOpacity,
+    backgroundRegions,
     enhancedModelPicker
   };
 }
@@ -610,7 +751,9 @@ function watchThemeConfig(child, onChange) {
 
 // client/background.js
 var BG_LAYER_ATTR = "data-ti-bg-layer";
+var BG_MASK_ATTR = "data-ti-bg-mask";
 var BG_ACTIVE_ATTR = "data-ti-bg-active";
+var BG_REGIONS_ATTR = "data-ti-bg-regions";
 var BG_STYLE_ATTR = "data-ti-bg-style";
 var HOST_BG_PREFIX = "/dsh-theme-integration/bg/file/";
 function isSafeBackgroundUrl(raw) {
@@ -636,20 +779,56 @@ function resolveHostedUrl(pathOrUrl, doc) {
   if (trimmed.startsWith(HOST_BG_PREFIX)) {
     try {
       if (doc?.baseURI) {
-        return new URL(trimmed.replace(/^\/+/, ""), doc.baseURI).href;
+        return new URL(trimmed, doc.baseURI).href;
       }
     } catch {
     }
   }
   return trimmed;
 }
+function hexToRgba(hex, alpha) {
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+function resolveMaskColors(maskColor, maskOpacity) {
+  const alpha = Number((Math.max(0, Math.min(95, maskOpacity)) / 100).toFixed(3));
+  if (alpha <= 0) {
+    return { light: "transparent", dark: "transparent" };
+  }
+  if (maskColor === "dark") {
+    const c = `rgba(0,0,0,${alpha})`;
+    return { light: c, dark: c };
+  }
+  if (maskColor === "light") {
+    const c = `rgba(255,255,255,${alpha})`;
+    return { light: c, dark: c };
+  }
+  if (maskColor === "accent") {
+    const pct = Math.round(alpha * 100);
+    const c = `color-mix(in srgb,var(--ti-accent,var(--dsw-alias-state-business-primary,#4d6bfe)) ${pct}%,transparent)`;
+    return { light: c, dark: c };
+  }
+  if (/^#[0-9a-f]{6}$/i.test(maskColor)) {
+    const c = hexToRgba(maskColor, alpha);
+    return { light: c, dark: c };
+  }
+  return {
+    light: `rgba(255,255,255,${alpha})`,
+    dark: `rgba(10,12,16,${alpha})`
+  };
+}
 function resolveBackgroundSpec(config, doc) {
   const mode = config?.backgroundMode ?? "none";
   const fit = config?.backgroundFit ?? "cover";
   const opacity = Number.isFinite(Number(config?.backgroundOpacity)) ? Math.max(0, Math.min(100, Math.round(Number(config.backgroundOpacity)))) : 82;
   const blur = Number.isFinite(Number(config?.backgroundBlur)) ? Math.max(0, Math.min(24, Math.round(Number(config.backgroundBlur)))) : 0;
-  if (mode === "none") {
-    return { active: false, mode, fit, opacity, blur, lightCss: null, darkCss: null };
+  const maskColor = normalizeMaskColor(config?.backgroundMaskColor);
+  const maskOpacity = Number.isFinite(Number(config?.backgroundMaskOpacity)) ? Math.max(0, Math.min(95, Math.round(Number(config.backgroundMaskOpacity)))) : 32;
+  const regions = parseBackgroundRegions(config?.backgroundRegions);
+  if (mode === "none" || regions.length === 0) {
+    return { active: false, mode, fit, opacity, blur, maskColor, maskOpacity, regions, lightCss: null, darkCss: null };
   }
   if (mode === "preset") {
     const preset = BACKGROUND_PRESET_META[config?.backgroundPreset] ?? BACKGROUND_PRESET_META.aurora;
@@ -660,13 +839,16 @@ function resolveBackgroundSpec(config, doc) {
       fit: "cover",
       opacity,
       blur,
+      maskColor,
+      maskOpacity,
+      regions,
       lightCss: preset.light,
       darkCss: preset.dark
     };
   }
   const source = mode === "image" ? config?.backgroundImage : config?.backgroundUrl;
   if (!isSafeBackgroundUrl(source)) {
-    return { active: false, mode, fit, opacity, blur, lightCss: null, darkCss: null };
+    return { active: false, mode, fit, opacity, blur, maskColor, maskOpacity, regions, lightCss: null, darkCss: null };
   }
   const resolved = resolveHostedUrl(source, doc);
   const bgUrl = `url("${escapeCssUrl(resolved)}")`;
@@ -677,44 +859,86 @@ function resolveBackgroundSpec(config, doc) {
     fit,
     opacity,
     blur,
+    maskColor,
+    maskOpacity,
+    regions,
     lightCss: bgUrl,
     darkCss: bgUrl
   };
 }
 function buildBackgroundCss(spec) {
   if (!spec?.active) return "";
-  const strength = spec.opacity / 100;
-  const canvasAlphaLight = Number((0.96 - strength * 0.68).toFixed(3));
-  const canvasAlphaDark = Number((0.95 - strength * 0.68).toFixed(3));
-  const sidebarAlphaLight = Number((0.94 - strength * 0.56).toFixed(3));
-  const sidebarAlphaDark = Number((0.94 - strength * 0.56).toFixed(3));
-  const layer1AlphaLight = Number((0.96 - strength * 0.24).toFixed(3));
-  const layer1AlphaDark = Number((0.94 - strength * 0.24).toFixed(3));
-  const cardAlphaLight = Number((0.92 - strength * 0.22).toFixed(3));
-  const cardAlphaDark = Number((0.9 - strength * 0.22).toFixed(3));
+  const regionSet = new Set(spec.regions ?? []);
+  const hasMain = regionSet.has("main");
+  const hasSidebar = regionSet.has("sidebar");
+  const hasRightPanel = regionSet.has("rightPanel");
+  const hasCards = regionSet.has("cards");
+  const layerOpacity = Number((spec.opacity / 100).toFixed(3));
   const bgSize = spec.fit === "tile" ? "auto" : spec.fit === "contain" ? "contain" : "cover";
   const bgRepeat = spec.fit === "tile" ? "repeat" : "no-repeat";
   const blurFilter = spec.blur > 0 ? `blur(${spec.blur}px)` : "none";
   const blurScale = spec.blur > 0 ? "scale(1.06)" : "none";
-  return [
+  const mask = resolveMaskColors(spec.maskColor, spec.maskOpacity);
+  const rules = [
     `html[${BG_ACTIVE_ATTR}="true"],html[${BG_ACTIVE_ATTR}="true"] body{background:transparent!important}`,
-    `[${BG_LAYER_ATTR}="true"]{position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:${spec.lightCss};background-size:${bgSize};background-position:center;background-repeat:${bgRepeat};filter:${blurFilter};transform:${blurScale};transition:opacity 180ms ease,filter 180ms ease}`,
+    `[${BG_LAYER_ATTR}="true"]{position:fixed;inset:0;z-index:-2;pointer-events:none;background-image:${spec.lightCss};background-size:${bgSize};background-position:center;background-repeat:${bgRepeat};opacity:${layerOpacity};filter:${blurFilter};transform:${blurScale};transition:opacity 160ms ease,filter 160ms ease}`,
     `body[data-ds-dark-theme] [${BG_LAYER_ATTR}="true"],[data-ds-dark-theme] [${BG_LAYER_ATTR}="true"]{background-image:${spec.darkCss}}`,
-    `html[${BG_ACTIVE_ATTR}="true"],html[${BG_ACTIVE_ATTR}="true"] body{--dsw-alias-bg-base:rgba(255,255,255,${canvasAlphaLight})!important;--dsw-specific-sidebar-fill:rgba(247,248,250,${sidebarAlphaLight})!important;--dsw-alias-bg-layer-1:rgba(255,255,255,${layer1AlphaLight});--dsw-alias-settings-card-fill:rgba(255,255,255,${cardAlphaLight})}`,
-    `html[${BG_ACTIVE_ATTR}="true"] body[data-ds-dark-theme],html[${BG_ACTIVE_ATTR}="true"] [data-ds-dark-theme]{--dsw-alias-bg-base:rgba(18,20,24,${canvasAlphaDark})!important;--dsw-specific-sidebar-fill:rgba(15,17,21,${sidebarAlphaDark})!important;--dsw-alias-bg-layer-1:rgba(28,30,36,${layer1AlphaDark});--dsw-alias-settings-card-fill:rgba(28,30,36,${cardAlphaDark})}`,
-    `html[${BG_ACTIVE_ATTR}="true"] .dshDesktopSidebarSurface{--dsw-specific-sidebar-fill:inherit!important;background-color:transparent!important}`
-  ].join("\n");
+    `[${BG_MASK_ATTR}="true"]{position:fixed;inset:0;z-index:-1;pointer-events:none;background:${mask.light};transition:background-color 160ms ease}`,
+    `body[data-ds-dark-theme] [${BG_MASK_ATTR}="true"],[data-ds-dark-theme] [${BG_MASK_ATTR}="true"]{background:${mask.dark}}`
+  ];
+  if (hasMain) {
+    rules.push(
+      `html[${BG_ACTIVE_ATTR}="true"],html[${BG_ACTIVE_ATTR}="true"] body{--dsw-alias-bg-base:transparent!important}`,
+      `html[${BG_ACTIVE_ATTR}="true"] body[data-ds-dark-theme],html[${BG_ACTIVE_ATTR}="true"] [data-ds-dark-theme]{--dsw-alias-bg-base:transparent!important}`
+    );
+  } else {
+    rules.push(
+      `html[${BG_ACTIVE_ATTR}="true"] :is(main,[role="main"]){background-color:var(--dsw-alias-bg-base,#ffffff)!important}`,
+      `html[${BG_ACTIVE_ATTR}="true"] body[data-ds-dark-theme] :is(main,[role="main"]),html[${BG_ACTIVE_ATTR}="true"] [data-ds-dark-theme] :is(main,[role="main"]){background-color:var(--dsw-alias-bg-base,#121418)!important}`
+    );
+  }
+  if (hasSidebar) {
+    rules.push(
+      `html[${BG_ACTIVE_ATTR}="true"] :is(.dshDesktopSidebarSurface,aside:not([data-sidebar-right-panel]),[data-sidebar-collapsed]){--dsw-specific-sidebar-fill:transparent!important;background-color:transparent!important}`
+    );
+  } else {
+    rules.push(
+      `html[${BG_ACTIVE_ATTR}="true"] :is(.dshDesktopSidebarSurface,aside:not([data-sidebar-right-panel])){background-color:var(--dsw-specific-sidebar-fill,#f7f8fa)!important}`,
+      `html[${BG_ACTIVE_ATTR}="true"] body[data-ds-dark-theme] :is(.dshDesktopSidebarSurface,aside:not([data-sidebar-right-panel])),html[${BG_ACTIVE_ATTR}="true"] [data-ds-dark-theme] :is(.dshDesktopSidebarSurface,aside:not([data-sidebar-right-panel])){background-color:var(--dsw-specific-sidebar-fill,#16181d)!important}`
+    );
+  }
+  if (hasRightPanel) {
+    rules.push(
+      `html[${BG_ACTIVE_ATTR}="true"] :is([data-sidebar-right-panel],[data-sidebar-right-panel] [data-dockkit-host=dock] > section,[data-sidebar-right-panel] [data-dockkit-empty]){--dsw-specific-sidebar-fill:transparent!important;background-color:transparent!important}`
+    );
+  } else {
+    rules.push(
+      `html[${BG_ACTIVE_ATTR}="true"] :is([data-sidebar-right-panel],[data-sidebar-right-panel] [data-dockkit-host=dock] > section,[data-sidebar-right-panel] [data-dockkit-empty]){background-color:var(--dsw-alias-bg-layer-1,#ffffff)!important}`,
+      `html[${BG_ACTIVE_ATTR}="true"] body[data-ds-dark-theme] :is([data-sidebar-right-panel],[data-sidebar-right-panel] [data-dockkit-host=dock] > section,[data-sidebar-right-panel] [data-dockkit-empty]),html[${BG_ACTIVE_ATTR}="true"] [data-ds-dark-theme] :is([data-sidebar-right-panel],[data-sidebar-right-panel] [data-dockkit-host=dock] > section,[data-sidebar-right-panel] [data-dockkit-empty]){background-color:var(--dsw-alias-bg-layer-1,#1e2026)!important}`
+    );
+  }
+  if (hasCards) {
+    rules.push(
+      `html[${BG_ACTIVE_ATTR}="true"],html[${BG_ACTIVE_ATTR}="true"] body{--dsw-alias-bg-layer-1:rgba(255,255,255,.78);--dsw-alias-settings-card-fill:rgba(255,255,255,.74)}`,
+      `html[${BG_ACTIVE_ATTR}="true"] body[data-ds-dark-theme],html[${BG_ACTIVE_ATTR}="true"] [data-ds-dark-theme]{--dsw-alias-bg-layer-1:rgba(26,28,34,.78);--dsw-alias-settings-card-fill:rgba(26,28,34,.74)}`
+    );
+  }
+  return rules.join("\n");
 }
 function mountBackground(ctx, docOverride) {
   const doc = docOverride ?? (typeof document !== "undefined" ? document : null);
   let layerEl = null;
+  let maskEl = null;
   let styleEl = null;
   const teardown = () => {
+    maskEl?.remove?.();
+    maskEl = null;
     layerEl?.remove?.();
     layerEl = null;
     styleEl?.remove?.();
     styleEl = null;
     doc?.documentElement?.removeAttribute?.(BG_ACTIVE_ATTR);
+    doc?.documentElement?.removeAttribute?.(BG_REGIONS_ATTR);
   };
   const applyConfig = (cfg) => {
     if (!doc?.head || !doc?.body || typeof doc.createElement !== "function") return;
@@ -733,6 +957,18 @@ function mountBackground(ctx, docOverride) {
         doc.body.appendChild?.(layerEl);
       }
     }
+    if (!maskEl) {
+      maskEl = doc.createElement("div");
+      maskEl.setAttribute?.(BG_MASK_ATTR, "true");
+      maskEl.setAttribute?.("aria-hidden", "true");
+      if (typeof doc.body.insertBefore === "function" && layerEl.nextElementSibling) {
+        doc.body.insertBefore(maskEl, layerEl.nextElementSibling);
+      } else if (typeof doc.body.prepend === "function") {
+        doc.body.appendChild?.(maskEl);
+      } else {
+        doc.body.appendChild?.(maskEl);
+      }
+    }
     if (!styleEl) {
       styleEl = doc.createElement("style");
       styleEl.setAttribute?.(BG_STYLE_ATTR, "true");
@@ -740,6 +976,7 @@ function mountBackground(ctx, docOverride) {
     }
     styleEl.textContent = buildBackgroundCss(spec);
     doc.documentElement?.setAttribute?.(BG_ACTIVE_ATTR, "true");
+    doc.documentElement?.setAttribute?.(BG_REGIONS_ATTR, spec.regions.join(" "));
   };
   const stopWatch = watchThemeConfig(ctx, applyConfig);
   ctx.effect?.(() => () => {
@@ -1046,29 +1283,57 @@ var CODE_FONT_VARS = [
   "--ds-font-family-code",
   "--ds-font-family-mono"
 ];
-var NON_UI_EXCLUSIONS = ":not(code):not(pre):not(pre *):not(kbd):not(samp):not(tt):not(.katex):not(.katex *):not(.ti-font-sample):not(.cm-editor):not(.cm-editor *):not(.monaco-editor):not(.monaco-editor *):not(svg):not(svg *)";
+var NON_UI_EXCLUSIONS = ":not(code):not(pre):not(pre *):not(kbd):not(samp):not(tt):not(.katex):not(.katex *):not(.ti-font-sample):not(.ti-font-sample *):not(.ti-font-preview-code):not(.cm-editor):not(.cm-editor *):not(.monaco-editor):not(.monaco-editor *):not(svg):not(svg *)";
 function resolveFontsBaseUrl(doc) {
   try {
     if (doc?.baseURI) {
-      return new URL("dsh-theme-integration/fonts/", doc.baseURI).href;
+      return new URL("/dsh-theme-integration/fonts/", doc.baseURI).href;
     }
   } catch {
   }
   return "/dsh-theme-integration/fonts/";
 }
-function buildFontFaceRules(fontsBaseUrl) {
-  return [
+function resolveCustomFontUrl(customFontFile, doc) {
+  if (!customFontFile) return null;
+  try {
+    if (doc?.baseURI) {
+      return new URL(customFontFile, doc.baseURI).href;
+    }
+  } catch {
+  }
+  return customFontFile;
+}
+function customFontFormat(url) {
+  if (url.endsWith(".woff2")) return "woff2";
+  if (url.endsWith(".otf")) return "opentype";
+  return "truetype";
+}
+function buildFontFaceRules(fontsBaseUrl, customFontFile, doc) {
+  const faces = [
     `@font-face{font-family:"DSH Theme Inter";src:url("${fontsBaseUrl}InterVariable.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}`,
+    `@font-face{font-family:"DSH Theme Geist";src:url("${fontsBaseUrl}GeistVariable.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}`,
+    `@font-face{font-family:"DSH Theme Plus Jakarta Sans";src:url("${fontsBaseUrl}PlusJakartaSansVariable.woff2") format("woff2");font-weight:200 800;font-style:normal;font-display:swap}`,
+    `@font-face{font-family:"DSH Theme Outfit";src:url("${fontsBaseUrl}OutfitVariable.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}`,
+    `@font-face{font-family:"DSH Theme Lora";src:url("${fontsBaseUrl}LoraVariable.woff2") format("woff2");font-weight:400 700;font-style:normal;font-display:swap}`,
     `@font-face{font-family:"DSH Theme Noto Serif";src:url("${fontsBaseUrl}NotoSerifVariable.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}`,
+    `@font-face{font-family:"DSH Theme Fira Code";src:url("${fontsBaseUrl}FiraCodeVariable.woff2") format("woff2");font-weight:300 700;font-style:normal;font-display:swap}`,
     `@font-face{font-family:"DSH Theme JetBrains Mono";src:url("${fontsBaseUrl}JetBrainsMonoVariable.woff2") format("woff2");font-weight:100 800;font-style:normal;font-display:swap}`,
     `@font-face{font-family:"DSH Theme JetBrains Mono";src:url("${fontsBaseUrl}JetBrainsMonoItalicVariable.woff2") format("woff2");font-weight:100 800;font-style:italic;font-display:swap}`
-  ].join("\n");
+  ];
+  const resolvedCustom = resolveCustomFontUrl(customFontFile, doc);
+  if (resolvedCustom) {
+    faces.push(
+      `@font-face{font-family:"DSH Theme Custom";src:url("${resolvedCustom}") format("${customFontFormat(resolvedCustom)}");font-weight:100 900;font-style:normal;font-display:swap}`
+    );
+  }
+  return faces.join("\n");
 }
 function buildTypographyCss(identity, doc) {
   const { preset, fontProfile, active } = identity;
   const fontsBaseUrl = resolveFontsBaseUrl(doc);
-  const rules = [buildFontFaceRules(fontsBaseUrl)];
+  const rules = [buildFontFaceRules(fontsBaseUrl, fontProfile.customFontFile, doc)];
   const hasTypographyOverride = fontProfile.effectiveStyle !== "default";
+  const hasMetricOverride = (fontProfile.fontSize ?? 0) > 0 || (fontProfile.fontLineHeight ?? 0) > 0 || (fontProfile.fontWeight ?? 0) > 0;
   const hasAccentOverride = Boolean(preset.accent);
   if (active) {
     rules.push(
@@ -1081,7 +1346,7 @@ function buildTypographyCss(identity, doc) {
       `[data-ti-hide-preview="true"]{display:none!important}`
     );
   }
-  if (active || hasTypographyOverride || hasAccentOverride) {
+  if (active || hasTypographyOverride || hasMetricOverride || hasAccentOverride) {
     const rootDecls = [
       `--ti-font-brand:${fontProfile.brandFont}`,
       `--ti-font-hero:${fontProfile.heroFont}`,
@@ -1113,29 +1378,56 @@ function buildTypographyCss(identity, doc) {
         rootDecls.push(`${varName}:${fontProfile.proseFont}!important`);
       }
     }
+    if ((fontProfile.fontSize ?? 0) > 0) {
+      rootDecls.push(`--ti-font-size:${fontProfile.fontSize}px`);
+      rootDecls.push(`--dsw-font-markdown-base-font-size:${fontProfile.fontSize}px!important`);
+    }
+    if ((fontProfile.fontLineHeight ?? 0) > 0) {
+      rootDecls.push(`--ti-line-height:${(fontProfile.fontLineHeight / 100).toFixed(2)}`);
+    }
+    if ((fontProfile.fontWeight ?? 0) > 0) {
+      rootDecls.push(`--ti-font-weight:${fontProfile.fontWeight}`);
+    }
     rules.push(`:root,body,[data-ds-dark-theme],[data-theme]{${rootDecls.join(";")}}`);
   }
   if (hasTypographyOverride) {
     if (fontProfile.uiFont) {
       rules.push(
-        `html,body,body #root,body button,body input,body textarea,body select,body summary,body [popover],body [role="dialog"],body [role="menu"],body [role="listbox"]{font-family:var(--ti-font-ui)!important}`,
-        `body *${NON_UI_EXCLUSIONS}{font-family:var(--ti-font-ui)!important}`
+        `:where(html,body,body #root,body button,body input,body textarea,body select,body summary,body [popover],body [role="dialog"],body [role="menu"],body [role="listbox"]){font-family:var(--ti-font-ui)!important}`,
+        `:where(body *${NON_UI_EXCLUSIONS}){font-family:var(--ti-font-ui)!important}`
       );
     }
     if (fontProfile.proseFont && fontProfile.proseFont !== fontProfile.uiFont) {
       const proseContainers = ':is(h1,h2,h3,h4,h5,h6,.markdown-body,[class*="markdown"],[class*="Markdown"],[class*="prose"],[class*="Prose"])';
       rules.push(
-        `body ${proseContainers},body ${proseContainers} *${NON_UI_EXCLUSIONS}{font-family:var(--ti-font-prose)!important}`
+        `body ${proseContainers},body ${proseContainers} :where(*${NON_UI_EXCLUSIONS}){font-family:var(--ti-font-prose)!important}`
       );
     }
     if (fontProfile.codeFont) {
       rules.push(
-        `body :is(code,pre,pre *,kbd,samp,tt,.cm-editor,.cm-editor *,.monaco-editor,.monaco-editor *){font-family:var(--ti-font-code)!important}`
+        `html body :is(code,pre,pre *,kbd,samp,tt,.cm-editor,.cm-editor *,.monaco-editor,.monaco-editor *,[class*="codeBlock"],[class*="codeBlock"] *){font-family:var(--ti-font-code)!important}`
       );
     }
     rules.push(
       `body .ti-brand-wordmark{font-family:var(--ti-font-brand)!important}`,
       `body [data-ti-hero-headline],body [data-ti-hero-headline] *{font-family:var(--ti-font-hero)!important}`
+    );
+  }
+  if ((fontProfile.fontSize ?? 0) > 0) {
+    const px = `${fontProfile.fontSize}px`;
+    rules.push(
+      `:where(body,body .markdown-body,body .markdown-body p,body .markdown-body li,body [class*="markdown"] p,body [class*="markdown"] li,body [class*="prose"] p,body [class*="prose"] li,body textarea,body [contenteditable="true"]){font-size:${px}!important}`
+    );
+  }
+  if ((fontProfile.fontLineHeight ?? 0) > 0) {
+    const lh = (fontProfile.fontLineHeight / 100).toFixed(2);
+    rules.push(
+      `body :is(.markdown-body,[class*="markdown"],[class*="Markdown"],[class*="prose"],[class*="Prose"]) :is(p,li,blockquote,td,th){line-height:${lh}!important}`
+    );
+  }
+  if ((fontProfile.fontWeight ?? 0) > 0) {
+    rules.push(
+      `:where(body,body p,body li,body textarea,body input){font-weight:${fontProfile.fontWeight}!important}`
     );
   }
   return rules.join("\n");
@@ -1150,7 +1442,7 @@ function createIdentityStore(initial) {
       return () => listeners.delete(fn);
     },
     set(next) {
-      if (state.active === next.active && state.iconBrand === next.iconBrand && state.title === next.title && state.customGreeting === next.customGreeting && state.customFontFamily === next.customFontFamily && state.fontStyle === next.fontStyle && state.fontProfile?.effectiveStyle === next.fontProfile?.effectiveStyle && state.fontProfile?.uiFont === next.fontProfile?.uiFont && state.fontProfile?.proseFont === next.fontProfile?.proseFont && state.fontProfile?.codeFont === next.fontProfile?.codeFont && state.preset.id === next.preset.id) {
+      if (state.active === next.active && state.iconBrand === next.iconBrand && state.title === next.title && state.customGreeting === next.customGreeting && state.customFontFamily === next.customFontFamily && state.fontStyle === next.fontStyle && state.fontProfile?.effectiveStyle === next.fontProfile?.effectiveStyle && state.fontProfile?.uiFont === next.fontProfile?.uiFont && state.fontProfile?.proseFont === next.fontProfile?.proseFont && state.fontProfile?.codeFont === next.fontProfile?.codeFont && state.fontProfile?.customFontFile === next.fontProfile?.customFontFile && state.fontProfile?.codeFontStyle === next.fontProfile?.codeFontStyle && state.fontProfile?.fontSize === next.fontProfile?.fontSize && state.fontProfile?.fontLineHeight === next.fontProfile?.fontLineHeight && state.fontProfile?.fontWeight === next.fontProfile?.fontWeight && state.preset.id === next.preset.id) {
         return;
       }
       state = next;
@@ -1297,12 +1589,20 @@ function mountBrandIdentity(ctx, docOverride) {
     let styleEl = null;
     const syncTypographyStyle = () => {
       if (!doc?.head || typeof doc.createElement !== "function") return;
+      const snap = store.getSnapshot();
       if (!styleEl) {
         styleEl = doc.createElement("style");
         styleEl.setAttribute?.("data-ti-typography", "true");
         doc.head.appendChild?.(styleEl);
+      } else if (doc.head.lastElementChild && doc.head.lastElementChild !== styleEl) {
+        doc.head.appendChild?.(styleEl);
       }
-      styleEl.textContent = buildTypographyCss(store.getSnapshot(), doc);
+      styleEl.textContent = buildTypographyCss(snap, doc);
+      if (snap.fontProfile?.effectiveStyle && snap.fontProfile.effectiveStyle !== "default") {
+        doc.documentElement?.setAttribute?.("data-ti-font", snap.fontProfile.effectiveStyle);
+      } else {
+        doc.documentElement?.removeAttribute?.("data-ti-font");
+      }
     };
     const unsubTypography = store.subscribe(() => {
       syncTypographyStyle();
@@ -1402,6 +1702,7 @@ function mountBrandIdentity(ctx, docOverride) {
       unsubTypography();
       styleEl?.remove?.();
       styleEl = null;
+      doc?.documentElement?.removeAttribute?.("data-ti-font");
       if (unregisterSlots) {
         unregisterSlots();
         unregisterSlots = null;
@@ -1540,7 +1841,8 @@ var MESSAGES = Object.freeze({
     fontSample: "Aa \u63A2\u7D22\u4EE3\u7801 123",
     customFontLabel: "\u81EA\u5B9A\u4E49\u7CFB\u7EDF\u5B57\u4F53\uFF08\u53EF\u9009\uFF09",
     customFontAria: "\u81EA\u5B9A\u4E49\u7CFB\u7EDF\u5B57\u4F53",
-    customFontPlaceholder: "\u8F93\u5165\u672C\u673A\u5DF2\u5B89\u88C5\u5B57\u4F53\uFF0C\u5982 LXGW WenKai, PingFang SC, Microsoft YaHei UI",
+    customFontPlaceholder: "\u8F93\u5165\u672C\u673A\u5DF2\u5B89\u88C5\u5B57\u4F53\uFF0C\u5982 LXGW WenKai, STKaiti, Noto Serif SC",
+    quickFontsLabel: "\u5FEB\u6377\u9009\u62E9\u672C\u673A\u5B57\u4F53",
     applyFont: "\u5E94\u7528\u5B57\u4F53",
     clearFont: "\u6E05\u9664",
     fontCustomSaved: "\u5DF2\u5E94\u7528\u81EA\u5B9A\u4E49\u5B57\u4F53\u300C{value}\u300D\uFF0C\u5168\u754C\u9762\u5DF2\u7ACB\u5373\u66FF\u6362\u3002",
@@ -1567,15 +1869,34 @@ var MESSAGES = Object.freeze({
     bgApplyUrl: "\u5E94\u7528\u94FE\u63A5",
     bgUrlInvalid: "\u8BF7\u8F93\u5165\u6709\u6548\u7684 http:// \u6216 https:// \u56FE\u7247\u94FE\u63A5\u3002",
     bgUrlSaved: "\u5DF2\u5E94\u7528\u7F51\u7EDC\u80CC\u666F\u56FE\u7247\u3002",
-    bgStyleHeading: "\u663E\u793A\u6548\u679C\u8C03\u8282",
+    bgRegionsHeading: "\u751F\u6548\u533A\u57DF\uFF08\u53EF\u591A\u9009\uFF09",
+    bgRegionsAria: "\u80CC\u666F\u751F\u6548\u533A\u57DF",
+    bgRegionMain: "\u4E3B\u5BF9\u8BDD\u533A",
+    bgRegionSidebar: "\u5DE6\u4FA7\u8FB9\u680F",
+    bgRegionRightPanel: "\u53F3\u4FA7\u9762\u677F",
+    bgRegionCards: "\u5361\u7247\u4E0E\u6D6E\u5C42",
+    bgRegionQuickAll: "\u5168\u90E8\u533A\u57DF",
+    bgRegionQuickMain: "\u4EC5\u4E3B\u5BF9\u8BDD\u533A",
+    bgRegionQuickSidebar: "\u4EC5\u4FA7\u8FB9\u680F",
+    bgMaskHeading: "\u80CC\u666F\u8499\u7248\u8C03\u8282",
+    bgMaskColorLabel: "\u8499\u7248\u8272\u8C03",
+    bgMaskColorAria: "\u8499\u7248\u8272\u8C03",
+    bgMaskAuto: "\u8DDF\u968F\u4E3B\u9898",
+    bgMaskDark: "\u6DF1\u8272\u6697\u5E55",
+    bgMaskLight: "\u6D45\u8272\u67D4\u96FE",
+    bgMaskAccent: "\u54C1\u724C\u8272\u8C03",
+    bgMaskCustom: "\u81EA\u5B9A\u4E49\u8272",
+    bgMaskCustomAria: "\u9009\u62E9\u81EA\u5B9A\u4E49\u8499\u7248\u989C\u8272",
+    bgMaskOpacityLabel: "\u8499\u7248\u906E\u7F69\u6D53\u5EA6",
+    bgStyleHeading: "\u80CC\u666F\u56FE\u5C42\u8C03\u8282",
     bgFitLabel: "\u586B\u5145\u65B9\u5F0F",
     bgFitCover: "\u94FA\u6EE1\u88C1\u5207",
     bgFitContain: "\u5B8C\u6574\u663E\u793A",
     bgFitTile: "\u5E73\u94FA",
-    bgOpacityLabel: "\u80CC\u666F\u5F3A\u5EA6\uFF08\u900F\u51FA\u5EA6\uFF09",
+    bgOpacityLabel: "\u80CC\u666F\u53EF\u89C1\u5EA6",
     bgBlurLabel: "\u80CC\u666F\u6A21\u7CCA\u5EA6",
     bgModeSaved: "\u80CC\u666F\u8BBE\u7F6E\u5DF2\u66F4\u65B0\u3002",
-    bgNote: "\u5F00\u542F\u80CC\u666F\u540E\u4F1A\u81EA\u52A8\u5C06\u4E3B\u753B\u5E03\u4E0E\u4FA7\u8FB9\u680F\u8C03\u6574\u4E3A\u67D4\u548C\u534A\u900F\u660E\u5C42\uFF0C\u540C\u65F6\u4FDD\u6301\u5361\u7247\u3001\u8F93\u5165\u6846\u4E0E\u5F39\u7A97\u6587\u5B57\u6E05\u6670\u53EF\u8BFB\u3002",
+    bgNote: "\u4EC5\u52FE\u9009\u7684\u533A\u57DF\u4F1A\u900F\u660E\u900F\u51FA\u80CC\u666F\u4E0E\u8499\u7248\uFF0C\u672A\u52FE\u9009\u533A\u57DF\u4FDD\u6301 DSH \u539F\u751F\u4E0D\u900F\u660E\u5E95\u8272\uFF1B\u914D\u5408\u8499\u7248\u8272\u8C03\u4E0E\u6D53\u5EA6\u6ED1\u5757\u53EF\u81EA\u7531\u5E73\u8861\u6C1B\u56F4\u611F\u4E0E\u6587\u5B57\u5BF9\u6BD4\u5EA6\u3002",
     pickerHeading: "Claude \u98CE\u683C\u6A21\u578B\u9009\u62E9\u5668",
     pickerToggleAria: "\u542F\u7528\u4F18\u5316\u6A21\u578B\u9009\u62E9\u5668",
     pickerToggleLabel: "\u542F\u7528\u589E\u5F3A\u578B\u6A21\u578B\u9009\u62E9\u5668",
@@ -1598,15 +1919,49 @@ var MESSAGES = Object.freeze({
     defaultGreetingFallback: "\u63A2\u7D22\u672A\u81F3\u4E4B\u5883",
     presetDeepSeekLabel: "DeepSeek\uFF08\u9ED8\u8BA4\uFF09",
     fontAutoLabel: "\u8DDF\u968F\u54C1\u724C\u5DE5\u5177",
-    fontAutoDesc: "\u81EA\u52A8\u5339\u914D\u6240\u9009\u54C1\u724C\u5B98\u65B9\u6392\u7248\uFF08Claude \u886C\u7EBF + Inter / ChatGPT\u30FBCursor\u30FBAntigravity \u65E0\u886C\u7EBF / Codex \u4EE3\u7801\u98CE\uFF09",
-    fontClaudeLabel: "Claude \u886C\u7EBF\u4F53",
-    fontClaudeDesc: "\u5185\u7F6E Noto Serif \u6807\u9898/\u6B63\u6587 + Inter \u5168\u754C\u9762 + JetBrains Mono \u4EE3\u7801\u5757",
-    fontInterLabel: "\u73B0\u4EE3\u65E0\u886C\u7EBF (Inter)",
-    fontInterDesc: "\u5168\u754C\u9762\u4E0E\u6B63\u6587\u4F7F\u7528\u5185\u7F6E Inter Variable\uFF0C\u4EE3\u7801\u5757\u4F7F\u7528 JetBrains Mono",
-    fontMonoLabel: "\u5F00\u53D1\u8005\u7B49\u5BBD (Mono)",
-    fontMonoDesc: "\u5168\u754C\u9762\u3001\u6807\u9898\u3001\u6B63\u6587\u4E0E\u4EE3\u7801\u5757\u7EDF\u4E00\u4F7F\u7528\u5185\u7F6E JetBrains Mono \u53EF\u53D8\u7B49\u5BBD\u5B57\u4F53",
+    fontAutoDesc: "\u81EA\u52A8\u5339\u914D\u6240\u9009\u54C1\u724C\u5B98\u65B9\u6392\u7248\uFF08Claude \u886C\u7EBF / ChatGPT\u30FBCursor\u30FBAntigravity \u73B0\u4EE3\u65E0\u886C\u7EBF / Codex \u79D1\u6280\u98CE\uFF09",
+    fontGeistLabel: "\u6781\u7B80\u79D1\u6280 (Geist)",
+    fontGeistDesc: "Vercel Geist + \u601D\u6E90\u9ED1\u4F53\uFF0C\u6781\u7B80\u9510\u5229\u3001\u6570\u5B57\u4E0E\u82F1\u6587\u6781\u5EA6\u6E05\u723D",
+    fontJakartaLabel: "\u67D4\u548C\u73B0\u4EE3 (Jakarta)",
+    fontJakartaDesc: "Plus Jakarta Sans + \u601D\u6E90\u9ED1\u4F53/\u7B49\u7EBF\uFF0C\u5706\u6DA6\u4EB2\u548C\u7684\u73B0\u4EE3\u5DE5\u4F5C\u53F0\u89C2\u611F",
+    fontOutfitLabel: "\u8F7B\u76C8\u51E0\u4F55 (Outfit)",
+    fontOutfitDesc: "Outfit + \u534E\u6587\u7EC6\u9ED1/\u601D\u6E90\u9ED1\u4F53\uFF0C\u8F7B\u5FEB\u901A\u900F\u3001\u89C6\u89C9\u8D1F\u62C5\u6781\u4F4E",
+    fontEditorialLabel: "\u5178\u96C5\u4E66\u5377 (Lora)",
+    fontEditorialDesc: "Lora \u4F18\u96C5\u886C\u7EBF + \u601D\u6E90\u5B8B\u4F53\uFF0C\u9002\u5408\u957F\u6587\u9605\u8BFB\u4E0E\u6DF1\u5EA6\u601D\u8003",
+    fontClaudeLabel: "Claude \u7ECF\u5178\u886C\u7EBF",
+    fontClaudeDesc: "Noto Serif + \u601D\u6E90\u5B8B\u4F53\u5168\u5C40\u886C\u7EBF\u6392\u7248\uFF0C\u4EE3\u7801\u5757\u4FDD\u6301\u7B49\u5BBD",
+    fontKaitiLabel: "\u6E29\u6DA6\u6977\u4E66 (\u6977\u4F53)",
+    fontKaitiDesc: "Lora \u82F1\u6587 + \u971E\u9E5C\u6587\u6977 / \u534E\u6587\u6977\u4F53\uFF0C\u6E29\u6DA6\u67D4\u548C\u7684\u4E2D\u6587\u9605\u8BFB\u4F53\u9A8C",
+    fontInterLabel: "\u7ECF\u5178\u65E0\u886C\u7EBF (Inter)",
+    fontInterDesc: "Inter Variable + \u601D\u6E90\u9ED1\u4F53\uFF0C\u7ECF\u5178\u4E2D\u6027\u9AD8\u53EF\u8BFB\u6027\u754C\u9762\u5B57\u4F53",
+    fontMonoLabel: "\u5F00\u53D1\u8005\u7B49\u5BBD (Fira)",
+    fontMonoDesc: "Fira Code / JetBrains Mono \u5168\u754C\u9762\u7B49\u5BBD\uFF0C\u6781\u5BA2\u7EC8\u7AEF\u98CE\u683C",
     fontDefaultLabel: "DSH \u539F\u751F",
     fontDefaultDesc: "\u4FDD\u7559 DeepSeek Harness \u9ED8\u8BA4\u7CFB\u7EDF\u5B57\u4F53",
+    fontPreviewHeading: "\u4E2D\u82F1\u6DF7\u6392\u5B9E\u65F6\u9884\u89C8 \xB7 Typography Preview",
+    fontPreviewBody: "\u843D\u971E\u4E0E\u5B64\u9E5C\u9F50\u98DE\uFF0C\u79CB\u6C34\u5171\u957F\u5929\u4E00\u8272\u3002Clean, balanced CJK & Latin typography makes long conversations effortless to read.",
+    fontPreviewCode: 'const theme = { font: "crisp", readability: 100 };',
+    fontTuningHeading: "\u6392\u7248\u7EC6\u8282\u5FAE\u8C03",
+    codeFontLabel: "\u4EE3\u7801\u5757\u5B57\u4F53",
+    codeFontAria: "\u4EE3\u7801\u5757\u5B57\u4F53",
+    fontWeightLabel: "\u6B63\u6587\u5B57\u91CD",
+    fontWeightAria: "\u6B63\u6587\u5B57\u91CD",
+    fontWeightDefault: "\u9ED8\u8BA4",
+    fontWeightLight: "\u7EA4\u7EC6",
+    fontWeightRegular: "\u6807\u51C6",
+    fontWeightMedium: "\u4E2D\u7B49",
+    fontWeightSemibold: "\u504F\u7C97",
+    fontSizeLabel: "\u6B63\u6587\u5B57\u53F7",
+    fontLineHeightLabel: "\u6B63\u6587\u884C\u9AD8",
+    fontMetricDefault: "\u9ED8\u8BA4",
+    fontUploadLabel: "\u5BFC\u5165\u672C\u5730\u5B57\u4F53\u6587\u4EF6\uFF08\u53EF\u9009\uFF09",
+    fontUploadButton: "\u4E0A\u4F20\u5B57\u4F53 (.woff2 / .ttf / .otf)",
+    fontUploading: "\u6B63\u5728\u4E0A\u4F20\u5B57\u4F53\u2026",
+    fontUploadDone: "\u5DF2\u5BFC\u5165\u5E76\u5168\u5C40\u542F\u7528\u81EA\u5B9A\u4E49\u5B57\u4F53\u6587\u4EF6\u3002",
+    fontUploadFailed: "\u5B57\u4F53\u4E0A\u4F20\u5931\u8D25\uFF1A{reason}",
+    fontUploadActive: "\u5DF2\u542F\u7528\u672C\u5730\u4E0A\u4F20\u5B57\u4F53\u6587\u4EF6",
+    fontRemoveFile: "\u79FB\u9664\u5B57\u4F53\u6587\u4EF6",
+    fontMetricsSaved: "\u6392\u7248\u7EC6\u8282\u5DF2\u66F4\u65B0\u3002",
     loadingModels: "\u8BFB\u53D6\u6A21\u578B\u2026",
     selectModel: "\u9009\u62E9\u6A21\u578B",
     selectModelAria: "\u9009\u62E9\u6A21\u578B\uFF1A{name}",
@@ -1660,7 +2015,8 @@ var MESSAGES = Object.freeze({
     fontSample: "Aa Code 123",
     customFontLabel: "Custom System Font (Optional)",
     customFontAria: "Custom system font",
-    customFontPlaceholder: "Installed font name, e.g. LXGW WenKai, SF Pro Text, Segoe UI",
+    customFontPlaceholder: "Installed font name, e.g. LXGW WenKai, STKaiti, Noto Serif SC",
+    quickFontsLabel: "Quick Local Fonts",
     applyFont: "Apply Font",
     clearFont: "Clear",
     fontCustomSaved: 'Applied custom font "{value}" across the entire UI.',
@@ -1687,15 +2043,34 @@ var MESSAGES = Object.freeze({
     bgApplyUrl: "Apply URL",
     bgUrlInvalid: "Please enter a valid http:// or https:// image URL.",
     bgUrlSaved: "Applied remote background image.",
-    bgStyleHeading: "Appearance Controls",
+    bgRegionsHeading: "Target Regions (Multi-select)",
+    bgRegionsAria: "Background target regions",
+    bgRegionMain: "Main Chat",
+    bgRegionSidebar: "Left Sidebar",
+    bgRegionRightPanel: "Right Panel",
+    bgRegionCards: "Cards & Surfaces",
+    bgRegionQuickAll: "All Regions",
+    bgRegionQuickMain: "Chat Only",
+    bgRegionQuickSidebar: "Sidebar Only",
+    bgMaskHeading: "Background Mask / Overlay",
+    bgMaskColorLabel: "Mask Tint",
+    bgMaskColorAria: "Mask tint",
+    bgMaskAuto: "Auto",
+    bgMaskDark: "Dark",
+    bgMaskLight: "Light",
+    bgMaskAccent: "Brand",
+    bgMaskCustom: "Custom",
+    bgMaskCustomAria: "Pick custom mask color",
+    bgMaskOpacityLabel: "Mask Opacity",
+    bgStyleHeading: "Background Layer Controls",
     bgFitLabel: "Image Fit",
     bgFitCover: "Cover",
     bgFitContain: "Contain",
     bgFitTile: "Tile",
-    bgOpacityLabel: "Background Intensity",
+    bgOpacityLabel: "Background Visibility",
     bgBlurLabel: "Background Blur",
     bgModeSaved: "Background settings updated.",
-    bgNote: "Makes the main canvas and sidebar softly translucent while keeping cards, dialogs, and text crisp and readable.",
+    bgNote: "Only checked regions reveal the custom background and mask; unchecked regions stay solid native DSH surfaces.",
     pickerHeading: "Claude-Style Model Picker",
     pickerToggleAria: "Enable enhanced model picker",
     pickerToggleLabel: "Enable Enhanced Model Picker",
@@ -1719,14 +2094,48 @@ var MESSAGES = Object.freeze({
     presetDeepSeekLabel: "DeepSeek (Default)",
     fontAutoLabel: "Match Brand",
     fontAutoDesc: "Automatically match typography to the active brand preset",
+    fontGeistLabel: "Geist Tech",
+    fontGeistDesc: "Vercel Geist + Noto Sans SC \u2014 crisp, minimal, modern technical feel",
+    fontJakartaLabel: "Plus Jakarta",
+    fontJakartaDesc: "Plus Jakarta Sans + clean CJK sans \u2014 smooth contemporary workspace",
+    fontOutfitLabel: "Outfit Geometric",
+    fontOutfitDesc: "Outfit + light CJK sans \u2014 airy, rounded, and effortless to scan",
+    fontEditorialLabel: "Lora Editorial",
+    fontEditorialDesc: "Lora serif + Noto Serif SC \u2014 refined bookish elegance for reading",
     fontClaudeLabel: "Claude Serif",
-    fontClaudeDesc: "Bundled Noto Serif headings/prose + Inter UI + JetBrains Mono code",
-    fontInterLabel: "Modern Sans (Inter)",
-    fontInterDesc: "Bundled Inter Variable across UI & prose + JetBrains Mono code",
-    fontMonoLabel: "Developer Mono",
-    fontMonoDesc: "Bundled JetBrains Mono variable font across UI, headings, prose, and code",
+    fontClaudeDesc: "Noto Serif + Noto Serif SC globally with monospace code blocks",
+    fontKaitiLabel: "Kaiti Brush",
+    fontKaitiDesc: "Lora Latin + LXGW WenKai / STKaiti for warm Chinese reading",
+    fontInterLabel: "Classic Inter",
+    fontInterDesc: "Inter Variable + Noto Sans SC \u2014 neutral, high-clarity UI typeface",
+    fontMonoLabel: "Fira Mono",
+    fontMonoDesc: "Fira Code / JetBrains Mono across the entire interface",
     fontDefaultLabel: "DSH Native",
     fontDefaultDesc: "Keep the default DeepSeek Harness system typography",
+    fontPreviewHeading: "Typography Live Preview \xB7 \u5B57\u4F53\u5B9E\u65F6\u9884\u89C8",
+    fontPreviewBody: "\u843D\u971E\u4E0E\u5B64\u9E5C\u9F50\u98DE\uFF0C\u79CB\u6C34\u5171\u957F\u5929\u4E00\u8272\u3002Clean, balanced CJK & Latin typography makes long conversations effortless to read.",
+    fontPreviewCode: 'const theme = { font: "crisp", readability: 100 };',
+    fontTuningHeading: "Typography Fine-Tuning",
+    codeFontLabel: "Code Font",
+    codeFontAria: "Code block font",
+    fontWeightLabel: "Body Weight",
+    fontWeightAria: "Body font weight",
+    fontWeightDefault: "Default",
+    fontWeightLight: "Light",
+    fontWeightRegular: "Regular",
+    fontWeightMedium: "Medium",
+    fontWeightSemibold: "Semibold",
+    fontSizeLabel: "Body Font Size",
+    fontLineHeightLabel: "Line Height",
+    fontMetricDefault: "Default",
+    fontUploadLabel: "Import Local Font File (Optional)",
+    fontUploadButton: "Upload Font (.woff2 / .ttf / .otf)",
+    fontUploading: "Uploading font\u2026",
+    fontUploadDone: "Imported and applied custom font file globally.",
+    fontUploadFailed: "Font upload failed: {reason}",
+    fontUploadActive: "Custom uploaded font file active",
+    fontRemoveFile: "Remove Font File",
+    fontMetricsSaved: "Typography adjustments saved.",
     loadingModels: "Loading models\u2026",
     selectModel: "Select model",
     selectModelAria: "Select model: {name}",
@@ -2654,6 +3063,21 @@ body[data-ds-dark-theme] .ti-seg-btn[aria-pressed=true],[data-ds-dark-theme] .ti
 .ti-slider-head{display:flex;align-items:center;justify-content:space-between;font-size:12px}
 .ti-slider-val{font-variant-numeric:tabular-nums;font-weight:600;color:var(--ti-accent,var(--dsw-alias-state-business-primary))}
 .ti-range{width:100%;accent-color:var(--ti-accent,var(--dsw-alias-state-business-primary));cursor:pointer}
+.ti-chips{display:flex;flex-wrap:wrap;gap:6px}
+.ti-chip{display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:3px 10px;border:1px solid var(--dsw-alias-border-l3);border-radius:999px;background:var(--dsw-alias-bg-layer-1,transparent);color:var(--dsw-alias-label-secondary);font:inherit;font-size:12px;font-weight:500;cursor:pointer;transition:background-color 120ms ease,border-color 120ms ease,color 120ms ease}
+.ti-chip:hover:enabled{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
+.ti-chip[aria-pressed=true]{border-color:var(--ti-accent,var(--dsw-alias-state-business-primary));background:color-mix(in srgb,var(--ti-accent,var(--dsw-alias-state-business-primary,#4d6bfe)) 10%,var(--dsw-alias-bg-layer-1,transparent));color:var(--dsw-alias-label-primary)}
+.ti-regions-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media(max-width:620px){.ti-regions-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ti-region-btn{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:36px;padding:6px 10px;border:1px solid var(--dsw-alias-border-l3);border-radius:8px;background:var(--dsw-alias-bg-layer-1,transparent);color:var(--dsw-alias-label-secondary);font:inherit;font-size:12.5px;font-weight:500;cursor:pointer;transition:background-color 120ms ease,border-color 120ms ease,color 120ms ease}
+.ti-region-btn:hover:enabled{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
+.ti-region-btn[aria-pressed=true]{border-color:var(--ti-accent,var(--dsw-alias-state-business-primary));background:color-mix(in srgb,var(--ti-accent,var(--dsw-alias-state-business-primary,#4d6bfe)) 10%,var(--dsw-alias-bg-layer-1,transparent));color:var(--dsw-alias-label-primary)}
+.ti-color-pick{width:32px;height:30px;padding:2px;border:1px solid var(--dsw-alias-border-l3);border-radius:6px;background:transparent;cursor:pointer}
+.ti-subcard{display:grid;gap:10px;padding:12px;border:1px solid var(--dsw-alias-border-l3);border-radius:10px;background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.02))}
+.ti-font-preview{display:grid;gap:6px;padding:12px 14px;border:1px dashed var(--dsw-alias-border-l3);border-radius:10px;background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.03))}
+.ti-font-preview-head{font-size:15px;font-weight:600;color:var(--dsw-alias-label-primary)}
+.ti-font-preview-body{color:var(--dsw-alias-label-secondary)}
+.ti-font-preview-code{display:inline-block;width:fit-content;max-width:100%;padding:3px 8px;border-radius:6px;background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.06));color:var(--dsw-alias-label-primary);font-size:12px;overflow-x:auto}
 .ti-switch-row{display:flex;align-items:center;justify-content:space-between;gap:14px}
 .ti-switch-copy{display:grid;gap:2px;min-width:0}
 .ti-switch-title{font-size:13.5px;font-weight:600;color:var(--dsw-alias-label-primary)}
@@ -2672,7 +3096,12 @@ var heading = (name, label) => h5("h3", null, h5(Icon, { name, size: 15 }), labe
 var note = (text) => h5("p", { className: "ti-note" }, h5(Icon, { name: "info", size: 14 }), text);
 var FONT_I18N_KEYS = Object.freeze({
   auto: { label: "fontAutoLabel", desc: "fontAutoDesc" },
+  geist: { label: "fontGeistLabel", desc: "fontGeistDesc" },
+  jakarta: { label: "fontJakartaLabel", desc: "fontJakartaDesc" },
+  outfit: { label: "fontOutfitLabel", desc: "fontOutfitDesc" },
+  editorial: { label: "fontEditorialLabel", desc: "fontEditorialDesc" },
   claude: { label: "fontClaudeLabel", desc: "fontClaudeDesc" },
+  kaiti: { label: "fontKaitiLabel", desc: "fontKaitiDesc" },
   inter: { label: "fontInterLabel", desc: "fontInterDesc" },
   mono: { label: "fontMonoLabel", desc: "fontMonoDesc" },
   default: { label: "fontDefaultLabel", desc: "fontDefaultDesc" }
@@ -2703,6 +3132,7 @@ function mountSettings(ctx) {
       () => scope.getSnapshot()
     );
     const fileInputRef = import_react8.default.useRef(null);
+    const fontFileInputRef = import_react8.default.useRef(null);
     const [activeTab, setActiveTab] = import_react8.default.useState("brand");
     const [titleDraft, setTitleDraft] = import_react8.default.useState(null);
     const [greetingDraft, setGreetingDraft] = import_react8.default.useState(null);
@@ -2710,28 +3140,40 @@ function mountSettings(ctx) {
     const [bgUrlDraft, setBgUrlDraft] = import_react8.default.useState(null);
     const [opacityDraft, setOpacityDraft] = import_react8.default.useState(null);
     const [blurDraft, setBlurDraft] = import_react8.default.useState(null);
+    const [maskOpacityDraft, setMaskOpacityDraft] = import_react8.default.useState(null);
+    const [fontSizeDraft, setFontSizeDraft] = import_react8.default.useState(null);
+    const [lineHeightDraft, setLineHeightDraft] = import_react8.default.useState(null);
     const [dragOver, setDragOver] = import_react8.default.useState(false);
     const [uploading, setUploading] = import_react8.default.useState(false);
+    const [fontUploading, setFontUploading] = import_react8.default.useState(false);
     const [notice, setNotice] = import_react8.default.useState(null);
     const [busy, setBusy] = import_react8.default.useState(false);
     if (view === "summary") return t(locale, "sectionTitle");
+    const dark = isDarkThemeActive();
     const cfg = normalizeThemeConfig(snapshot.value);
     const brandPreset = BRAND_PRESET_META[cfg.brandPreset] ? cfg.brandPreset : "deepseek";
     const fontStyle = FONT_STYLE_META[cfg.fontStyle] ? cfg.fontStyle : "auto";
     const bgPreset = BACKGROUND_PRESET_META[cfg.backgroundPreset] ? cfg.backgroundPreset : "aurora";
-    const disabled = busy || uploading || snapshot.status !== "ready" || !snapshot.writable;
+    const disabled = busy || uploading || fontUploading || snapshot.status !== "ready" || !snapshot.writable;
     const draftTitle = titleDraft ?? cfg.customTitle;
     const draftGreeting = greetingDraft ?? cfg.customGreeting;
     const draftFont = fontDraft ?? cfg.customFontFamily;
     const draftBgUrl = bgUrlDraft ?? cfg.backgroundUrl;
     const displayOpacity = opacityDraft ?? cfg.backgroundOpacity;
     const displayBlur = blurDraft ?? cfg.backgroundBlur;
+    const displayMaskOpacity = maskOpacityDraft ?? cfg.backgroundMaskOpacity;
+    const displayFontSize = fontSizeDraft ?? cfg.fontSize;
+    const displayLineHeight = lineHeightDraft ?? cfg.fontLineHeight;
+    const activeRegions = parseBackgroundRegions(cfg.backgroundRegions);
+    const activeRegionSet = new Set(activeRegions);
+    const isCustomMaskHex = /^#[0-9a-f]{6}$/i.test(cfg.backgroundMaskColor);
+    const customMaskHexValue = isCustomMaskHex ? cfg.backgroundMaskColor : dark ? "#0a0c10" : "#ffffff";
     const presetMeta = BRAND_PRESET_META[brandPreset];
     const fontMeta = FONT_STYLE_META[fontStyle];
+    const activeFontProfile = resolveFontProfile(cfg, brandPreset);
     const presetGreeting = resolveHeroGreeting({ preset: presetMeta, customGreeting: "" }, { isZh }) ?? t(locale, "defaultGreetingFallback");
     const previewTitle = draftTitle.trim() || presetMeta.title;
     const previewGreeting = draftGreeting.trim() || presetGreeting;
-    const dark = isDarkThemeActive();
     async function mutate(operations, successNotice) {
       if (disabled) return false;
       setBusy(true);
@@ -2832,6 +3274,49 @@ function mountSettings(ctx) {
         });
       }
     };
+    const handleUploadFontFile = async (file) => {
+      if (!file || disabled) return;
+      setFontUploading(true);
+      setNotice(null);
+      try {
+        const res = await fetch("/dsh-theme-integration/fonts/upload", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "content-type": file.type || "application/octet-stream" },
+          body: file
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data?.url) {
+          throw new Error(data?.error || `HTTP ${res.status}`);
+        }
+        const prevFontFile = cfg.customFontFile;
+        const ok = await scope.mutate([
+          { op: "set", path: ["customFontFile"], value: data.url }
+        ], snapshot.revision);
+        if (!ok) throw new Error("mutate failed");
+        if (prevFontFile && prevFontFile !== data.url && prevFontFile.startsWith("/dsh-theme-integration/fonts/custom/")) {
+          fetch(prevFontFile, { method: "DELETE", credentials: "same-origin" }).catch(() => {
+          });
+        }
+        setNotice({ text: t(locale, "fontUploadDone"), error: false });
+      } catch (error) {
+        setNotice({ text: t(locale, "fontUploadFailed", { reason: error?.message || "unknown" }), error: true });
+      } finally {
+        setFontUploading(false);
+        if (fontFileInputRef.current) fontFileInputRef.current.value = "";
+      }
+    };
+    const removeUploadedFontFile = async () => {
+      const prevFontFile = cfg.customFontFile;
+      const ok = await mutate(
+        [{ op: "set", path: ["customFontFile"], value: "" }],
+        t(locale, "fontCustomCleared")
+      );
+      if (ok && prevFontFile && prevFontFile.startsWith("/dsh-theme-integration/fonts/custom/")) {
+        fetch(prevFontFile, { method: "DELETE", credentials: "same-origin" }).catch(() => {
+        });
+      }
+    };
     const resetAll = async () => {
       const ok = await mutate(
         Object.entries(DEFAULT_THEME_CONFIG).map(([key, value]) => ({ op: "set", path: [key], value })),
@@ -2844,7 +3329,21 @@ function mountSettings(ctx) {
         setBgUrlDraft(null);
         setOpacityDraft(null);
         setBlurDraft(null);
+        setMaskOpacityDraft(null);
+        setFontSizeDraft(null);
+        setLineHeightDraft(null);
       }
+    };
+    const toggleRegion = (regionId) => {
+      const next = new Set(activeRegions);
+      if (next.has(regionId)) next.delete(regionId);
+      else next.add(regionId);
+      const serialized = serializeBackgroundRegions([...next]);
+      return mutate([{ op: "set", path: ["backgroundRegions"], value: serialized }], t(locale, "bgModeSaved"));
+    };
+    const setRegionsPreset = (list) => {
+      const serialized = serializeBackgroundRegions(list);
+      return mutate([{ op: "set", path: ["backgroundRegions"], value: serialized }], t(locale, "bgModeSaved"));
     };
     const tabs = [
       { id: "brand", icon: "palette", label: t(locale, "tabBrand") },
@@ -2991,6 +3490,25 @@ function mountSettings(ctx) {
         note(t(locale, "brandNote"))
       )
     );
+    const fontWeights = [
+      { id: 0, label: t(locale, "fontWeightDefault") },
+      { id: 350, label: t(locale, "fontWeightLight") },
+      { id: 400, label: t(locale, "fontWeightRegular") },
+      { id: 500, label: t(locale, "fontWeightMedium") },
+      { id: 600, label: t(locale, "fontWeightSemibold") }
+    ];
+    const regionItems = [
+      { id: "main", label: t(locale, "bgRegionMain") },
+      { id: "sidebar", label: t(locale, "bgRegionSidebar") },
+      { id: "rightPanel", label: t(locale, "bgRegionRightPanel") },
+      { id: "cards", label: t(locale, "bgRegionCards") }
+    ];
+    const maskColorModes = [
+      { id: "auto", label: t(locale, "bgMaskAuto") },
+      { id: "dark", label: t(locale, "bgMaskDark") },
+      { id: "light", label: t(locale, "bgMaskLight") },
+      { id: "accent", label: t(locale, "bgMaskAccent") }
+    ];
     const renderFontTab = () => h5(
       "div",
       { className: "ti-panel", role: "tabpanel" },
@@ -2998,6 +3516,21 @@ function mountSettings(ctx) {
         "section",
         { className: "ti-section" },
         heading("type", t(locale, "fontHeading")),
+        h5(
+          "div",
+          {
+            className: "ti-font-preview",
+            style: {
+              fontFamily: activeFontProfile.uiFont || void 0,
+              fontSize: displayFontSize > 0 ? `${displayFontSize}px` : void 0,
+              lineHeight: displayLineHeight > 0 ? (displayLineHeight / 100).toFixed(2) : void 0,
+              fontWeight: cfg.fontWeight > 0 ? cfg.fontWeight : void 0
+            }
+          },
+          h5("span", { className: "ti-font-preview-head", style: { fontFamily: activeFontProfile.proseFont || void 0 } }, t(locale, "fontPreviewHeading")),
+          h5("span", { className: "ti-font-preview-body", style: { fontFamily: activeFontProfile.proseFont || void 0 } }, t(locale, "fontPreviewBody")),
+          h5("code", { className: "ti-font-preview-code", style: { fontFamily: activeFontProfile.codeFont || void 0 } }, t(locale, "fontPreviewCode"))
+        ),
         h5(
           "div",
           { className: "ti-fonts", role: "group", "aria-label": t(locale, "fontGroupAria") },
@@ -3029,6 +3562,190 @@ function mountSettings(ctx) {
               selected ? h5(Icon, { name: "check", size: 14, className: "ti-preset-check" }) : null
             );
           })
+        ),
+        h5(
+          "div",
+          { className: "ti-subcard" },
+          h5("span", { className: "ti-field-label" }, t(locale, "fontTuningHeading")),
+          h5(
+            "div",
+            { className: "ti-field" },
+            h5("span", { className: "ti-field-label" }, t(locale, "codeFontLabel")),
+            h5(
+              "div",
+              { className: "ti-seg", role: "group", "aria-label": t(locale, "codeFontAria") },
+              ...CODE_FONT_STYLE_LIST.map((item) => h5("button", {
+                key: item.id,
+                type: "button",
+                className: "ti-seg-btn",
+                disabled,
+                "aria-pressed": cfg.codeFontStyle === item.id,
+                onClick: () => mutate(
+                  [{ op: "set", path: ["codeFontStyle"], value: item.id }],
+                  t(locale, "fontMetricsSaved")
+                )
+              }, isZh ? item.label : item.labelEn))
+            )
+          ),
+          h5(
+            "div",
+            { className: "ti-field" },
+            h5("span", { className: "ti-field-label" }, t(locale, "fontWeightLabel")),
+            h5(
+              "div",
+              { className: "ti-seg", role: "group", "aria-label": t(locale, "fontWeightAria") },
+              ...fontWeights.map((item) => h5("button", {
+                key: item.id,
+                type: "button",
+                className: "ti-seg-btn",
+                disabled,
+                "aria-pressed": cfg.fontWeight === item.id,
+                onClick: () => mutate(
+                  [{ op: "set", path: ["fontWeight"], value: item.id }],
+                  t(locale, "fontMetricsSaved")
+                )
+              }, item.label))
+            )
+          ),
+          h5(
+            "div",
+            { className: "ti-slider-grid" },
+            h5(
+              "label",
+              { className: "ti-slider-row" },
+              h5(
+                "span",
+                { className: "ti-slider-head" },
+                h5("span", null, t(locale, "fontSizeLabel")),
+                h5("span", { className: "ti-slider-val" }, displayFontSize > 0 ? `${displayFontSize}px` : t(locale, "fontMetricDefault"))
+              ),
+              h5("input", {
+                type: "range",
+                className: "ti-range",
+                min: 11,
+                max: 20,
+                step: 1,
+                disabled,
+                "aria-label": t(locale, "fontSizeLabel"),
+                value: displayFontSize > 0 ? displayFontSize : 11,
+                onChange: (event) => {
+                  const raw = Number(event.target.value);
+                  setFontSizeDraft(raw <= 11 ? 0 : raw);
+                },
+                onPointerUp: (event) => {
+                  const raw = Number(event.currentTarget.value);
+                  const val = raw <= 11 ? 0 : raw;
+                  mutate([{ op: "set", path: ["fontSize"], value: val }]).then((ok) => {
+                    if (ok) setFontSizeDraft(null);
+                  });
+                },
+                onBlur: (event) => {
+                  if (fontSizeDraft === null) return;
+                  const raw = Number(event.currentTarget.value);
+                  const val = raw <= 11 ? 0 : raw;
+                  mutate([{ op: "set", path: ["fontSize"], value: val }]).then((ok) => {
+                    if (ok) setFontSizeDraft(null);
+                  });
+                }
+              })
+            ),
+            h5(
+              "label",
+              { className: "ti-slider-row" },
+              h5(
+                "span",
+                { className: "ti-slider-head" },
+                h5("span", null, t(locale, "fontLineHeightLabel")),
+                h5("span", { className: "ti-slider-val" }, displayLineHeight > 0 ? (displayLineHeight / 100).toFixed(2) : t(locale, "fontMetricDefault"))
+              ),
+              h5("input", {
+                type: "range",
+                className: "ti-range",
+                min: 125,
+                max: 210,
+                step: 5,
+                disabled,
+                "aria-label": t(locale, "fontLineHeightLabel"),
+                value: displayLineHeight > 0 ? displayLineHeight : 125,
+                onChange: (event) => {
+                  const raw = Number(event.target.value);
+                  setLineHeightDraft(raw <= 125 ? 0 : raw);
+                },
+                onPointerUp: (event) => {
+                  const raw = Number(event.currentTarget.value);
+                  const val = raw <= 125 ? 0 : raw;
+                  mutate([{ op: "set", path: ["fontLineHeight"], value: val }]).then((ok) => {
+                    if (ok) setLineHeightDraft(null);
+                  });
+                },
+                onBlur: (event) => {
+                  if (lineHeightDraft === null) return;
+                  const raw = Number(event.currentTarget.value);
+                  const val = raw <= 125 ? 0 : raw;
+                  mutate([{ op: "set", path: ["fontLineHeight"], value: val }]).then((ok) => {
+                    if (ok) setLineHeightDraft(null);
+                  });
+                }
+              })
+            )
+          )
+        ),
+        h5(
+          "div",
+          { className: "ti-field" },
+          h5("span", { className: "ti-field-label" }, t(locale, "fontUploadLabel")),
+          h5("input", {
+            ref: fontFileInputRef,
+            type: "file",
+            accept: ".woff2,.ttf,.otf,font/woff2,font/ttf,font/otf",
+            style: { display: "none" },
+            onChange: (event) => handleUploadFontFile(event.target.files?.[0])
+          }),
+          h5(
+            "div",
+            { className: "ti-inline" },
+            h5("button", {
+              type: "button",
+              className: "ti-btn ti-primary",
+              disabled,
+              onClick: () => fontFileInputRef.current?.click?.()
+            }, h5(Icon, { name: "upload", size: 14 }), fontUploading ? t(locale, "fontUploading") : t(locale, "fontUploadButton")),
+            cfg.customFontFile && h5("span", { className: "ti-badge" }, h5(Icon, { name: "check", size: 11 }), t(locale, "fontUploadActive")),
+            cfg.customFontFile && h5("button", {
+              type: "button",
+              className: "ti-btn",
+              disabled,
+              onClick: removeUploadedFontFile
+            }, h5(Icon, { name: "trash", size: 14 }), t(locale, "fontRemoveFile"))
+          )
+        ),
+        h5(
+          "div",
+          { className: "ti-field" },
+          h5("span", { className: "ti-field-label" }, t(locale, "quickFontsLabel")),
+          h5(
+            "div",
+            { className: "ti-chips" },
+            ...QUICK_SYSTEM_FONTS.map((font) => {
+              const active = cfg.customFontFamily.toLowerCase() === font.id.toLowerCase();
+              return h5("button", {
+                key: font.id,
+                type: "button",
+                className: "ti-chip ti-font-sample",
+                style: { fontFamily: `"${font.id}", sans-serif` },
+                disabled,
+                "aria-pressed": active,
+                onClick: async () => {
+                  const next = active ? "" : font.id;
+                  const ok = await mutate(
+                    [{ op: "set", path: ["customFontFamily"], value: next }],
+                    next ? t(locale, "fontCustomSaved", { value: next }) : t(locale, "fontCustomCleared")
+                  );
+                  if (ok) setFontDraft(null);
+                }
+              }, isZh ? font.label : font.labelEn);
+            })
+          )
         ),
         h5(
           "div",
@@ -3216,7 +3933,136 @@ function mountSettings(ctx) {
         ),
         cfg.backgroundMode !== "none" && h5(
           "div",
-          { className: "ti-field" },
+          { className: "ti-subcard" },
+          h5(
+            "div",
+            { className: "ti-inline", style: { justifyContent: "space-between" } },
+            h5("span", { className: "ti-field-label" }, t(locale, "bgRegionsHeading")),
+            h5(
+              "div",
+              { className: "ti-chips" },
+              h5("button", {
+                type: "button",
+                className: "ti-chip",
+                disabled,
+                "aria-pressed": activeRegions.length === ALL_BACKGROUND_REGIONS.length,
+                onClick: () => setRegionsPreset(ALL_BACKGROUND_REGIONS)
+              }, t(locale, "bgRegionQuickAll")),
+              h5("button", {
+                type: "button",
+                className: "ti-chip",
+                disabled,
+                "aria-pressed": activeRegions.length === 1 && activeRegionSet.has("main"),
+                onClick: () => setRegionsPreset(["main"])
+              }, t(locale, "bgRegionQuickMain")),
+              h5("button", {
+                type: "button",
+                className: "ti-chip",
+                disabled,
+                "aria-pressed": activeRegions.length === 1 && activeRegionSet.has("sidebar"),
+                onClick: () => setRegionsPreset(["sidebar"])
+              }, t(locale, "bgRegionQuickSidebar"))
+            )
+          ),
+          h5(
+            "div",
+            { className: "ti-regions-grid", role: "group", "aria-label": t(locale, "bgRegionsAria") },
+            ...regionItems.map((region) => {
+              const checked = activeRegionSet.has(region.id);
+              return h5(
+                "button",
+                {
+                  key: region.id,
+                  type: "button",
+                  className: "ti-region-btn",
+                  disabled,
+                  "aria-pressed": checked,
+                  onClick: () => toggleRegion(region.id)
+                },
+                h5("span", null, region.label),
+                checked ? h5(Icon, { name: "check", size: 13, className: "ti-preset-check" }) : null
+              );
+            })
+          )
+        ),
+        cfg.backgroundMode !== "none" && h5(
+          "div",
+          { className: "ti-subcard" },
+          h5("span", { className: "ti-field-label" }, t(locale, "bgMaskHeading")),
+          h5(
+            "div",
+            { className: "ti-inline" },
+            h5("span", { className: "ti-field-label" }, t(locale, "bgMaskColorLabel")),
+            h5(
+              "div",
+              { className: "ti-seg", role: "group", "aria-label": t(locale, "bgMaskColorAria") },
+              ...maskColorModes.map((mode) => h5("button", {
+                key: mode.id,
+                type: "button",
+                className: "ti-seg-btn",
+                disabled,
+                "aria-pressed": cfg.backgroundMaskColor === mode.id,
+                onClick: () => mutate(
+                  [{ op: "set", path: ["backgroundMaskColor"], value: mode.id }],
+                  t(locale, "bgModeSaved")
+                )
+              }, mode.label))
+            ),
+            h5(
+              "label",
+              { className: "ti-inline", style: { gap: "6px" } },
+              h5("span", { className: "ti-field-label" }, t(locale, "bgMaskCustom")),
+              h5("input", {
+                type: "color",
+                className: "ti-color-pick",
+                disabled,
+                "aria-label": t(locale, "bgMaskCustomAria"),
+                value: customMaskHexValue,
+                onChange: (event) => mutate(
+                  [{ op: "set", path: ["backgroundMaskColor"], value: event.target.value }],
+                  t(locale, "bgModeSaved")
+                )
+              })
+            )
+          ),
+          h5(
+            "label",
+            { className: "ti-slider-row" },
+            h5(
+              "span",
+              { className: "ti-slider-head" },
+              h5("span", null, t(locale, "bgMaskOpacityLabel")),
+              h5("span", { className: "ti-slider-val" }, `${displayMaskOpacity}%`)
+            ),
+            h5("input", {
+              type: "range",
+              className: "ti-range",
+              min: 0,
+              max: 95,
+              step: 1,
+              disabled,
+              "aria-label": t(locale, "bgMaskOpacityLabel"),
+              value: displayMaskOpacity,
+              onChange: (event) => setMaskOpacityDraft(Number(event.target.value)),
+              onPointerUp: (event) => {
+                const val = Number(event.currentTarget.value);
+                mutate([{ op: "set", path: ["backgroundMaskOpacity"], value: val }]).then((ok) => {
+                  if (ok) setMaskOpacityDraft(null);
+                });
+              },
+              onBlur: (event) => {
+                if (maskOpacityDraft === null) return;
+                const val = Number(event.currentTarget.value);
+                mutate([{ op: "set", path: ["backgroundMaskOpacity"], value: val }]).then((ok) => {
+                  if (ok) setMaskOpacityDraft(null);
+                });
+              }
+            })
+          )
+        ),
+        cfg.backgroundMode !== "none" && h5(
+          "div",
+          { className: "ti-subcard" },
           h5("span", { className: "ti-field-label" }, t(locale, "bgStyleHeading")),
           (cfg.backgroundMode === "image" || cfg.backgroundMode === "url") && h5(
             "div",

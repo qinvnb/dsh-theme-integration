@@ -1,9 +1,16 @@
+export const ALL_BACKGROUND_REGIONS = Object.freeze(['main', 'sidebar', 'rightPanel', 'cards']);
+
 export const DEFAULT_THEME_CONFIG = Object.freeze({
   brandPreset: 'deepseek',
   customTitle: '',
   customGreeting: '',
   fontStyle: 'auto',
   customFontFamily: '',
+  customFontFile: '',
+  codeFontStyle: 'auto',
+  fontSize: 0,
+  fontLineHeight: 0,
+  fontWeight: 0,
   backgroundMode: 'none',
   backgroundPreset: 'aurora',
   backgroundImage: '',
@@ -11,16 +18,51 @@ export const DEFAULT_THEME_CONFIG = Object.freeze({
   backgroundFit: 'cover',
   backgroundOpacity: 82,
   backgroundBlur: 0,
+  backgroundMaskColor: 'auto',
+  backgroundMaskOpacity: 32,
+  backgroundRegions: ALL_BACKGROUND_REGIONS.join(','),
   enhancedModelPicker: true,
 });
 
 const VALID_BG_MODES = new Set(['none', 'preset', 'image', 'url']);
 const VALID_BG_FITS = new Set(['cover', 'contain', 'tile']);
+const VALID_BG_MASK_MODES = new Set(['auto', 'dark', 'light', 'accent']);
+const VALID_CODE_FONT_STYLES = new Set(['auto', 'jetbrains', 'fira', 'cascadia', 'inherit']);
+const VALID_FONT_WEIGHTS = new Set([0, 300, 350, 400, 500, 600]);
+const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+const CUSTOM_FONT_URL_RE = /^\/dsh-theme-integration\/fonts\/custom\/[a-f0-9-]{36}\.(woff2|ttf|otf)$/;
 
 function clampNumber(value, min, max, fallback) {
   const num = Number(value);
   if (!Number.isFinite(num)) return fallback;
   return Math.max(min, Math.min(max, Math.round(num)));
+}
+
+export function normalizeMaskColor(raw) {
+  if (typeof raw !== 'string') return DEFAULT_THEME_CONFIG.backgroundMaskColor;
+  const trimmed = raw.trim();
+  if (VALID_BG_MASK_MODES.has(trimmed)) return trimmed;
+  if (HEX_COLOR_RE.test(trimmed)) return trimmed.toLowerCase();
+  return DEFAULT_THEME_CONFIG.backgroundMaskColor;
+}
+
+export function isSafeCustomFontUrl(raw) {
+  return typeof raw === 'string' && CUSTOM_FONT_URL_RE.test(raw.trim());
+}
+
+export function parseBackgroundRegions(raw) {
+  if (Array.isArray(raw)) {
+    return ALL_BACKGROUND_REGIONS.filter(id => raw.includes(id));
+  }
+  if (typeof raw === 'string') {
+    const tokens = new Set(raw.split(',').map(s => s.trim()).filter(Boolean));
+    return ALL_BACKGROUND_REGIONS.filter(id => tokens.has(id));
+  }
+  return [...ALL_BACKGROUND_REGIONS];
+}
+
+export function serializeBackgroundRegions(list) {
+  return parseBackgroundRegions(list).join(',');
 }
 
 export function readService(scope, name) {
@@ -47,6 +89,20 @@ export function normalizeThemeConfig(value) {
     ? value.fontStyle
     : DEFAULT_THEME_CONFIG.fontStyle;
   const customFontFamily = typeof value?.customFontFamily === 'string' ? value.customFontFamily : '';
+  const customFontFile = isSafeCustomFontUrl(value?.customFontFile) ? value.customFontFile.trim() : '';
+  const codeFontStyle = VALID_CODE_FONT_STYLES.has(value?.codeFontStyle)
+    ? value.codeFontStyle
+    : DEFAULT_THEME_CONFIG.codeFontStyle;
+  const rawFontSize = Number(value?.fontSize);
+  const fontSize = Number.isFinite(rawFontSize) && rawFontSize > 0
+    ? Math.max(12, Math.min(20, Math.round(rawFontSize)))
+    : 0;
+  const rawLineHeight = Number(value?.fontLineHeight);
+  const fontLineHeight = Number.isFinite(rawLineHeight) && rawLineHeight > 0
+    ? Math.max(130, Math.min(210, Math.round(rawLineHeight)))
+    : 0;
+  const rawFontWeight = Number(value?.fontWeight);
+  const fontWeight = VALID_FONT_WEIGHTS.has(rawFontWeight) ? rawFontWeight : 0;
   const backgroundMode = VALID_BG_MODES.has(value?.backgroundMode)
     ? value.backgroundMode
     : DEFAULT_THEME_CONFIG.backgroundMode;
@@ -60,6 +116,11 @@ export function normalizeThemeConfig(value) {
     : DEFAULT_THEME_CONFIG.backgroundFit;
   const backgroundOpacity = clampNumber(value?.backgroundOpacity, 0, 100, DEFAULT_THEME_CONFIG.backgroundOpacity);
   const backgroundBlur = clampNumber(value?.backgroundBlur, 0, 24, DEFAULT_THEME_CONFIG.backgroundBlur);
+  const backgroundMaskColor = normalizeMaskColor(value?.backgroundMaskColor);
+  const backgroundMaskOpacity = clampNumber(value?.backgroundMaskOpacity, 0, 95, DEFAULT_THEME_CONFIG.backgroundMaskOpacity);
+  const backgroundRegions = value?.backgroundRegions === undefined
+    ? DEFAULT_THEME_CONFIG.backgroundRegions
+    : serializeBackgroundRegions(value.backgroundRegions);
   const enhancedModelPicker = value?.enhancedModelPicker !== false;
   return {
     brandPreset,
@@ -67,6 +128,11 @@ export function normalizeThemeConfig(value) {
     customGreeting,
     fontStyle,
     customFontFamily,
+    customFontFile,
+    codeFontStyle,
+    fontSize,
+    fontLineHeight,
+    fontWeight,
     backgroundMode,
     backgroundPreset,
     backgroundImage,
@@ -74,6 +140,9 @@ export function normalizeThemeConfig(value) {
     backgroundFit,
     backgroundOpacity,
     backgroundBlur,
+    backgroundMaskColor,
+    backgroundMaskOpacity,
+    backgroundRegions,
     enhancedModelPicker,
   };
 }

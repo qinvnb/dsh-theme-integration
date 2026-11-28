@@ -304,6 +304,11 @@ test('host plugin registers offline webServer font & background routes with safe
     'InterVariable.woff2',
     'JetBrainsMonoVariable.woff2',
     'JetBrainsMonoItalicVariable.woff2',
+    'GeistVariable.woff2',
+    'PlusJakartaSansVariable.woff2',
+    'OutfitVariable.woff2',
+    'LoraVariable.woff2',
+    'FiraCodeVariable.woff2',
   ]) {
     const res = await callRoute(fontRoute, `/dsh-theme-integration/fonts/${fontFile}`);
     assert.equal(res.status, 200);
@@ -326,6 +331,30 @@ test('host plugin registers offline webServer font & background routes with safe
   assert.equal((await callRoute(fontRoute, '/dsh-theme-integration/fonts/../package.json')).status, 404);
   assert.equal((await callRoute(fontRoute, '/dsh-theme-integration/fonts/unknown.woff2')).status, 404);
   assert.equal((await callRoute(fontRoute, '/dsh-theme-integration/fonts/InterVariable.woff2', 'POST')).status, 405);
+
+  // Custom font upload / serve / delete lifecycle
+  const fakeWoff2 = Buffer.from([0x77, 0x4f, 0x46, 0x32, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x20, 0x00, 0x00, 0x00, 0x01]);
+  assert.equal((await callRoute(fontRoute, '/dsh-theme-integration/fonts/upload', 'POST', {
+    body: Buffer.from('not-a-valid-font-file'),
+  })).status, 415);
+  assert.equal((await callRoute(fontRoute, '/dsh-theme-integration/fonts/upload', 'POST', {
+    body: fakeWoff2,
+    headers: { 'sec-fetch-site': 'cross-site' },
+  })).status, 403);
+  const fontUploadRes = await callRoute(fontRoute, '/dsh-theme-integration/fonts/upload', 'POST', {
+    body: fakeWoff2,
+  });
+  assert.equal(fontUploadRes.status, 200);
+  const uploadedFont = JSON.parse(fontUploadRes.body);
+  assert.equal(uploadedFont.ok, true);
+  assert.match(uploadedFont.url, /^\/dsh-theme-integration\/fonts\/custom\/[a-f0-9-]{36}\.woff2$/);
+  const getCustomFont = await callRoute(fontRoute, uploadedFont.url, 'GET');
+  assert.equal(getCustomFont.status, 200);
+  assert.equal(getCustomFont.headers['content-type'], 'font/woff2');
+  assert.deepEqual(getCustomFont.body, fakeWoff2);
+  const delCustomFont = await callRoute(fontRoute, uploadedFont.url, 'DELETE');
+  assert.equal(delCustomFont.status, 200);
+  assert.equal((await callRoute(fontRoute, uploadedFont.url, 'GET')).status, 404);
 
   // Background upload / serve / delete lifecycle
   const fakePng = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52]);
@@ -408,19 +437,25 @@ test('model-brands detects brands, resolves per-tool greetings & typography, and
   assert.equal(resolveHeroGreeting(resolveBrandIdentity({ brandPreset: 'antigravity' }), { isZh: true }), '今天想一起创造什么？');
   assert.equal(resolveHeroGreeting(resolveBrandIdentity({ brandPreset: 'cursor' }), { isZh: true }), '规划、搜索、构建一切');
 
-  // Tool-specific auto font resolution & legacy fallback mapping
-  assert.equal(FONT_STYLE_LIST.length, 5);
+  // Tool-specific auto font resolution, expanded presets & legacy fallback mapping
+  assert.equal(FONT_STYLE_LIST.length, 10);
   const claudeAuto = resolveFontProfile({ fontStyle: 'auto' }, 'claude');
   assert.equal(claudeAuto.effectiveStyle, 'claude');
   assert.match(claudeAuto.brandFont, /DSH Theme Noto Serif/);
-  assert.match(claudeAuto.uiFont, /DSH Theme Inter/);
+  assert.match(claudeAuto.uiFont, /DSH Theme Noto Serif/);
   assert.match(claudeAuto.codeFont, /DSH Theme JetBrains Mono/);
+  assert.match(resolveFontProfile({ fontStyle: 'geist' }, 'deepseek').uiFont, /DSH Theme Geist/);
+  assert.match(resolveFontProfile({ fontStyle: 'jakarta' }, 'deepseek').uiFont, /DSH Theme Plus Jakarta Sans/);
+  assert.match(resolveFontProfile({ fontStyle: 'outfit' }, 'deepseek').uiFont, /DSH Theme Outfit/);
+  assert.match(resolveFontProfile({ fontStyle: 'editorial' }, 'deepseek').uiFont, /DSH Theme Lora/);
+  assert.match(resolveFontProfile({ fontStyle: 'kaiti' }, 'deepseek').uiFont, /LXGW WenKai/);
   assert.match(resolveFontProfile({ fontStyle: 'auto' }, 'chatgpt').brandFont, /OpenAI Sans/);
   assert.match(resolveFontProfile({ fontStyle: 'auto' }, 'antigravity').brandFont, /Google Sans/);
-  assert.match(resolveFontProfile({ fontStyle: 'auto' }, 'cursor').brandFont, /DSH Theme Inter/);
+  assert.match(resolveFontProfile({ fontStyle: 'auto' }, 'cursor').brandFont, /DSH Theme Geist/);
   assert.equal(resolveFontProfile({ fontStyle: 'serif' }, 'deepseek').effectiveStyle, 'claude');
   assert.equal(resolveFontProfile({ fontStyle: 'sans' }, 'claude').effectiveStyle, 'inter');
-  assert.match(resolveFontProfile({ fontStyle: 'mono' }, 'cursor').uiFont, /DSH Theme JetBrains Mono/);
+  assert.match(resolveFontProfile({ fontStyle: 'mono' }, 'cursor').uiFont, /DSH Theme Fira Code/);
+  assert.match(resolveFontProfile({ fontStyle: 'geist', codeFontStyle: 'fira' }, 'deepseek').codeFont, /DSH Theme Fira Code/);
   assert.equal(resolveFontProfile({ fontStyle: 'default' }, 'claude').proseFont, null);
 
   const eff = resolveEffortState({
@@ -804,7 +839,7 @@ test('built client bundle traverses SlotOutlet wrapper, enlarges brand/hero UI, 
   assert.equal(styleEl.textContent.includes('html,body,body #root'), true, 'complete global UI font rule injected');
   assert.equal(styleEl.textContent.includes('--dsw-font-markdown-code-font-family:'), true, 'code font token overridden');
 
-  // Switch to Custom Background tab, enable preset background, verify DOM layer & teardown
+  // Switch to Custom Background tab, enable preset background, verify DOM layer, mask, regions & teardown
   settingsTree = renderSettings();
   findNodes(settingsTree, n => n.type === 'button' && n.props?.role === 'tab')[2].props.onClick();
   settingsTree = renderSettings();
@@ -813,15 +848,31 @@ test('built client bundle traverses SlotOutlet wrapper, enlarges brand/hero UI, 
   assert.equal(formSnap.value.backgroundMode, 'preset');
   assert.equal(htmlEl.getAttribute('data-ti-bg-active'), 'true');
   assert.ok(bodyEl.children.some(el => el.getAttribute('data-ti-bg-layer') === 'true'), 'background layer mounted');
+  assert.ok(bodyEl.children.some(el => el.getAttribute('data-ti-bg-mask') === 'true'), 'background mask layer mounted');
   const bgStyleEl = headEl.children.find(el => el.getAttribute('data-ti-bg-style') === 'true');
   assert.ok(bgStyleEl && bgStyleEl.textContent.includes('.dshDesktopSidebarSurface'));
 
-  // Disable background and verify clean teardown
+  // Select sidebar-only region and dark mask via UI buttons
+  settingsTree = renderSettings();
+  const sidebarOnlyChip = findNodes(settingsTree, n => n.type === 'button' && n.props?.className === 'ti-chip' && collectText(n).join('') === '仅侧边栏')[0];
+  await sidebarOnlyChip.props.onClick();
+  assert.equal(formSnap.value.backgroundRegions, 'sidebar');
+  assert.equal(htmlEl.getAttribute('data-ti-bg-regions'), 'sidebar');
+  assert.equal(bgStyleEl.textContent.includes('--dsw-alias-bg-base:transparent!important'), false, 'main canvas stays opaque when only sidebar selected');
+
+  settingsTree = renderSettings();
+  const darkMaskBtn = findNodes(settingsTree, n => n.type === 'button' && n.props?.className === 'ti-seg-btn' && collectText(n).join('') === '深色暗幕')[0];
+  await darkMaskBtn.props.onClick();
+  assert.equal(formSnap.value.backgroundMaskColor, 'dark');
+  assert.equal(bgStyleEl.textContent.includes('rgba(0,0,0,0.32)'), true, 'dark mask tint applied');
+
+  // Disable background and verify clean teardown of both background & mask layers
   settingsTree = renderSettings();
   const offModeBtn = findNodes(settingsTree, n => n.type === 'button' && n.props?.className === 'ti-seg-btn' && collectText(n).join('') === '关闭背景')[0];
   await offModeBtn.props.onClick();
   assert.equal(htmlEl.getAttribute('data-ti-bg-active'), null);
   assert.equal(bodyEl.children.some(el => el.getAttribute('data-ti-bg-layer') === 'true'), false);
+  assert.equal(bodyEl.children.some(el => el.getAttribute('data-ti-bg-mask') === 'true'), false);
 
   // Switch to Model Picker tab and verify accessible toggle switch
   settingsTree = renderSettings();
@@ -991,21 +1042,34 @@ test('replaceLastOccurrence, upward popup repositioning, and singleton style man
   assert.equal(mockHead.children.length, 0, 'style removed when refcount reaches zero');
 });
 
-test('global typography CSS, custom font sanitizer, and custom background validation work accurately', () => {
+test('global typography CSS, custom font sanitizer, and custom background mask/regions work accurately', () => {
   assert.equal(sanitizeCustomFontFamily('LXGW WenKai, "PingFang SC"; color:red'), '"LXGW WenKai", "PingFang SC"');
   assert.equal(sanitizeCustomFontFamily('Inter'), 'Inter');
   assert.equal(BACKGROUND_PRESET_LIST.length, 6);
 
   const claudeCustomIdentity = resolveBrandIdentity({
     brandPreset: 'claude',
-    fontStyle: 'claude',
+    fontStyle: 'editorial',
     customFontFamily: 'LXGW WenKai',
+    customFontFile: '/dsh-theme-integration/fonts/custom/123e4567-e89b-12d3-a456-426614174000.woff2',
+    codeFontStyle: 'fira',
+    fontSize: 16,
+    fontLineHeight: 175,
+    fontWeight: 500,
   });
-  const css = buildTypographyCss(claudeCustomIdentity, { baseURI: 'http://127.0.0.1:49999/' });
+  // Verify sub-route baseURI still resolves font URLs from host root (not relative /session/...)
+  const css = buildTypographyCss(claudeCustomIdentity, { baseURI: 'http://127.0.0.1:49999/session/abc123' });
+  assert.equal(css.includes('http://127.0.0.1:49999/dsh-theme-integration/fonts/GeistVariable.woff2'), true);
+  assert.equal(css.includes('http://127.0.0.1:49999/dsh-theme-integration/fonts/LoraVariable.woff2'), true);
+  assert.equal(css.includes('http://127.0.0.1:49999/dsh-theme-integration/fonts/custom/123e4567-e89b-12d3-a456-426614174000.woff2'), true);
+  assert.equal(css.includes('"DSH Theme Custom"'), true);
   assert.equal(css.includes('"LXGW WenKai"'), true);
-  assert.equal(css.includes('html,body,body #root'), true);
+  assert.equal(css.includes(':where(html,body,body #root'), true);
   assert.equal(css.includes(':not(.katex):not(.katex *):not(.ti-font-sample)'), true);
-  assert.equal(css.includes('body :is(code,pre,pre *,kbd,samp,tt'), true);
+  assert.equal(css.includes('html body :is(code,pre,pre *,kbd,samp,tt'), true);
+  assert.equal(css.includes('font-size:16px!important'), true);
+  assert.equal(css.includes('line-height:1.75!important'), true);
+  assert.equal(css.includes('font-weight:500!important'), true);
 
   assert.equal(isSafeBackgroundUrl('https://example.com/bg.webp'), true);
   assert.equal(isSafeBackgroundUrl('/dsh-theme-integration/bg/file/123e4567-e89b-12d3-a456-426614174000.png'), true);
@@ -1017,12 +1081,27 @@ test('global typography CSS, custom font sanitizer, and custom background valida
     backgroundPreset: 'aurora',
     backgroundOpacity: 75,
     backgroundBlur: 8,
+    backgroundMaskColor: '#1e293b',
+    backgroundMaskOpacity: 45,
+    backgroundRegions: 'main,rightPanel',
   });
   assert.equal(presetSpec.active, true);
+  assert.deepEqual(presetSpec.regions, ['main', 'rightPanel']);
   const bgCss = buildBackgroundCss(presetSpec);
   assert.equal(bgCss.includes('blur(8px)'), true);
-  assert.equal(bgCss.includes('--dsw-alias-bg-base:'), true);
-  assert.equal(bgCss.includes('.dshDesktopSidebarSurface'), true);
+  assert.equal(bgCss.includes('opacity:0.75'), true);
+  assert.equal(bgCss.includes('rgba(30,41,59,0.45)'), true);
+  assert.equal(bgCss.includes('--dsw-alias-bg-base:transparent!important'), true);
+  assert.equal(bgCss.includes('[data-sidebar-right-panel]'), true);
+  assert.equal(bgCss.includes('.dshDesktopSidebarSurface,aside:not([data-sidebar-right-panel]),[data-sidebar-collapsed]){--dsw-specific-sidebar-fill:transparent!important'), false);
+
+  // Empty regions disables active background cleanly
+  const emptyRegionsSpec = resolveBackgroundSpec({
+    backgroundMode: 'preset',
+    backgroundPreset: 'aurora',
+    backgroundRegions: '',
+  });
+  assert.equal(emptyRegionsSpec.active, false);
 
   const offSpec = resolveBackgroundSpec({ backgroundMode: 'none' });
   assert.equal(offSpec.active, false);

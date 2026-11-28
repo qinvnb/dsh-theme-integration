@@ -1,8 +1,14 @@
 import { BACKGROUND_PRESET_META } from './model-brands.js';
-import { watchThemeConfig } from './service-utils.js';
+import {
+  normalizeMaskColor,
+  parseBackgroundRegions,
+  watchThemeConfig,
+} from './service-utils.js';
 
 const BG_LAYER_ATTR = 'data-ti-bg-layer';
+const BG_MASK_ATTR = 'data-ti-bg-mask';
 const BG_ACTIVE_ATTR = 'data-ti-bg-active';
+const BG_REGIONS_ATTR = 'data-ti-bg-regions';
 const BG_STYLE_ATTR = 'data-ti-bg-style';
 const HOST_BG_PREFIX = '/dsh-theme-integration/bg/file/';
 
@@ -31,13 +37,48 @@ function resolveHostedUrl(pathOrUrl, doc) {
   if (trimmed.startsWith(HOST_BG_PREFIX)) {
     try {
       if (doc?.baseURI) {
-        return new URL(trimmed.replace(/^\/+/, ''), doc.baseURI).href;
+        return new URL(trimmed, doc.baseURI).href;
       }
     } catch {
       // Fall back to root-relative URL.
     }
   }
   return trimmed;
+}
+
+function hexToRgba(hex, alpha) {
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
+function resolveMaskColors(maskColor, maskOpacity) {
+  const alpha = Number((Math.max(0, Math.min(95, maskOpacity)) / 100).toFixed(3));
+  if (alpha <= 0) {
+    return { light: 'transparent', dark: 'transparent' };
+  }
+  if (maskColor === 'dark') {
+    const c = `rgba(0,0,0,${alpha})`;
+    return { light: c, dark: c };
+  }
+  if (maskColor === 'light') {
+    const c = `rgba(255,255,255,${alpha})`;
+    return { light: c, dark: c };
+  }
+  if (maskColor === 'accent') {
+    const pct = Math.round(alpha * 100);
+    const c = `color-mix(in srgb,var(--ti-accent,var(--dsw-alias-state-business-primary,#4d6bfe)) ${pct}%,transparent)`;
+    return { light: c, dark: c };
+  }
+  if (/^#[0-9a-f]{6}$/i.test(maskColor)) {
+    const c = hexToRgba(maskColor, alpha);
+    return { light: c, dark: c };
+  }
+  return {
+    light: `rgba(255,255,255,${alpha})`,
+    dark: `rgba(10,12,16,${alpha})`,
+  };
 }
 
 export function resolveBackgroundSpec(config, doc) {
@@ -49,9 +90,14 @@ export function resolveBackgroundSpec(config, doc) {
   const blur = Number.isFinite(Number(config?.backgroundBlur))
     ? Math.max(0, Math.min(24, Math.round(Number(config.backgroundBlur))))
     : 0;
+  const maskColor = normalizeMaskColor(config?.backgroundMaskColor);
+  const maskOpacity = Number.isFinite(Number(config?.backgroundMaskOpacity))
+    ? Math.max(0, Math.min(95, Math.round(Number(config.backgroundMaskOpacity))))
+    : 32;
+  const regions = parseBackgroundRegions(config?.backgroundRegions);
 
-  if (mode === 'none') {
-    return { active: false, mode, fit, opacity, blur, lightCss: null, darkCss: null };
+  if (mode === 'none' || regions.length === 0) {
+    return { active: false, mode, fit, opacity, blur, maskColor, maskOpacity, regions, lightCss: null, darkCss: null };
   }
   if (mode === 'preset') {
     const preset = BACKGROUND_PRESET_META[config?.backgroundPreset] ?? BACKGROUND_PRESET_META.aurora;
@@ -62,13 +108,16 @@ export function resolveBackgroundSpec(config, doc) {
       fit: 'cover',
       opacity,
       blur,
+      maskColor,
+      maskOpacity,
+      regions,
       lightCss: preset.light,
       darkCss: preset.dark,
     };
   }
   const source = mode === 'image' ? config?.backgroundImage : config?.backgroundUrl;
   if (!isSafeBackgroundUrl(source)) {
-    return { active: false, mode, fit, opacity, blur, lightCss: null, darkCss: null };
+    return { active: false, mode, fit, opacity, blur, maskColor, maskOpacity, regions, lightCss: null, darkCss: null };
   }
   const resolved = resolveHostedUrl(source, doc);
   const bgUrl = `url("${escapeCssUrl(resolved)}")`;
@@ -79,6 +128,9 @@ export function resolveBackgroundSpec(config, doc) {
     fit,
     opacity,
     blur,
+    maskColor,
+    maskOpacity,
+    regions,
     lightCss: bgUrl,
     darkCss: bgUrl,
   };
@@ -86,45 +138,90 @@ export function resolveBackgroundSpec(config, doc) {
 
 export function buildBackgroundCss(spec) {
   if (!spec?.active) return '';
-  // opacity (0..100) expresses background visibility strength:
-  // higher value -> more transparent surface wash so the background stands out,
-  // while clamping alphas to preserve text legibility.
-  const strength = spec.opacity / 100;
-  const canvasAlphaLight = Number((0.96 - strength * 0.68).toFixed(3));
-  const canvasAlphaDark = Number((0.95 - strength * 0.68).toFixed(3));
-  const sidebarAlphaLight = Number((0.94 - strength * 0.56).toFixed(3));
-  const sidebarAlphaDark = Number((0.94 - strength * 0.56).toFixed(3));
-  const layer1AlphaLight = Number((0.96 - strength * 0.24).toFixed(3));
-  const layer1AlphaDark = Number((0.94 - strength * 0.24).toFixed(3));
-  const cardAlphaLight = Number((0.92 - strength * 0.22).toFixed(3));
-  const cardAlphaDark = Number((0.90 - strength * 0.22).toFixed(3));
+  const regionSet = new Set(spec.regions ?? []);
+  const hasMain = regionSet.has('main');
+  const hasSidebar = regionSet.has('sidebar');
+  const hasRightPanel = regionSet.has('rightPanel');
+  const hasCards = regionSet.has('cards');
 
+  const layerOpacity = Number((spec.opacity / 100).toFixed(3));
   const bgSize = spec.fit === 'tile' ? 'auto' : spec.fit === 'contain' ? 'contain' : 'cover';
   const bgRepeat = spec.fit === 'tile' ? 'repeat' : 'no-repeat';
   const blurFilter = spec.blur > 0 ? `blur(${spec.blur}px)` : 'none';
   const blurScale = spec.blur > 0 ? 'scale(1.06)' : 'none';
+  const mask = resolveMaskColors(spec.maskColor, spec.maskOpacity);
 
-  return [
+  const rules = [
     `html[${BG_ACTIVE_ATTR}="true"],html[${BG_ACTIVE_ATTR}="true"] body{background:transparent!important}`,
-    `[${BG_LAYER_ATTR}="true"]{position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:${spec.lightCss};background-size:${bgSize};background-position:center;background-repeat:${bgRepeat};filter:${blurFilter};transform:${blurScale};transition:opacity 180ms ease,filter 180ms ease}`,
+    `[${BG_LAYER_ATTR}="true"]{position:fixed;inset:0;z-index:-2;pointer-events:none;background-image:${spec.lightCss};background-size:${bgSize};background-position:center;background-repeat:${bgRepeat};opacity:${layerOpacity};filter:${blurFilter};transform:${blurScale};transition:opacity 160ms ease,filter 160ms ease}`,
     `body[data-ds-dark-theme] [${BG_LAYER_ATTR}="true"],[data-ds-dark-theme] [${BG_LAYER_ATTR}="true"]{background-image:${spec.darkCss}}`,
-    `html[${BG_ACTIVE_ATTR}="true"],html[${BG_ACTIVE_ATTR}="true"] body{--dsw-alias-bg-base:rgba(255,255,255,${canvasAlphaLight})!important;--dsw-specific-sidebar-fill:rgba(247,248,250,${sidebarAlphaLight})!important;--dsw-alias-bg-layer-1:rgba(255,255,255,${layer1AlphaLight});--dsw-alias-settings-card-fill:rgba(255,255,255,${cardAlphaLight})}`,
-    `html[${BG_ACTIVE_ATTR}="true"] body[data-ds-dark-theme],html[${BG_ACTIVE_ATTR}="true"] [data-ds-dark-theme]{--dsw-alias-bg-base:rgba(18,20,24,${canvasAlphaDark})!important;--dsw-specific-sidebar-fill:rgba(15,17,21,${sidebarAlphaDark})!important;--dsw-alias-bg-layer-1:rgba(28,30,36,${layer1AlphaDark});--dsw-alias-settings-card-fill:rgba(28,30,36,${cardAlphaDark})}`,
-    `html[${BG_ACTIVE_ATTR}="true"] .dshDesktopSidebarSurface{--dsw-specific-sidebar-fill:inherit!important;background-color:transparent!important}`,
-  ].join('\n');
+    `[${BG_MASK_ATTR}="true"]{position:fixed;inset:0;z-index:-1;pointer-events:none;background:${mask.light};transition:background-color 160ms ease}`,
+    `body[data-ds-dark-theme] [${BG_MASK_ATTR}="true"],[data-ds-dark-theme] [${BG_MASK_ATTR}="true"]{background:${mask.dark}}`,
+  ];
+
+  // Region 1: Main conversation canvas
+  if (hasMain) {
+    rules.push(
+      `html[${BG_ACTIVE_ATTR}="true"],html[${BG_ACTIVE_ATTR}="true"] body{--dsw-alias-bg-base:transparent!important}`,
+      `html[${BG_ACTIVE_ATTR}="true"] body[data-ds-dark-theme],html[${BG_ACTIVE_ATTR}="true"] [data-ds-dark-theme]{--dsw-alias-bg-base:transparent!important}`,
+    );
+  } else {
+    rules.push(
+      `html[${BG_ACTIVE_ATTR}="true"] :is(main,[role="main"]){background-color:var(--dsw-alias-bg-base,#ffffff)!important}`,
+      `html[${BG_ACTIVE_ATTR}="true"] body[data-ds-dark-theme] :is(main,[role="main"]),html[${BG_ACTIVE_ATTR}="true"] [data-ds-dark-theme] :is(main,[role="main"]){background-color:var(--dsw-alias-bg-base,#121418)!important}`,
+    );
+  }
+
+  // Region 2: Left sidebar (Web & Windows DSH Desktop .dshDesktopSidebarSurface)
+  if (hasSidebar) {
+    rules.push(
+      `html[${BG_ACTIVE_ATTR}="true"] :is(.dshDesktopSidebarSurface,aside:not([data-sidebar-right-panel]),[data-sidebar-collapsed]){--dsw-specific-sidebar-fill:transparent!important;background-color:transparent!important}`,
+    );
+  } else {
+    rules.push(
+      `html[${BG_ACTIVE_ATTR}="true"] :is(.dshDesktopSidebarSurface,aside:not([data-sidebar-right-panel])){background-color:var(--dsw-specific-sidebar-fill,#f7f8fa)!important}`,
+      `html[${BG_ACTIVE_ATTR}="true"] body[data-ds-dark-theme] :is(.dshDesktopSidebarSurface,aside:not([data-sidebar-right-panel])),html[${BG_ACTIVE_ATTR}="true"] [data-ds-dark-theme] :is(.dshDesktopSidebarSurface,aside:not([data-sidebar-right-panel])){background-color:var(--dsw-specific-sidebar-fill,#16181d)!important}`,
+    );
+  }
+
+  // Region 3: Right sidebar panel (files / preview / terminal dock)
+  if (hasRightPanel) {
+    rules.push(
+      `html[${BG_ACTIVE_ATTR}="true"] :is([data-sidebar-right-panel],[data-sidebar-right-panel] [data-dockkit-host=dock] > section,[data-sidebar-right-panel] [data-dockkit-empty]){--dsw-specific-sidebar-fill:transparent!important;background-color:transparent!important}`,
+    );
+  } else {
+    rules.push(
+      `html[${BG_ACTIVE_ATTR}="true"] :is([data-sidebar-right-panel],[data-sidebar-right-panel] [data-dockkit-host=dock] > section,[data-sidebar-right-panel] [data-dockkit-empty]){background-color:var(--dsw-alias-bg-layer-1,#ffffff)!important}`,
+      `html[${BG_ACTIVE_ATTR}="true"] body[data-ds-dark-theme] :is([data-sidebar-right-panel],[data-sidebar-right-panel] [data-dockkit-host=dock] > section,[data-sidebar-right-panel] [data-dockkit-empty]),html[${BG_ACTIVE_ATTR}="true"] [data-ds-dark-theme] :is([data-sidebar-right-panel],[data-sidebar-right-panel] [data-dockkit-host=dock] > section,[data-sidebar-right-panel] [data-dockkit-empty]){background-color:var(--dsw-alias-bg-layer-1,#1e2026)!important}`,
+    );
+  }
+
+  // Region 4: Cards & floating layer-1 surfaces (frosted glass vs solid)
+  if (hasCards) {
+    rules.push(
+      `html[${BG_ACTIVE_ATTR}="true"],html[${BG_ACTIVE_ATTR}="true"] body{--dsw-alias-bg-layer-1:rgba(255,255,255,.78);--dsw-alias-settings-card-fill:rgba(255,255,255,.74)}`,
+      `html[${BG_ACTIVE_ATTR}="true"] body[data-ds-dark-theme],html[${BG_ACTIVE_ATTR}="true"] [data-ds-dark-theme]{--dsw-alias-bg-layer-1:rgba(26,28,34,.78);--dsw-alias-settings-card-fill:rgba(26,28,34,.74)}`,
+    );
+  }
+
+  return rules.join('\n');
 }
 
 export function mountBackground(ctx, docOverride) {
   const doc = docOverride ?? (typeof document !== 'undefined' ? document : null);
   let layerEl = null;
+  let maskEl = null;
   let styleEl = null;
 
   const teardown = () => {
+    maskEl?.remove?.();
+    maskEl = null;
     layerEl?.remove?.();
     layerEl = null;
     styleEl?.remove?.();
     styleEl = null;
     doc?.documentElement?.removeAttribute?.(BG_ACTIVE_ATTR);
+    doc?.documentElement?.removeAttribute?.(BG_REGIONS_ATTR);
   };
 
   const applyConfig = cfg => {
@@ -144,6 +241,19 @@ export function mountBackground(ctx, docOverride) {
         doc.body.appendChild?.(layerEl);
       }
     }
+    if (!maskEl) {
+      maskEl = doc.createElement('div');
+      maskEl.setAttribute?.(BG_MASK_ATTR, 'true');
+      maskEl.setAttribute?.('aria-hidden', 'true');
+      if (typeof doc.body.insertBefore === 'function' && layerEl.nextElementSibling) {
+        doc.body.insertBefore(maskEl, layerEl.nextElementSibling);
+      } else if (typeof doc.body.prepend === 'function') {
+        // Place mask after layer in DOM order so z-index:-1 sits cleanly over z-index:-2
+        doc.body.appendChild?.(maskEl);
+      } else {
+        doc.body.appendChild?.(maskEl);
+      }
+    }
     if (!styleEl) {
       styleEl = doc.createElement('style');
       styleEl.setAttribute?.(BG_STYLE_ATTR, 'true');
@@ -151,6 +261,7 @@ export function mountBackground(ctx, docOverride) {
     }
     styleEl.textContent = buildBackgroundCss(spec);
     doc.documentElement?.setAttribute?.(BG_ACTIVE_ATTR, 'true');
+    doc.documentElement?.setAttribute?.(BG_REGIONS_ATTR, spec.regions.join(' '));
   };
 
   const stopWatch = watchThemeConfig(ctx, applyConfig);

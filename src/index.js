@@ -8,7 +8,8 @@ import z from '@deepseek-ai/schemastery';
 export const name = 'theme-integration';
 
 export const BRAND_PRESETS = ['deepseek', 'claude', 'chatgpt', 'codex', 'antigravity', 'cursor'];
-export const FONT_STYLES = ['auto', 'claude', 'inter', 'mono', 'default'];
+export const FONT_STYLES = ['auto', 'geist', 'jakarta', 'outfit', 'editorial', 'claude', 'kaiti', 'inter', 'mono', 'default'];
+export const CODE_FONT_STYLES = ['auto', 'jetbrains', 'fira', 'cascadia', 'inherit'];
 export const BACKGROUND_MODES = ['none', 'preset', 'image', 'url'];
 export const BACKGROUND_PRESETS = ['aurora', 'sunset', 'ocean', 'mist', 'midnight', 'paper'];
 export const BACKGROUND_FITS = ['cover', 'contain', 'tile'];
@@ -16,13 +17,26 @@ export const BACKGROUND_FITS = ['cover', 'contain', 'tile'];
 const FONT_ROUTE_PREFIX = '/dsh-theme-integration/fonts';
 const BG_ROUTE_PREFIX = '/dsh-theme-integration/bg';
 const MAX_BG_BYTES = 20 * 1024 * 1024;
+const MAX_FONT_BYTES = 35 * 1024 * 1024;
 const BG_FILE_ID_RE = /^[a-f0-9-]{36}\.(png|jpe?g|webp|gif|avif)$/;
+const CUSTOM_FONT_ID_RE = /^[a-f0-9-]{36}\.(woff2|ttf|otf)$/;
 
 const FONT_MIME_MAP = Object.freeze({
   'NotoSerifVariable.woff2': 'font/woff2',
   'InterVariable.woff2': 'font/woff2',
   'JetBrainsMonoVariable.woff2': 'font/woff2',
   'JetBrainsMonoItalicVariable.woff2': 'font/woff2',
+  'GeistVariable.woff2': 'font/woff2',
+  'PlusJakartaSansVariable.woff2': 'font/woff2',
+  'OutfitVariable.woff2': 'font/woff2',
+  'LoraVariable.woff2': 'font/woff2',
+  'FiraCodeVariable.woff2': 'font/woff2',
+});
+
+const CUSTOM_FONT_MIME_MAP = Object.freeze({
+  woff2: 'font/woff2',
+  ttf: 'font/ttf',
+  otf: 'font/otf',
 });
 
 const BG_MIME_MAP = Object.freeze({
@@ -40,6 +54,11 @@ export const Config = z.object({
   customGreeting: z.string().default('').volatile(),
   fontStyle: z.union(FONT_STYLES.map(id => z.const(id))).default('auto').volatile(),
   customFontFamily: z.string().default('').volatile(),
+  customFontFile: z.string().default('').volatile(),
+  codeFontStyle: z.union(CODE_FONT_STYLES.map(id => z.const(id))).default('auto').volatile(),
+  fontSize: z.number().default(0).volatile(),
+  fontLineHeight: z.number().default(0).volatile(),
+  fontWeight: z.number().default(0).volatile(),
   backgroundMode: z.union(BACKGROUND_MODES.map(id => z.const(id))).default('none').volatile(),
   backgroundPreset: z.union(BACKGROUND_PRESETS.map(id => z.const(id))).default('aurora').volatile(),
   backgroundImage: z.string().default('').volatile(),
@@ -47,6 +66,9 @@ export const Config = z.object({
   backgroundFit: z.union(BACKGROUND_FITS.map(id => z.const(id))).default('cover').volatile(),
   backgroundOpacity: z.number().default(82).volatile(),
   backgroundBlur: z.number().default(0).volatile(),
+  backgroundMaskColor: z.string().default('auto').volatile(),
+  backgroundMaskOpacity: z.number().default(32).volatile(),
+  backgroundRegions: z.string().default('main,sidebar,rightPanel,cards').volatile(),
   enhancedModelPicker: z.boolean().default(true).volatile(),
 });
 
@@ -60,6 +82,17 @@ export function detectImageExtension(buffer) {
   if (buffer.toString('ascii', 4, 8) === 'ftyp') {
     const brand = buffer.toString('ascii', 8, 12);
     if (brand === 'avif' || brand === 'avis' || brand === 'mif1') return 'avif';
+  }
+  return null;
+}
+
+export function detectFontExtension(buffer) {
+  if (!Buffer.isBuffer(buffer) || buffer.length < 12) return null;
+  const sig = buffer.toString('ascii', 0, 4);
+  if (sig === 'wOF2') return 'woff2';
+  if (sig === 'OTTO') return 'otf';
+  if (sig === 'true' || (buffer[0] === 0x00 && buffer[1] === 0x01 && buffer[2] === 0x00 && buffer[3] === 0x00)) {
+    return 'ttf';
   }
   return null;
 }
@@ -138,13 +171,14 @@ async function resolveFontAsset(fileName, bundledDir, dshHome) {
 }
 
 /**
- * Host-side entry point: serves bundled offline webfonts and persisted custom
- * background images via webServer, and marks config as volatile so live UI
- * changes apply immediately.
+ * Host-side entry point: serves bundled offline webfonts, uploaded custom font
+ * files, and persisted custom background images via webServer, and marks config
+ * as volatile so live UI changes apply immediately.
  */
 export function apply(ctx) {
   const bundledFontsDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../assets/fonts');
   const dshHome = process.env.DSH_HOME || path.join(homedir(), '.dsh');
+  const customFontsDir = path.join(dshHome, 'storages', 'dsh-theme-integration', 'fonts');
   const backgroundsDir = path.join(dshHome, 'storages', 'dsh-theme-integration', 'backgrounds');
   const fontCache = new Map();
 
@@ -186,15 +220,105 @@ export function apply(ctx) {
       path: FONT_ROUTE_PREFIX,
       handler: async (req, res) => {
         const method = String(req?.method ?? 'GET').toUpperCase();
+        const pathname = new URL(String(req?.url ?? '/'), 'http://localhost').pathname;
+        const subPath = pathname.startsWith(FONT_ROUTE_PREFIX)
+          ? pathname.slice(FONT_ROUTE_PREFIX.length).replace(/^\/+/, '')
+          : '';
+
+        if (subPath === 'upload') {
+          if (method !== 'POST') {
+            res.writeHead(405, { allow: 'POST' });
+            res.end();
+            return;
+          }
+          const rejected = guardMutationRequest(child, req);
+          if (rejected !== undefined) {
+            sendJson(res, rejected, { error: 'Forbidden' });
+            return;
+          }
+          const declaredLen = Number(req?.headers?.['content-length']);
+          if (Number.isFinite(declaredLen) && declaredLen > MAX_FONT_BYTES) {
+            sendJson(res, 413, { error: 'Font exceeds 35 MB limit' });
+            return;
+          }
+          try {
+            const payload = await readRequestBuffer(req, MAX_FONT_BYTES);
+            const ext = detectFontExtension(payload);
+            if (!ext) {
+              sendJson(res, 415, { error: 'Unsupported font format (WOFF2, TTF, OTF only)' });
+              return;
+            }
+            const id = `${randomUUID()}.${ext}`;
+            await mkdir(customFontsDir, { recursive: true });
+            await writeFile(path.join(customFontsDir, id), payload);
+            sendJson(res, 200, {
+              ok: true,
+              id,
+              url: `${FONT_ROUTE_PREFIX}/custom/${id}`,
+              bytes: payload.byteLength,
+            });
+          } catch (error) {
+            if (!res.headersSent) {
+              sendJson(res, error?.status || 500, { error: error?.status === 413 ? 'Font exceeds 35 MB limit' : 'Upload failed' });
+            }
+          }
+          return;
+        }
+
+        if (subPath.startsWith('custom/')) {
+          const fileName = subPath.slice('custom/'.length);
+          const match = CUSTOM_FONT_ID_RE.exec(fileName);
+          if (!match) {
+            res.writeHead(404);
+            res.end();
+            return;
+          }
+          const filePath = path.join(customFontsDir, fileName);
+          if (method === 'DELETE') {
+            const rejected = guardMutationRequest(child, req);
+            if (rejected !== undefined) {
+              sendJson(res, rejected, { error: 'Forbidden' });
+              return;
+            }
+            await unlink(filePath).catch(() => {});
+            sendJson(res, 200, { ok: true });
+            return;
+          }
+          if (method !== 'GET' && method !== 'HEAD') {
+            res.writeHead(405, { allow: 'GET, HEAD, DELETE' });
+            res.end();
+            return;
+          }
+          try {
+            const info = await statIfFile(filePath);
+            if (!info) {
+              res.writeHead(404);
+              res.end();
+              return;
+            }
+            const payload = method === 'HEAD' ? null : await readFile(filePath);
+            res.writeHead(200, {
+              'content-type': CUSTOM_FONT_MIME_MAP[match[1]] ?? 'application/octet-stream',
+              'content-length': String(info.size),
+              'cache-control': 'public, max-age=86400',
+              'x-content-type-options': 'nosniff',
+            });
+            res.end(method === 'HEAD' ? undefined : payload);
+          } catch {
+            if (!res.headersSent) {
+              res.writeHead(500);
+              res.end();
+            }
+          }
+          return;
+        }
+
         if (method !== 'GET' && method !== 'HEAD') {
           res.writeHead(405, { allow: 'GET, HEAD' });
           res.end();
           return;
         }
-        const pathname = new URL(String(req?.url ?? '/'), 'http://localhost').pathname;
-        const fileName = pathname.startsWith(FONT_ROUTE_PREFIX)
-          ? pathname.slice(FONT_ROUTE_PREFIX.length).replace(/^\/+/, '')
-          : '';
+        const fileName = subPath;
         if (!fileName || fileName.includes('/') || fileName.includes('\\') || fileName.includes('..') || !Object.hasOwn(FONT_MIME_MAP, fileName)) {
           res.writeHead(404);
           res.end();

@@ -52,37 +52,95 @@ export const BRAND_COLORS = {
   generic: 'currentColor',
 };
 
-const SERIF_FONT_STACK = '"Anthropic Serif Web Text","Anthropic Serif","DSH Theme Noto Serif","Noto Serif SC","Source Han Serif SC","STSong",Georgia,serif';
-const SANS_FONT_STACK = '"Anthropic Sans Web Text","Anthropic Sans","DSH Theme Inter","Noto Sans SC","Source Han Sans SC","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif';
-const OPENAI_SANS_STACK = '"OpenAI Sans","Söhne","DSH Theme Inter","Noto Sans SC","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif';
-const GOOGLE_SANS_STACK = '"Google Sans","Product Sans","DSH Theme Inter","Noto Sans SC","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif';
-const CURSOR_SANS_STACK = '"DSH Theme Inter","SF Pro Text","Segoe UI Variable","Noto Sans SC","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif';
-const MONO_FONT_STACK = '"Anthropic Mono Web","DSH Theme JetBrains Mono","Noto Sans SC",ui-monospace,Consolas,monospace';
+const SERIF_FONT_STACK = '"DSH Theme Noto Serif","Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",Georgia,serif';
+const LORA_SERIF_STACK = '"DSH Theme Lora","Noto Serif SC","Source Han Serif SC","Songti SC","STSong",Georgia,serif';
+const KAITI_FONT_STACK = '"DSH Theme Lora","LXGW WenKai","LXGW WenKai Screen","STKaiti","KaiTi","Kaiti SC","BiauKai",Georgia,serif';
+const GEIST_SANS_STACK = '"DSH Theme Geist","Noto Sans SC","Source Han Sans SC","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif';
+const JAKARTA_SANS_STACK = '"DSH Theme Plus Jakarta Sans","Noto Sans SC","DengXian","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif';
+const OUTFIT_SANS_STACK = '"DSH Theme Outfit","STXihei","Noto Sans SC","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif';
+const SANS_FONT_STACK = '"DSH Theme Inter","Noto Sans SC","Source Han Sans SC","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif';
+const OPENAI_SANS_STACK = '"OpenAI Sans","Söhne","DSH Theme Plus Jakarta Sans","DSH Theme Inter","Noto Sans SC","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif';
+const GOOGLE_SANS_STACK = '"Google Sans","Product Sans","DSH Theme Outfit","DSH Theme Inter","Noto Sans SC","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif';
+const CURSOR_SANS_STACK = '"DSH Theme Geist","DSH Theme Inter","SF Pro Text","Segoe UI Variable","Noto Sans SC","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif';
+const MONO_FONT_STACK = '"DSH Theme JetBrains Mono","Cascadia Mono","Consolas","Noto Sans SC","Microsoft YaHei UI",ui-monospace,monospace';
+const FIRA_MONO_STACK = '"DSH Theme Fira Code","DSH Theme JetBrains Mono","Cascadia Code","Consolas","Noto Sans SC",ui-monospace,monospace';
+const CASCADIA_MONO_STACK = '"Cascadia Code","Cascadia Mono","DSH Theme JetBrains Mono","Consolas","Noto Sans SC",ui-monospace,monospace';
+
+export const QUICK_SYSTEM_FONTS = Object.freeze([
+  { id: 'Noto Sans SC', label: '思源黑体', labelEn: 'Noto Sans SC' },
+  { id: 'Noto Serif SC', label: '思源宋体', labelEn: 'Noto Serif SC' },
+  { id: 'DengXian', label: '等线', labelEn: 'DengXian' },
+  { id: 'STXihei', label: '华文细黑', labelEn: 'STXihei' },
+  { id: 'STKaiti', label: '华文楷体', labelEn: 'STKaiti' },
+  { id: 'STFangsong', label: '华文仿宋', labelEn: 'STFangsong' },
+  { id: 'LXGW WenKai', label: '霞鹜文楷', labelEn: 'LXGW WenKai' },
+  { id: 'Cascadia Code', label: 'Cascadia Code', labelEn: 'Cascadia Code' },
+]);
+
+export const CODE_FONT_STYLE_META = Object.freeze({
+  auto: { id: 'auto', label: '跟随方案', labelEn: 'Auto', stack: null },
+  jetbrains: { id: 'jetbrains', label: 'JetBrains Mono', labelEn: 'JetBrains Mono', stack: MONO_FONT_STACK },
+  fira: { id: 'fira', label: 'Fira Code', labelEn: 'Fira Code', stack: FIRA_MONO_STACK },
+  cascadia: { id: 'cascadia', label: 'Cascadia Code', labelEn: 'Cascadia Code', stack: CASCADIA_MONO_STACK },
+  inherit: { id: 'inherit', label: '跟随全局', labelEn: 'Same as UI', stack: 'inherit' },
+});
+
+export const CODE_FONT_STYLE_LIST = Object.freeze(Object.values(CODE_FONT_STYLE_META));
 
 export const FONT_STYLE_META = Object.freeze({
   auto: {
     id: 'auto',
     label: '跟随品牌工具',
     sampleFont: 'inherit',
-    desc: '自动匹配所选品牌官方排版（Claude 衬线 + Inter / ChatGPT・Cursor・Antigravity 无衬线 / Codex 代码风）',
+    desc: '自动匹配所选品牌官方排版（Claude 衬线 / ChatGPT・Cursor・Antigravity 现代无衬线 / Codex 科技风）',
+  },
+  geist: {
+    id: 'geist',
+    label: '极简科技 (Geist)',
+    sampleFont: GEIST_SANS_STACK,
+    desc: 'Vercel Geist + 思源黑体，极简锐利、数字与英文极度清爽',
+  },
+  jakarta: {
+    id: 'jakarta',
+    label: '柔和现代 (Jakarta)',
+    sampleFont: JAKARTA_SANS_STACK,
+    desc: 'Plus Jakarta Sans + 思源黑体/等线，圆润亲和的现代工作台观感',
+  },
+  outfit: {
+    id: 'outfit',
+    label: '轻盈几何 (Outfit)',
+    sampleFont: OUTFIT_SANS_STACK,
+    desc: 'Outfit + 华文细黑/思源黑体，轻快通透、视觉负担极低',
+  },
+  editorial: {
+    id: 'editorial',
+    label: '典雅书卷 (Lora)',
+    sampleFont: LORA_SERIF_STACK,
+    desc: 'Lora 优雅衬线 + 思源宋体，适合长文阅读与深度思考',
   },
   claude: {
     id: 'claude',
-    label: 'Claude 衬线体',
+    label: 'Claude 经典衬线',
     sampleFont: SERIF_FONT_STACK,
-    desc: '使用 Claude 插件内置 Noto Serif 标题/正文 + Inter 界面 + JetBrains Mono 代码字体',
+    desc: 'Noto Serif + 思源宋体全局衬线排版，代码块保持等宽',
+  },
+  kaiti: {
+    id: 'kaiti',
+    label: '温润楷书 (楷体)',
+    sampleFont: KAITI_FONT_STACK,
+    desc: 'Lora 英文 + 霞鹜文楷 / 华文楷体，温润柔和的中文阅读体验',
   },
   inter: {
     id: 'inter',
-    label: '现代无衬线 (Inter)',
+    label: '经典无衬线 (Inter)',
     sampleFont: SANS_FONT_STACK,
-    desc: '全界面与正文使用内置 Inter Variable 无衬线字体，贴近 ChatGPT / Cursor / Antigravity',
+    desc: 'Inter Variable + 思源黑体，经典中性高可读性界面字体',
   },
   mono: {
     id: 'mono',
-    label: '开发者等宽 (Mono)',
-    sampleFont: MONO_FONT_STACK,
-    desc: '使用内置 JetBrains Mono 可变等宽字体统一界面、标题与正文',
+    label: '开发者等宽 (Fira)',
+    sampleFont: FIRA_MONO_STACK,
+    desc: 'Fira Code / JetBrains Mono 全界面等宽，极客终端风格',
   },
   default: {
     id: 'default',
@@ -119,7 +177,7 @@ export const BRAND_PRESET_META = Object.freeze({
     accent: '#d97757',
     brandFontStyle: 'claude',
     brandFont: SERIF_FONT_STACK,
-    uiFont: SANS_FONT_STACK,
+    uiFont: SERIF_FONT_STACK,
     proseFont: SERIF_FONT_STACK,
     codeFont: MONO_FONT_STACK,
     wordmarkWeight: 500,
@@ -281,10 +339,31 @@ function prependFontStack(customFont, fallbackStack) {
   return `${customFont}, ${fallbackStack}`;
 }
 
+const STYLE_FONT_MAP = Object.freeze({
+  geist: { ui: GEIST_SANS_STACK, prose: GEIST_SANS_STACK, code: MONO_FONT_STACK },
+  jakarta: { ui: JAKARTA_SANS_STACK, prose: JAKARTA_SANS_STACK, code: MONO_FONT_STACK },
+  outfit: { ui: OUTFIT_SANS_STACK, prose: OUTFIT_SANS_STACK, code: MONO_FONT_STACK },
+  editorial: { ui: LORA_SERIF_STACK, prose: LORA_SERIF_STACK, code: MONO_FONT_STACK },
+  claude: { ui: SERIF_FONT_STACK, prose: SERIF_FONT_STACK, code: MONO_FONT_STACK },
+  kaiti: { ui: KAITI_FONT_STACK, prose: KAITI_FONT_STACK, code: MONO_FONT_STACK },
+  inter: { ui: SANS_FONT_STACK, prose: SANS_FONT_STACK, code: MONO_FONT_STACK },
+  mono: { ui: FIRA_MONO_STACK, prose: FIRA_MONO_STACK, code: FIRA_MONO_STACK },
+});
+
 export function resolveFontProfile(config, presetId) {
   const styleId = normalizeFontStyleId(config?.fontStyle);
   const preset = BRAND_PRESET_META[presetId] ?? BRAND_PRESET_META.deepseek;
   const customFont = sanitizeCustomFontFamily(config?.customFontFamily);
+  const customFontFile = typeof config?.customFontFile === 'string' && /^\/dsh-theme-integration\/fonts\/custom\/[a-f0-9-]{36}\.(woff2|ttf|otf)$/.test(config.customFontFile.trim())
+    ? config.customFontFile.trim()
+    : '';
+  const codeFontStyle = CODE_FONT_STYLE_META[config?.codeFontStyle] ? config.codeFontStyle : 'auto';
+  const rawFontSize = Number(config?.fontSize);
+  const fontSize = Number.isFinite(rawFontSize) && rawFontSize > 0 ? Math.max(12, Math.min(20, Math.round(rawFontSize))) : 0;
+  const rawLineHeight = Number(config?.fontLineHeight);
+  const fontLineHeight = Number.isFinite(rawLineHeight) && rawLineHeight > 0 ? Math.max(130, Math.min(210, Math.round(rawLineHeight))) : 0;
+  const rawWeight = Number(config?.fontWeight);
+  const fontWeight = [300, 350, 400, 500, 600].includes(rawWeight) ? rawWeight : 0;
 
   let base;
   if (styleId === 'auto') {
@@ -309,35 +388,16 @@ export function resolveFontProfile(config, presetId) {
         codeFont: preset.codeFont,
       };
     }
-  } else if (styleId === 'claude') {
+  } else if (STYLE_FONT_MAP[styleId]) {
+    const entry = STYLE_FONT_MAP[styleId];
     base = {
       styleId,
-      effectiveStyle: 'claude',
-      brandFont: SERIF_FONT_STACK,
-      heroFont: SERIF_FONT_STACK,
-      uiFont: SANS_FONT_STACK,
-      proseFont: SERIF_FONT_STACK,
-      codeFont: MONO_FONT_STACK,
-    };
-  } else if (styleId === 'inter') {
-    base = {
-      styleId,
-      effectiveStyle: 'inter',
-      brandFont: SANS_FONT_STACK,
-      heroFont: SANS_FONT_STACK,
-      uiFont: SANS_FONT_STACK,
-      proseFont: SANS_FONT_STACK,
-      codeFont: MONO_FONT_STACK,
-    };
-  } else if (styleId === 'mono') {
-    base = {
-      styleId,
-      effectiveStyle: 'mono',
-      brandFont: MONO_FONT_STACK,
-      heroFont: MONO_FONT_STACK,
-      uiFont: MONO_FONT_STACK,
-      proseFont: MONO_FONT_STACK,
-      codeFont: MONO_FONT_STACK,
+      effectiveStyle: styleId,
+      brandFont: entry.prose,
+      heroFont: entry.prose,
+      uiFont: entry.ui,
+      proseFont: entry.prose,
+      codeFont: entry.code,
     };
   } else {
     base = {
@@ -351,22 +411,57 @@ export function resolveFontProfile(config, presetId) {
     };
   }
 
-  if (!customFont) {
-    return { ...base, customFont: '' };
+  const leadingFonts = [];
+  if (customFontFile) leadingFonts.push('"DSH Theme Custom"');
+  if (customFont) leadingFonts.push(customFont);
+  const customPrefix = leadingFonts.join(', ');
+
+  let uiFont = base.uiFont;
+  let proseFont = base.proseFont;
+  let brandFont = base.brandFont;
+  let heroFont = base.heroFont;
+  let codeFont = base.codeFont;
+  let effectiveStyle = base.effectiveStyle;
+
+  if (customPrefix) {
+    const fallbackUi = uiFont ?? GEIST_SANS_STACK;
+    const fallbackProse = proseFont ?? fallbackUi;
+    const fallbackBrand = effectiveStyle === 'default' ? fallbackUi : brandFont;
+    effectiveStyle = effectiveStyle === 'default' ? 'custom' : effectiveStyle;
+    brandFont = prependFontStack(customPrefix, fallbackBrand);
+    heroFont = prependFontStack(customPrefix, fallbackBrand);
+    uiFont = prependFontStack(customPrefix, fallbackUi);
+    proseFont = prependFontStack(customPrefix, fallbackProse);
+    if (styleId === 'mono') {
+      codeFont = prependFontStack(customPrefix, codeFont ?? FIRA_MONO_STACK);
+    } else {
+      codeFont = codeFont ?? MONO_FONT_STACK;
+    }
   }
-  const fallbackUi = base.uiFont ?? SANS_FONT_STACK;
-  const fallbackProse = base.proseFont ?? fallbackUi;
-  const fallbackBrand = base.effectiveStyle === 'default' ? fallbackUi : base.brandFont;
-  const fallbackCode = base.codeFont ?? MONO_FONT_STACK;
+
+  if (codeFontStyle !== 'auto') {
+    if (codeFontStyle === 'inherit') {
+      codeFont = uiFont ?? 'inherit';
+    } else {
+      codeFont = CODE_FONT_STYLE_META[codeFontStyle].stack;
+    }
+    if (effectiveStyle === 'default') effectiveStyle = 'custom';
+  }
+
   return {
-    ...base,
-    effectiveStyle: base.effectiveStyle === 'default' ? 'custom' : base.effectiveStyle,
+    styleId,
+    effectiveStyle,
+    brandFont,
+    heroFont,
+    uiFont,
+    proseFont,
+    codeFont,
     customFont,
-    brandFont: prependFontStack(customFont, fallbackBrand),
-    heroFont: prependFontStack(customFont, fallbackBrand),
-    uiFont: prependFontStack(customFont, fallbackUi),
-    proseFont: prependFontStack(customFont, fallbackProse),
-    codeFont: styleId === 'mono' ? prependFontStack(customFont, fallbackCode) : fallbackCode,
+    customFontFile,
+    codeFontStyle,
+    fontSize,
+    fontLineHeight,
+    fontWeight,
   };
 }
 

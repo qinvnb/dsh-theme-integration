@@ -8,11 +8,21 @@ import {
   BACKGROUND_PRESET_META,
   BRAND_PRESET_LIST,
   BRAND_PRESET_META,
+  CODE_FONT_STYLE_LIST,
   FONT_STYLE_LIST,
   FONT_STYLE_META,
+  QUICK_SYSTEM_FONTS,
+  resolveFontProfile,
   resolveHeroGreeting,
 } from './model-brands.js';
-import { DEFAULT_THEME_CONFIG, normalizeThemeConfig, readService } from './service-utils.js';
+import {
+  ALL_BACKGROUND_REGIONS,
+  DEFAULT_THEME_CONFIG,
+  normalizeThemeConfig,
+  parseBackgroundRegions,
+  readService,
+  serializeBackgroundRegions,
+} from './service-utils.js';
 import { useManagedStyle } from './style-manager.js';
 
 const h = React.createElement;
@@ -80,6 +90,21 @@ body[data-ds-dark-theme] .ti-seg-btn[aria-pressed=true],[data-ds-dark-theme] .ti
 .ti-slider-head{display:flex;align-items:center;justify-content:space-between;font-size:12px}
 .ti-slider-val{font-variant-numeric:tabular-nums;font-weight:600;color:var(--ti-accent,var(--dsw-alias-state-business-primary))}
 .ti-range{width:100%;accent-color:var(--ti-accent,var(--dsw-alias-state-business-primary));cursor:pointer}
+.ti-chips{display:flex;flex-wrap:wrap;gap:6px}
+.ti-chip{display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:3px 10px;border:1px solid var(--dsw-alias-border-l3);border-radius:999px;background:var(--dsw-alias-bg-layer-1,transparent);color:var(--dsw-alias-label-secondary);font:inherit;font-size:12px;font-weight:500;cursor:pointer;transition:background-color 120ms ease,border-color 120ms ease,color 120ms ease}
+.ti-chip:hover:enabled{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
+.ti-chip[aria-pressed=true]{border-color:var(--ti-accent,var(--dsw-alias-state-business-primary));background:color-mix(in srgb,var(--ti-accent,var(--dsw-alias-state-business-primary,#4d6bfe)) 10%,var(--dsw-alias-bg-layer-1,transparent));color:var(--dsw-alias-label-primary)}
+.ti-regions-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media(max-width:620px){.ti-regions-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ti-region-btn{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:36px;padding:6px 10px;border:1px solid var(--dsw-alias-border-l3);border-radius:8px;background:var(--dsw-alias-bg-layer-1,transparent);color:var(--dsw-alias-label-secondary);font:inherit;font-size:12.5px;font-weight:500;cursor:pointer;transition:background-color 120ms ease,border-color 120ms ease,color 120ms ease}
+.ti-region-btn:hover:enabled{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
+.ti-region-btn[aria-pressed=true]{border-color:var(--ti-accent,var(--dsw-alias-state-business-primary));background:color-mix(in srgb,var(--ti-accent,var(--dsw-alias-state-business-primary,#4d6bfe)) 10%,var(--dsw-alias-bg-layer-1,transparent));color:var(--dsw-alias-label-primary)}
+.ti-color-pick{width:32px;height:30px;padding:2px;border:1px solid var(--dsw-alias-border-l3);border-radius:6px;background:transparent;cursor:pointer}
+.ti-subcard{display:grid;gap:10px;padding:12px;border:1px solid var(--dsw-alias-border-l3);border-radius:10px;background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.02))}
+.ti-font-preview{display:grid;gap:6px;padding:12px 14px;border:1px dashed var(--dsw-alias-border-l3);border-radius:10px;background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.03))}
+.ti-font-preview-head{font-size:15px;font-weight:600;color:var(--dsw-alias-label-primary)}
+.ti-font-preview-body{color:var(--dsw-alias-label-secondary)}
+.ti-font-preview-code{display:inline-block;width:fit-content;max-width:100%;padding:3px 8px;border-radius:6px;background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.06));color:var(--dsw-alias-label-primary);font-size:12px;overflow-x:auto}
 .ti-switch-row{display:flex;align-items:center;justify-content:space-between;gap:14px}
 .ti-switch-copy{display:grid;gap:2px;min-width:0}
 .ti-switch-title{font-size:13.5px;font-weight:600;color:var(--dsw-alias-label-primary)}
@@ -100,7 +125,12 @@ const note = text => h('p', { className: 'ti-note' }, h(Icon, { name: 'info', si
 
 const FONT_I18N_KEYS = Object.freeze({
   auto: { label: 'fontAutoLabel', desc: 'fontAutoDesc' },
+  geist: { label: 'fontGeistLabel', desc: 'fontGeistDesc' },
+  jakarta: { label: 'fontJakartaLabel', desc: 'fontJakartaDesc' },
+  outfit: { label: 'fontOutfitLabel', desc: 'fontOutfitDesc' },
+  editorial: { label: 'fontEditorialLabel', desc: 'fontEditorialDesc' },
   claude: { label: 'fontClaudeLabel', desc: 'fontClaudeDesc' },
+  kaiti: { label: 'fontKaitiLabel', desc: 'fontKaitiDesc' },
   inter: { label: 'fontInterLabel', desc: 'fontInterDesc' },
   mono: { label: 'fontMonoLabel', desc: 'fontMonoDesc' },
   default: { label: 'fontDefaultLabel', desc: 'fontDefaultDesc' },
@@ -137,6 +167,7 @@ export function mountSettings(ctx) {
       () => scope.getSnapshot(),
     );
     const fileInputRef = React.useRef(null);
+    const fontFileInputRef = React.useRef(null);
     const [activeTab, setActiveTab] = React.useState('brand');
     const [titleDraft, setTitleDraft] = React.useState(null);
     const [greetingDraft, setGreetingDraft] = React.useState(null);
@@ -144,33 +175,45 @@ export function mountSettings(ctx) {
     const [bgUrlDraft, setBgUrlDraft] = React.useState(null);
     const [opacityDraft, setOpacityDraft] = React.useState(null);
     const [blurDraft, setBlurDraft] = React.useState(null);
+    const [maskOpacityDraft, setMaskOpacityDraft] = React.useState(null);
+    const [fontSizeDraft, setFontSizeDraft] = React.useState(null);
+    const [lineHeightDraft, setLineHeightDraft] = React.useState(null);
     const [dragOver, setDragOver] = React.useState(false);
     const [uploading, setUploading] = React.useState(false);
+    const [fontUploading, setFontUploading] = React.useState(false);
     const [notice, setNotice] = React.useState(null);
     const [busy, setBusy] = React.useState(false);
 
     if (view === 'summary') return t(locale, 'sectionTitle');
 
+    const dark = isDarkThemeActive();
     const cfg = normalizeThemeConfig(snapshot.value);
     const brandPreset = BRAND_PRESET_META[cfg.brandPreset] ? cfg.brandPreset : 'deepseek';
     const fontStyle = FONT_STYLE_META[cfg.fontStyle] ? cfg.fontStyle : 'auto';
     const bgPreset = BACKGROUND_PRESET_META[cfg.backgroundPreset] ? cfg.backgroundPreset : 'aurora';
-    const disabled = busy || uploading || snapshot.status !== 'ready' || !snapshot.writable;
+    const disabled = busy || uploading || fontUploading || snapshot.status !== 'ready' || !snapshot.writable;
     const draftTitle = titleDraft ?? cfg.customTitle;
     const draftGreeting = greetingDraft ?? cfg.customGreeting;
     const draftFont = fontDraft ?? cfg.customFontFamily;
     const draftBgUrl = bgUrlDraft ?? cfg.backgroundUrl;
     const displayOpacity = opacityDraft ?? cfg.backgroundOpacity;
     const displayBlur = blurDraft ?? cfg.backgroundBlur;
+    const displayMaskOpacity = maskOpacityDraft ?? cfg.backgroundMaskOpacity;
+    const displayFontSize = fontSizeDraft ?? cfg.fontSize;
+    const displayLineHeight = lineHeightDraft ?? cfg.fontLineHeight;
+    const activeRegions = parseBackgroundRegions(cfg.backgroundRegions);
+    const activeRegionSet = new Set(activeRegions);
+    const isCustomMaskHex = /^#[0-9a-f]{6}$/i.test(cfg.backgroundMaskColor);
+    const customMaskHexValue = isCustomMaskHex ? cfg.backgroundMaskColor : (dark ? '#0a0c10' : '#ffffff');
 
     const presetMeta = BRAND_PRESET_META[brandPreset];
     const fontMeta = FONT_STYLE_META[fontStyle];
+    const activeFontProfile = resolveFontProfile(cfg, brandPreset);
     const presetGreeting =
       resolveHeroGreeting({ preset: presetMeta, customGreeting: '' }, { isZh }) ??
       t(locale, 'defaultGreetingFallback');
     const previewTitle = draftTitle.trim() || presetMeta.title;
     const previewGreeting = draftGreeting.trim() || presetGreeting;
-    const dark = isDarkThemeActive();
 
     async function mutate(operations, successNotice) {
       if (disabled) return false;
@@ -277,6 +320,49 @@ export function mountSettings(ctx) {
       }
     };
 
+    const handleUploadFontFile = async file => {
+      if (!file || disabled) return;
+      setFontUploading(true);
+      setNotice(null);
+      try {
+        const res = await fetch('/dsh-theme-integration/fonts/upload', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'content-type': file.type || 'application/octet-stream' },
+          body: file,
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data?.url) {
+          throw new Error(data?.error || `HTTP ${res.status}`);
+        }
+        const prevFontFile = cfg.customFontFile;
+        const ok = await scope.mutate([
+          { op: 'set', path: ['customFontFile'], value: data.url },
+        ], snapshot.revision);
+        if (!ok) throw new Error('mutate failed');
+        if (prevFontFile && prevFontFile !== data.url && prevFontFile.startsWith('/dsh-theme-integration/fonts/custom/')) {
+          fetch(prevFontFile, { method: 'DELETE', credentials: 'same-origin' }).catch(() => {});
+        }
+        setNotice({ text: t(locale, 'fontUploadDone'), error: false });
+      } catch (error) {
+        setNotice({ text: t(locale, 'fontUploadFailed', { reason: error?.message || 'unknown' }), error: true });
+      } finally {
+        setFontUploading(false);
+        if (fontFileInputRef.current) fontFileInputRef.current.value = '';
+      }
+    };
+
+    const removeUploadedFontFile = async () => {
+      const prevFontFile = cfg.customFontFile;
+      const ok = await mutate(
+        [{ op: 'set', path: ['customFontFile'], value: '' }],
+        t(locale, 'fontCustomCleared'),
+      );
+      if (ok && prevFontFile && prevFontFile.startsWith('/dsh-theme-integration/fonts/custom/')) {
+        fetch(prevFontFile, { method: 'DELETE', credentials: 'same-origin' }).catch(() => {});
+      }
+    };
+
     const resetAll = async () => {
       const ok = await mutate(
         Object.entries(DEFAULT_THEME_CONFIG).map(([key, value]) => ({ op: 'set', path: [key], value })),
@@ -289,7 +375,23 @@ export function mountSettings(ctx) {
         setBgUrlDraft(null);
         setOpacityDraft(null);
         setBlurDraft(null);
+        setMaskOpacityDraft(null);
+        setFontSizeDraft(null);
+        setLineHeightDraft(null);
       }
+    };
+
+    const toggleRegion = regionId => {
+      const next = new Set(activeRegions);
+      if (next.has(regionId)) next.delete(regionId);
+      else next.add(regionId);
+      const serialized = serializeBackgroundRegions([...next]);
+      return mutate([{ op: 'set', path: ['backgroundRegions'], value: serialized }], t(locale, 'bgModeSaved'));
+    };
+
+    const setRegionsPreset = list => {
+      const serialized = serializeBackgroundRegions(list);
+      return mutate([{ op: 'set', path: ['backgroundRegions'], value: serialized }], t(locale, 'bgModeSaved'));
     };
 
     const tabs = [
@@ -411,9 +513,43 @@ export function mountSettings(ctx) {
             }, h(Icon, { name: 'refresh', size: 14 }), t(locale, 'resetDefault')))),
         note(t(locale, 'brandNote'))));
 
+    const fontWeights = [
+      { id: 0, label: t(locale, 'fontWeightDefault') },
+      { id: 350, label: t(locale, 'fontWeightLight') },
+      { id: 400, label: t(locale, 'fontWeightRegular') },
+      { id: 500, label: t(locale, 'fontWeightMedium') },
+      { id: 600, label: t(locale, 'fontWeightSemibold') },
+    ];
+
+    const regionItems = [
+      { id: 'main', label: t(locale, 'bgRegionMain') },
+      { id: 'sidebar', label: t(locale, 'bgRegionSidebar') },
+      { id: 'rightPanel', label: t(locale, 'bgRegionRightPanel') },
+      { id: 'cards', label: t(locale, 'bgRegionCards') },
+    ];
+
+    const maskColorModes = [
+      { id: 'auto', label: t(locale, 'bgMaskAuto') },
+      { id: 'dark', label: t(locale, 'bgMaskDark') },
+      { id: 'light', label: t(locale, 'bgMaskLight') },
+      { id: 'accent', label: t(locale, 'bgMaskAccent') },
+    ];
+
     const renderFontTab = () => h('div', { className: 'ti-panel', role: 'tabpanel' },
       h('section', { className: 'ti-section' },
         heading('type', t(locale, 'fontHeading')),
+        h('div', {
+          className: 'ti-font-preview',
+          style: {
+            fontFamily: activeFontProfile.uiFont || undefined,
+            fontSize: displayFontSize > 0 ? `${displayFontSize}px` : undefined,
+            lineHeight: displayLineHeight > 0 ? (displayLineHeight / 100).toFixed(2) : undefined,
+            fontWeight: cfg.fontWeight > 0 ? cfg.fontWeight : undefined,
+          },
+        },
+        h('span', { className: 'ti-font-preview-head', style: { fontFamily: activeFontProfile.proseFont || undefined } }, t(locale, 'fontPreviewHeading')),
+        h('span', { className: 'ti-font-preview-body', style: { fontFamily: activeFontProfile.proseFont || undefined } }, t(locale, 'fontPreviewBody')),
+        h('code', { className: 'ti-font-preview-code', style: { fontFamily: activeFontProfile.codeFont || undefined } }, t(locale, 'fontPreviewCode'))),
         h('div', { className: 'ti-fonts', role: 'group', 'aria-label': t(locale, 'fontGroupAria') },
           ...FONT_STYLE_LIST.map(item => {
             const selected = fontStyle === item.id;
@@ -437,6 +573,152 @@ export function mountSettings(ctx) {
               h('span', { className: 'ti-font-label' }, itemLabel)),
             selected ? h(Icon, { name: 'check', size: 14, className: 'ti-preset-check' }) : null);
           })),
+
+        h('div', { className: 'ti-subcard' },
+          h('span', { className: 'ti-field-label' }, t(locale, 'fontTuningHeading')),
+          h('div', { className: 'ti-field' },
+            h('span', { className: 'ti-field-label' }, t(locale, 'codeFontLabel')),
+            h('div', { className: 'ti-seg', role: 'group', 'aria-label': t(locale, 'codeFontAria') },
+              ...CODE_FONT_STYLE_LIST.map(item => h('button', {
+                key: item.id,
+                type: 'button',
+                className: 'ti-seg-btn',
+                disabled,
+                'aria-pressed': cfg.codeFontStyle === item.id,
+                onClick: () => mutate(
+                  [{ op: 'set', path: ['codeFontStyle'], value: item.id }],
+                  t(locale, 'fontMetricsSaved'),
+                ),
+              }, isZh ? item.label : item.labelEn)))),
+          h('div', { className: 'ti-field' },
+            h('span', { className: 'ti-field-label' }, t(locale, 'fontWeightLabel')),
+            h('div', { className: 'ti-seg', role: 'group', 'aria-label': t(locale, 'fontWeightAria') },
+              ...fontWeights.map(item => h('button', {
+                key: item.id,
+                type: 'button',
+                className: 'ti-seg-btn',
+                disabled,
+                'aria-pressed': cfg.fontWeight === item.id,
+                onClick: () => mutate(
+                  [{ op: 'set', path: ['fontWeight'], value: item.id }],
+                  t(locale, 'fontMetricsSaved'),
+                ),
+              }, item.label)))),
+          h('div', { className: 'ti-slider-grid' },
+            h('label', { className: 'ti-slider-row' },
+              h('span', { className: 'ti-slider-head' },
+                h('span', null, t(locale, 'fontSizeLabel')),
+                h('span', { className: 'ti-slider-val' }, displayFontSize > 0 ? `${displayFontSize}px` : t(locale, 'fontMetricDefault'))),
+              h('input', {
+                type: 'range',
+                className: 'ti-range',
+                min: 11,
+                max: 20,
+                step: 1,
+                disabled,
+                'aria-label': t(locale, 'fontSizeLabel'),
+                value: displayFontSize > 0 ? displayFontSize : 11,
+                onChange: event => {
+                  const raw = Number(event.target.value);
+                  setFontSizeDraft(raw <= 11 ? 0 : raw);
+                },
+                onPointerUp: event => {
+                  const raw = Number(event.currentTarget.value);
+                  const val = raw <= 11 ? 0 : raw;
+                  mutate([{ op: 'set', path: ['fontSize'], value: val }]).then(ok => {
+                    if (ok) setFontSizeDraft(null);
+                  });
+                },
+                onBlur: event => {
+                  if (fontSizeDraft === null) return;
+                  const raw = Number(event.currentTarget.value);
+                  const val = raw <= 11 ? 0 : raw;
+                  mutate([{ op: 'set', path: ['fontSize'], value: val }]).then(ok => {
+                    if (ok) setFontSizeDraft(null);
+                  });
+                },
+              })),
+            h('label', { className: 'ti-slider-row' },
+              h('span', { className: 'ti-slider-head' },
+                h('span', null, t(locale, 'fontLineHeightLabel')),
+                h('span', { className: 'ti-slider-val' }, displayLineHeight > 0 ? (displayLineHeight / 100).toFixed(2) : t(locale, 'fontMetricDefault'))),
+              h('input', {
+                type: 'range',
+                className: 'ti-range',
+                min: 125,
+                max: 210,
+                step: 5,
+                disabled,
+                'aria-label': t(locale, 'fontLineHeightLabel'),
+                value: displayLineHeight > 0 ? displayLineHeight : 125,
+                onChange: event => {
+                  const raw = Number(event.target.value);
+                  setLineHeightDraft(raw <= 125 ? 0 : raw);
+                },
+                onPointerUp: event => {
+                  const raw = Number(event.currentTarget.value);
+                  const val = raw <= 125 ? 0 : raw;
+                  mutate([{ op: 'set', path: ['fontLineHeight'], value: val }]).then(ok => {
+                    if (ok) setLineHeightDraft(null);
+                  });
+                },
+                onBlur: event => {
+                  if (lineHeightDraft === null) return;
+                  const raw = Number(event.currentTarget.value);
+                  const val = raw <= 125 ? 0 : raw;
+                  mutate([{ op: 'set', path: ['fontLineHeight'], value: val }]).then(ok => {
+                    if (ok) setLineHeightDraft(null);
+                  });
+                },
+              })))),
+
+        h('div', { className: 'ti-field' },
+          h('span', { className: 'ti-field-label' }, t(locale, 'fontUploadLabel')),
+          h('input', {
+            ref: fontFileInputRef,
+            type: 'file',
+            accept: '.woff2,.ttf,.otf,font/woff2,font/ttf,font/otf',
+            style: { display: 'none' },
+            onChange: event => handleUploadFontFile(event.target.files?.[0]),
+          }),
+          h('div', { className: 'ti-inline' },
+            h('button', {
+              type: 'button',
+              className: 'ti-btn ti-primary',
+              disabled,
+              onClick: () => fontFileInputRef.current?.click?.(),
+            }, h(Icon, { name: 'upload', size: 14 }), fontUploading ? t(locale, 'fontUploading') : t(locale, 'fontUploadButton')),
+            cfg.customFontFile && h('span', { className: 'ti-badge' }, h(Icon, { name: 'check', size: 11 }), t(locale, 'fontUploadActive')),
+            cfg.customFontFile && h('button', {
+              type: 'button',
+              className: 'ti-btn',
+              disabled,
+              onClick: removeUploadedFontFile,
+            }, h(Icon, { name: 'trash', size: 14 }), t(locale, 'fontRemoveFile')))),
+
+        h('div', { className: 'ti-field' },
+          h('span', { className: 'ti-field-label' }, t(locale, 'quickFontsLabel')),
+          h('div', { className: 'ti-chips' },
+            ...QUICK_SYSTEM_FONTS.map(font => {
+              const active = cfg.customFontFamily.toLowerCase() === font.id.toLowerCase();
+              return h('button', {
+                key: font.id,
+                type: 'button',
+                className: 'ti-chip ti-font-sample',
+                style: { fontFamily: `"${font.id}", sans-serif` },
+                disabled,
+                'aria-pressed': active,
+                onClick: async () => {
+                  const next = active ? '' : font.id;
+                  const ok = await mutate(
+                    [{ op: 'set', path: ['customFontFamily'], value: next }],
+                    next ? t(locale, 'fontCustomSaved', { value: next }) : t(locale, 'fontCustomCleared'),
+                  );
+                  if (ok) setFontDraft(null);
+                },
+              }, isZh ? font.label : font.labelEn);
+            }))),
+
         h('div', { className: 'ti-field' },
           h('span', { className: 'ti-field-label' }, t(locale, 'customFontLabel')),
           h('div', { className: 'ti-inline' },
@@ -586,7 +868,105 @@ export function mountSettings(ctx) {
               onClick: applyBgUrl,
             }, h(Icon, { name: 'link', size: 14 }), t(locale, 'bgApplyUrl')))),
 
-        cfg.backgroundMode !== 'none' && h('div', { className: 'ti-field' },
+        cfg.backgroundMode !== 'none' && h('div', { className: 'ti-subcard' },
+          h('div', { className: 'ti-inline', style: { justifyContent: 'space-between' } },
+            h('span', { className: 'ti-field-label' }, t(locale, 'bgRegionsHeading')),
+            h('div', { className: 'ti-chips' },
+              h('button', {
+                type: 'button',
+                className: 'ti-chip',
+                disabled,
+                'aria-pressed': activeRegions.length === ALL_BACKGROUND_REGIONS.length,
+                onClick: () => setRegionsPreset(ALL_BACKGROUND_REGIONS),
+              }, t(locale, 'bgRegionQuickAll')),
+              h('button', {
+                type: 'button',
+                className: 'ti-chip',
+                disabled,
+                'aria-pressed': activeRegions.length === 1 && activeRegionSet.has('main'),
+                onClick: () => setRegionsPreset(['main']),
+              }, t(locale, 'bgRegionQuickMain')),
+              h('button', {
+                type: 'button',
+                className: 'ti-chip',
+                disabled,
+                'aria-pressed': activeRegions.length === 1 && activeRegionSet.has('sidebar'),
+                onClick: () => setRegionsPreset(['sidebar']),
+              }, t(locale, 'bgRegionQuickSidebar')))),
+          h('div', { className: 'ti-regions-grid', role: 'group', 'aria-label': t(locale, 'bgRegionsAria') },
+            ...regionItems.map(region => {
+              const checked = activeRegionSet.has(region.id);
+              return h('button', {
+                key: region.id,
+                type: 'button',
+                className: 'ti-region-btn',
+                disabled,
+                'aria-pressed': checked,
+                onClick: () => toggleRegion(region.id),
+              },
+              h('span', null, region.label),
+              checked ? h(Icon, { name: 'check', size: 13, className: 'ti-preset-check' }) : null);
+            }))),
+
+        cfg.backgroundMode !== 'none' && h('div', { className: 'ti-subcard' },
+          h('span', { className: 'ti-field-label' }, t(locale, 'bgMaskHeading')),
+          h('div', { className: 'ti-inline' },
+            h('span', { className: 'ti-field-label' }, t(locale, 'bgMaskColorLabel')),
+            h('div', { className: 'ti-seg', role: 'group', 'aria-label': t(locale, 'bgMaskColorAria') },
+              ...maskColorModes.map(mode => h('button', {
+                key: mode.id,
+                type: 'button',
+                className: 'ti-seg-btn',
+                disabled,
+                'aria-pressed': cfg.backgroundMaskColor === mode.id,
+                onClick: () => mutate(
+                  [{ op: 'set', path: ['backgroundMaskColor'], value: mode.id }],
+                  t(locale, 'bgModeSaved'),
+                ),
+              }, mode.label))),
+            h('label', { className: 'ti-inline', style: { gap: '6px' } },
+              h('span', { className: 'ti-field-label' }, t(locale, 'bgMaskCustom')),
+              h('input', {
+                type: 'color',
+                className: 'ti-color-pick',
+                disabled,
+                'aria-label': t(locale, 'bgMaskCustomAria'),
+                value: customMaskHexValue,
+                onChange: event => mutate(
+                  [{ op: 'set', path: ['backgroundMaskColor'], value: event.target.value }],
+                  t(locale, 'bgModeSaved'),
+                ),
+              }))),
+          h('label', { className: 'ti-slider-row' },
+            h('span', { className: 'ti-slider-head' },
+              h('span', null, t(locale, 'bgMaskOpacityLabel')),
+              h('span', { className: 'ti-slider-val' }, `${displayMaskOpacity}%`)),
+            h('input', {
+              type: 'range',
+              className: 'ti-range',
+              min: 0,
+              max: 95,
+              step: 1,
+              disabled,
+              'aria-label': t(locale, 'bgMaskOpacityLabel'),
+              value: displayMaskOpacity,
+              onChange: event => setMaskOpacityDraft(Number(event.target.value)),
+              onPointerUp: event => {
+                const val = Number(event.currentTarget.value);
+                mutate([{ op: 'set', path: ['backgroundMaskOpacity'], value: val }]).then(ok => {
+                  if (ok) setMaskOpacityDraft(null);
+                });
+              },
+              onBlur: event => {
+                if (maskOpacityDraft === null) return;
+                const val = Number(event.currentTarget.value);
+                mutate([{ op: 'set', path: ['backgroundMaskOpacity'], value: val }]).then(ok => {
+                  if (ok) setMaskOpacityDraft(null);
+                });
+              },
+            }))),
+
+        cfg.backgroundMode !== 'none' && h('div', { className: 'ti-subcard' },
           h('span', { className: 'ti-field-label' }, t(locale, 'bgStyleHeading')),
           (cfg.backgroundMode === 'image' || cfg.backgroundMode === 'url') && h('div', { className: 'ti-inline' },
             h('span', { className: 'ti-field-label' }, t(locale, 'bgFitLabel')),
