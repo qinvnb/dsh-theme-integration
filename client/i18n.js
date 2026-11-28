@@ -2,19 +2,24 @@ import React from 'react';
 import { readService } from './service-utils.js';
 
 export function normalizeLocaleTag(raw) {
-  const tag = String(raw ?? '').trim().toLowerCase();
+  const candidate = raw && typeof raw === 'object'
+    ? (raw.active ?? raw.locale ?? raw.language ?? raw.value)
+    : raw;
+  if (typeof candidate !== 'string') return null;
+  const tag = candidate.trim().toLowerCase();
   if (!tag) return null;
-  if (tag.startsWith('en')) return 'en';
   if (tag.startsWith('zh')) return 'zh';
-  return 'en';
+  if (tag.startsWith('en')) return 'en';
+  return null;
 }
 
 export function resolveUiLocale(ctx, docOverride) {
   const localeSvc = readService(ctx, 'locale');
   const fromService =
+    normalizeLocaleTag(localeSvc?.getSnapshot?.()) ??
+    normalizeLocaleTag(localeSvc?.active) ??
     normalizeLocaleTag(localeSvc?.current?.getSnapshot?.()) ??
     normalizeLocaleTag(localeSvc?.current?.value) ??
-    normalizeLocaleTag(localeSvc?.getSnapshot?.()) ??
     normalizeLocaleTag(localeSvc?.locale) ??
     normalizeLocaleTag(localeSvc?.language);
   if (fromService) return fromService;
@@ -32,10 +37,10 @@ export function useUiLocale(ctx) {
     listener => {
       const cleanups = [];
       const localeSvc = readService(ctx, 'locale');
-      if (typeof localeSvc?.current?.subscribe === 'function') {
-        cleanups.push(localeSvc.current.subscribe(listener));
-      } else if (typeof localeSvc?.subscribe === 'function') {
+      if (typeof localeSvc?.subscribe === 'function') {
         cleanups.push(localeSvc.subscribe(listener));
+      } else if (typeof localeSvc?.current?.subscribe === 'function') {
+        cleanups.push(localeSvc.current.subscribe(listener));
       }
       const root = typeof document !== 'undefined' ? document.documentElement : null;
       if (root && typeof MutationObserver === 'function') {

@@ -1,22 +1,26 @@
-# Changelog
+# 更新日志
+
+## 0.2.1
+
+- 修复中文界面下误显示为英文的问题：正确读取 DSH `locale.getSnapshot().active` 字段，不再将快照对象误判为英文；同时在插件清单中显式声明注入 `@deepseek-ai/dsh-client-locale`。
 
 ## 0.2.0
 
-### Highlights
-- **Full zh/en UI Localization**: Settings panel, model picker, reasoning effort labels, and greeting previews now follow the active DSH UI language automatically.
-- **Keyboard-Navigable Model Picker**: Auto-focuses the search box on open, supports `ArrowUp` / `ArrowDown` / `Home` / `End` / `Enter` selection, resets search state on close, and uses standard `combobox` / `listbox` / `option` ARIA roles.
-- **Brand-Synced Accent Colors**: Introduces `--ti-accent` per brand preset (Claude, ChatGPT, Codex, Antigravity, Cursor) so picker checkmarks, reasoning effort highlights, focus rings, and settings controls match the chosen brand.
-- **Expanded Vendor Icons & Name Formatting**: Adds vector brand icons and detection for **Llama (Meta)**, **Mistral**, **MiniMax**, and **Doubao / Seed**, plus automatic cleanup of router/aggregator `vendor/model` prefixes.
+### 新增与体验升级
+- **中英文界面自适应**：设置页、模型选择器、推理等级档位与欢迎语预览自动跟随 DSH 当前界面语言。
+- **模型选择器键盘导航与自动聚焦**：打开弹窗自动聚焦搜索框，支持 `↑` / `↓` / `Home` / `End` / `Enter` 选择与标准 ARIA `combobox` / `listbox` / `option` 语义，关闭时自动清空搜索词。
+- **品牌强调色联动**：为 Claude / ChatGPT / Codex / Antigravity / Cursor 各预设引入 `--ti-accent`，模型勾选图标、推理等级高亮、焦点框与设置项随品牌自动配色。
+- **扩展厂商图标与名称清洗**：新增 Llama (Meta)、Mistral、MiniMax、Doubao / Seed 矢量图标与识别，并自动清洗 `vendor/model` 路由前缀。
 
-### Fixes & Engineering
-- **Standalone Build & Test**: Removed hardcoded cross-repo relative imports from `scripts/build.mjs` and `theme-integration.test.mjs`, and added `prepack` so `npm pack` always ships an up-to-date client bundle.
-- **Upward Popup Repositioning**: Observes popup panel size changes via `ResizeObserver` so filtering models keeps upward popups anchored cleanly above the trigger button.
-- **Disabled Trigger Handling**: Disables model and effort popup triggers directly when a session cannot switch or has locked its model, and prevents duplicate selections when clicking the active reasoning effort step.
-- **Draft Preservation**: Settings title/greeting drafts are preserved if a configuration save fails instead of being cleared.
-- **Trailing Window Title Replacement**: Replaces only the last matching brand suffix in `document.title` so session titles containing brand names are never corrupted.
-- **Cached Async Font Serving**: Removed unused `Anthropic*.ttf` allowlist entries and switched host font delivery to async `stat`/`readFile` with in-memory caching and `X-Content-Type-Options: nosniff`.
-- **Singleton Style Management & Cleanup**: Replaced duplicate inline `<style>` tags with a reference-counted `<head>` style manager, narrowed `:has()` selectors, skipped global overrides in default mode, and unified all CSS classes under the `ti-` prefix.
+### 问题修复与工程优化
+- **独立构建与测试**：移除跨仓库硬编码依赖并补全 `prepack`，克隆后可直接独立运行 `npm run check` 与 `npm pack`。
+- **向上弹窗动态重定位**：打开期间通过 `ResizeObserver` 监听面板尺寸变化，解决搜索过滤后向上弹出的列表悬空错位问题。
+- **禁用态触发器与防重触发**：在子代理或锁定模型的会话中直接禁用弹窗触发器并给出提示；点击当前已选推理档位不再重复提交。
+- **草稿保留**：设置页保存失败时保留输入框草稿不再误清。
+- **窗口标题尾部替换**：改为仅替换末尾品牌后缀，避免会话标题包含品牌词时被误改。
+- **异步缓存字体服务**：移除未使用的 `Anthropic*.ttf` 白名单，改用异步读取与内存缓存并添加 `X-Content-Type-Options: nosniff`。
+- **样式单例管理与命名统一**：用 `<head>` 引用计数样式管理器替代重复内联 `<style>`，收窄 `:has()` 范围并在默认模式下跳过全局覆写，统一清理旧版 `lt-` / `lite-theme` 命名。
 
 ## 0.1.0
 
-- Initial release with brand presets (Claude, ChatGPT, Codex, Antigravity, Cursor), custom title & hero greetings, bundled offline variable fonts, and Claude-style model picker.
+- 初始版本：支持多品牌预设（Claude、ChatGPT、Codex、Antigravity、Cursor）、自定义标题与新对话欢迎语、内置离线可变字体与 Claude 风格模型选择器。

@@ -1,6 +1,6 @@
 {
   "name": "dsh-theme-integration",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "type": "module",
   "license": "MIT",
   "description": "DSH theme & UI integration plugin: brand identity replacement (Claude, ChatGPT, Codex, Antigravity, Cursor), bundled web fonts, hero greeting customization, and Claude-style model picker.",
@@ -23,6 +23,7 @@
       "platform": "web",
       "immediately": true,
       "inject": [
+        "@deepseek-ai/dsh-client-locale",
         "@deepseek-ai/dsh-client-ui-plugin-manager",
         "@deepseek-ai/dsh-client-ui-settings"
       ]

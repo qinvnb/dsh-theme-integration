@@ -1150,15 +1150,17 @@ function Icon({ name, size = 16, ...props }) {
 // client/i18n.js
 var import_react4 = __toESM(require("react"), 1);
 function normalizeLocaleTag(raw) {
-  const tag = String(raw ?? "").trim().toLowerCase();
+  const candidate = raw && typeof raw === "object" ? raw.active ?? raw.locale ?? raw.language ?? raw.value : raw;
+  if (typeof candidate !== "string") return null;
+  const tag = candidate.trim().toLowerCase();
   if (!tag) return null;
-  if (tag.startsWith("en")) return "en";
   if (tag.startsWith("zh")) return "zh";
-  return "en";
+  if (tag.startsWith("en")) return "en";
+  return null;
 }
 function resolveUiLocale(ctx, docOverride) {
   const localeSvc = readService(ctx, "locale");
-  const fromService = normalizeLocaleTag(localeSvc?.current?.getSnapshot?.()) ?? normalizeLocaleTag(localeSvc?.current?.value) ?? normalizeLocaleTag(localeSvc?.getSnapshot?.()) ?? normalizeLocaleTag(localeSvc?.locale) ?? normalizeLocaleTag(localeSvc?.language);
+  const fromService = normalizeLocaleTag(localeSvc?.getSnapshot?.()) ?? normalizeLocaleTag(localeSvc?.active) ?? normalizeLocaleTag(localeSvc?.current?.getSnapshot?.()) ?? normalizeLocaleTag(localeSvc?.current?.value) ?? normalizeLocaleTag(localeSvc?.locale) ?? normalizeLocaleTag(localeSvc?.language);
   if (fromService) return fromService;
   const doc = docOverride ?? (typeof document !== "undefined" ? document : null);
   const fromDoc = normalizeLocaleTag(doc?.documentElement?.lang);
@@ -1171,10 +1173,10 @@ function useUiLocale(ctx) {
     (listener) => {
       const cleanups = [];
       const localeSvc = readService(ctx, "locale");
-      if (typeof localeSvc?.current?.subscribe === "function") {
-        cleanups.push(localeSvc.current.subscribe(listener));
-      } else if (typeof localeSvc?.subscribe === "function") {
+      if (typeof localeSvc?.subscribe === "function") {
         cleanups.push(localeSvc.subscribe(listener));
+      } else if (typeof localeSvc?.current?.subscribe === "function") {
+        cleanups.push(localeSvc.current.subscribe(listener));
       }
       const root = typeof document !== "undefined" ? document.documentElement : null;
       if (root && typeof MutationObserver === "function") {

@@ -535,11 +535,24 @@ test('built client bundle traverses SlotOutlet wrapper, enlarges brand/hero UI, 
     }
   }
 
+  let localeSnap = { active: 'zh-CN' };
+  const localeListeners = new Set();
+  class LocaleService extends Service {
+    constructor(c) { super(c, 'locale'); }
+    getSnapshot() { return localeSnap; }
+    subscribe(fn) { localeListeners.add(fn); return () => localeListeners.delete(fn); }
+    setActive(next) {
+      localeSnap = { active: next };
+      for (const fn of [...localeListeners]) fn();
+    }
+  }
+
   const ctx = new Context();
   t.after(() => ctx.fiber.dispose());
   const errors = [];
   ctx.on('internal/error', err => errors.push(err));
   ctx.plugin(SlotsService);
+  ctx.plugin(LocaleService);
   ctx.plugin(ConfigFormsService);
   ctx.plugin(SessionsService);
   ctx.plugin(ModelDirectoriesService);
@@ -782,14 +795,17 @@ test('built client bundle traverses SlotOutlet wrapper, enlarges brand/hero UI, 
     assert.equal(prevented, true, 'disabled summary click must prevent opening details');
   }
 
-  // Verify English UI localization when document lang switches to en-US
-  fakeDocument.documentElement.lang = 'en-US';
+  // Verify DSH LocaleService snapshot { active: 'zh-CN' } stays Chinese even if <html lang="en">
+  fakeDocument.documentElement.lang = 'en';
+  assert.equal(settingsEntry.options.label(), '主题集成');
+
+  // Verify English UI localization only when DSH locale service actually switches to en-US
+  ctx.get('locale').setActive('en-US');
   assert.equal(settingsEntry.options.label(), 'Theme Integration');
   states = [];
   refs = [];
   const enSettings = renderSettings();
   assert.equal(collectText(findNodes(enSettings, n => n.type === 'h2')[0]).join(''), 'Theme Integration');
-  assert.equal(settingsEntry.component({ view: 'editor' }) ? true : false, true);
 
   states = [];
   refs = [];
@@ -798,7 +814,9 @@ test('built client bundle traverses SlotOutlet wrapper, enlarges brand/hero UI, 
   assert.equal(enSummary.props.title, 'Model switching is unavailable in this session');
   const enSteps = findNodes(enDisabledPicker, n => n.type === 'button' && n.props?.className === 'ti-mp-step');
   assert.deepEqual(enSteps.map(btn => collectText(btn).join('')), ['Low', 'Medium', 'High']);
+  ctx.get('locale').setActive('zh-CN');
   fakeDocument.documentElement.lang = 'zh-CN';
+  assert.equal(settingsEntry.options.label(), '主题集成');
 });
 
 test('replaceLastOccurrence, upward popup repositioning, and singleton style manager handle edge cases accurately', () => {
