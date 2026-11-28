@@ -13,6 +13,7 @@ const BRAND_PATHS = {
   kimiBody: 'M11.065 11.199l7.257-7.2c.137-.136.06-.41-.116-.41H14.3a.164.164 0 00-.117.051l-7.82 7.756c-.122.12-.302.013-.302-.179V3.82c0-.127-.083-.23-.185-.23H3.186c-.103 0-.186.103-.186.23V19.77c0 .128.083.23.186.23h2.69c.103 0 .186-.102.186-.23v-3.25c0-.069.025-.135.069-.178l2.424-2.406a.158.158 0 01.205-.023l6.484 4.772a7.677 7.677 0 003.453 1.283c.108.012.2-.095.2-.23v-3.06c0-.117-.07-.212-.164-.227a5.028 5.028 0 01-2.027-.807l-5.613-4.064c-.117-.078-.132-.279-.028-.381z',
   glm: 'M12.105 2L9.927 4.953H.653L2.83 2h9.276zM23.254 19.048L21.078 22h-9.242l2.174-2.952h9.244zM24 2L9.264 22H0L14.736 2H24z',
   qwen: 'M12.604 1.34c.393.69.784 1.382 1.174 2.075a.18.18 0 00.157.091h5.552c.174 0 .322.11.446.327l1.454 2.57c.19.337.24.478.024.837-.26.43-.513.864-.76 1.3l-.367.658c-.106.196-.223.28-.04.512l2.652 4.637c.172.301.111.494-.043.77-.437.785-.882 1.564-1.335 2.34-.159.272-.352.375-.68.37-.777-.016-1.552-.01-2.327.016a.099.099 0 00-.081.05 575.097 575.097 0 01-2.705 4.74c-.169.293-.38.363-.725.364-.997.003-2.002.004-3.017.002a.537.537 0 01-.465-.271l-1.335-2.323a.09.09 0 00-.083-.049H4.982c-.285.03-.553-.001-.805-.092l-1.603-2.77a.543.543 0 01-.002-.54l1.207-2.12a.198.198 0 000-.197 550.951 550.951 0 01-1.875-3.272l-.79-1.395c-.16-.31-.173-.496.095-.965.465-.813.927-1.625 1.387-2.436.132-.234.304-.334.584-.335a338.3 338.3 0 012.589-.001.124.124 0 00.107-.063l2.806-4.895a.488.488 0 01.422-.246c.524-.001 1.053 0 1.583-.006L11.704 1c.341-.003.724.032.9.34zm-3.432.403a.06.06 0 00-.052.03L6.254 6.788a.157.157 0 01-.135.078H3.253c-.056 0-.07.025-.041.074l5.81 10.156c.025.042.013.062-.034.063l-2.795.015a.218.218 0 00-.2.116l-1.32 2.31c-.044.078-.021.118.068.118l5.716.008c.046 0 .08.02.104.061l1.403 2.454c.046.081.092.082.139 0l5.006-8.76.783-1.382a.055.055 0 01.096 0l1.424 2.53a.122.122 0 00.107.062l2.763-.02a.04.04 0 00.035-.02.041.041 0 000-.04l-2.9-5.086a.108.108 0 010-.113l.293-.507 1.12-1.977c.024-.041.012-.062-.035-.062H9.2c-.059 0-.073-.026-.043-.077l1.434-2.505a.107.107 0 000-.114L9.225 1.774a.06.06 0 00-.053-.031zm6.29 8.02c.046 0 .058.02.034.06l-.832 1.465-2.613 4.585a.056.056 0 01-.05.029.058.058 0 01-.05-.029L8.498 9.841c-.02-.034-.01-.052.028-.054l.216-.012 6.722-.012z',
+  llama: 'M6.9 6.2c-2.6 0-4.7 3.1-4.7 6.8 0 2.7 1.3 4.7 3.4 4.7 1.6 0 2.9-1.1 4.6-4l1.8-3.1c1.7-2.9 3.1-4.4 5.1-4.4 2.6 0 4.7 3.1 4.7 6.8 0 2.7-1.3 4.7-3.4 4.7-1.6 0-2.9-1.1-4.6-4l-.9-1.5',
 };
 
 export function BrandIcon({ brand = 'generic', size = 15 }) {
@@ -26,7 +27,7 @@ export function BrandIcon({ brand = 'generic', size = 15 }) {
     fill: 'none',
     'aria-hidden': true,
     'data-brand': brand,
-    className: 'lt-brand-icon lt-brand-' + brand,
+    className: 'ti-brand-icon ti-brand-' + brand,
     style: { color, flex: 'none' },
   };
   if (brand === 'claude') {
@@ -73,6 +74,64 @@ export function BrandIcon({ brand = 'generic', size = 15 }) {
   }
   if (brand === 'qwen') {
     return h('svg', common, h('path', { d: BRAND_PATHS.qwen, fill: '#6336E7' }));
+  }
+  if (brand === 'llama') {
+    return h('svg', common,
+      h('defs', null,
+        h('linearGradient', { id: gradId, x1: '0%', y1: '0%', x2: '100%', y2: '100%' },
+          h('stop', { offset: '0%', stopColor: '#0081FB' }),
+          h('stop', { offset: '100%', stopColor: '#0064E0' }))),
+      h('path', {
+        d: BRAND_PATHS.llama,
+        stroke: `url(#${gradId})`,
+        strokeWidth: 2.35,
+        strokeLinecap: 'round',
+        strokeLinejoin: 'round',
+        fill: 'none',
+      }));
+  }
+  if (brand === 'mistral') {
+    return h('svg', common,
+      h('rect', { x: 2, y: 3, width: 4, height: 4, fill: '#FFD800' }),
+      h('rect', { x: 18, y: 3, width: 4, height: 4, fill: '#FFD800' }),
+      h('rect', { x: 2, y: 7, width: 8, height: 4, fill: '#FFAF00' }),
+      h('rect', { x: 14, y: 7, width: 8, height: 4, fill: '#FFAF00' }),
+      h('rect', { x: 2, y: 11, width: 20, height: 4, fill: '#FF8205' }),
+      h('rect', { x: 2, y: 15, width: 4, height: 5, fill: '#FA500F' }),
+      h('rect', { x: 10, y: 15, width: 4, height: 5, fill: '#FA500F' }),
+      h('rect', { x: 18, y: 15, width: 4, height: 5, fill: '#FA500F' }),
+      h('rect', { x: 1, y: 19, width: 6, height: 2, fill: '#E10500' }),
+      h('rect', { x: 17, y: 19, width: 6, height: 2, fill: '#E10500' }));
+  }
+  if (brand === 'minimax') {
+    return h('svg', common,
+      h('defs', null,
+        h('linearGradient', { id: gradId, x1: '0%', y1: '50%', x2: '100%', y2: '50%' },
+          h('stop', { offset: '0%', stopColor: '#F43F5E' }),
+          h('stop', { offset: '55%', stopColor: '#EC4899' }),
+          h('stop', { offset: '100%', stopColor: '#FB923C' }))),
+      h('rect', { x: 2.5, y: 9, width: 3, height: 6, rx: 1.5, fill: `url(#${gradId})` }),
+      h('rect', { x: 7.5, y: 5, width: 3, height: 14, rx: 1.5, fill: `url(#${gradId})` }),
+      h('rect', { x: 13.5, y: 5, width: 3, height: 14, rx: 1.5, fill: `url(#${gradId})` }),
+      h('rect', { x: 18.5, y: 9, width: 3, height: 6, rx: 1.5, fill: `url(#${gradId})` }));
+  }
+  if (brand === 'doubao') {
+    return h('svg', common,
+      h('defs', null,
+        h('linearGradient', { id: gradId, x1: '0%', y1: '0%', x2: '100%', y2: '100%' },
+          h('stop', { offset: '0%', stopColor: '#38BDF8' }),
+          h('stop', { offset: '55%', stopColor: '#2563EB' }),
+          h('stop', { offset: '100%', stopColor: '#4F46E5' }))),
+      h('circle', { cx: 12, cy: 12, r: 9.5, fill: `url(#${gradId})` }),
+      h('circle', { cx: 9.2, cy: 11.2, r: 1.5, fill: '#ffffff' }),
+      h('circle', { cx: 14.8, cy: 11.2, r: 1.5, fill: '#ffffff' }),
+      h('path', {
+        d: 'M9 14.8c.8 1.2 1.8 1.8 3 1.8s2.2-.6 3-1.8',
+        stroke: '#ffffff',
+        strokeWidth: 1.6,
+        strokeLinecap: 'round',
+        fill: 'none',
+      }));
   }
   if (brand === 'cursor') {
     return h('svg', common,

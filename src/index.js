@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { readFile, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,9 +15,6 @@ const FONT_MIME_MAP = Object.freeze({
   'InterVariable.woff2': 'font/woff2',
   'JetBrainsMonoVariable.woff2': 'font/woff2',
   'JetBrainsMonoItalicVariable.woff2': 'font/woff2',
-  'AnthropicSansWebText.ttf': 'font/ttf',
-  'AnthropicSerifWebText.ttf': 'font/ttf',
-  'AnthropicMonoWeb.ttf': 'font/ttf',
 });
 
 export const Config = z.object({
@@ -28,13 +25,27 @@ export const Config = z.object({
   enhancedModelPicker: z.boolean().default(true).volatile(),
 });
 
-function resolveFontFile(fileName, bundledDir, dshHome) {
-  const candidates = [
-    path.join(dshHome, 'plugins', 'dsh-theme-integration', 'fonts', fileName),
-    path.join(dshHome, 'plugins', 'dsh-claude-style', 'fonts', fileName),
-    path.join(bundledDir, fileName),
-  ];
-  return candidates.find(candidate => existsSync(candidate)) ?? null;
+async function statIfFile(filePath) {
+  try {
+    const info = await stat(filePath);
+    return info.isFile() ? info : null;
+  } catch {
+    return null;
+  }
+}
+
+async function resolveFontAsset(fileName, bundledDir, dshHome) {
+  const overridePath = path.join(dshHome, 'plugins', 'dsh-theme-integration', 'fonts', fileName);
+  const overrideStat = await statIfFile(overridePath);
+  if (overrideStat) {
+    return { filePath: overridePath, mtimeMs: overrideStat.mtimeMs, size: overrideStat.size, bundled: false };
+  }
+  const bundledPath = path.join(bundledDir, fileName);
+  const bundledStat = await statIfFile(bundledPath);
+  if (bundledStat) {
+    return { filePath: bundledPath, mtimeMs: bundledStat.mtimeMs, size: bundledStat.size, bundled: true };
+  }
+  return null;
 }
 
 /**
@@ -44,6 +55,32 @@ function resolveFontFile(fileName, bundledDir, dshHome) {
 export function apply(ctx) {
   const bundledFontsDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../assets/fonts');
   const dshHome = process.env.DSH_HOME || path.join(homedir(), '.dsh');
+  const fontCache = new Map();
+
+  const loadFontPayload = async fileName => {
+    const asset = await resolveFontAsset(fileName, bundledFontsDir, dshHome);
+    if (!asset) {
+      fontCache.delete(fileName);
+      return null;
+    }
+    const cached = fontCache.get(fileName);
+    if (
+      cached &&
+      cached.filePath === asset.filePath &&
+      cached.mtimeMs === asset.mtimeMs &&
+      cached.size === asset.size
+    ) {
+      return cached.payload;
+    }
+    const payload = await readFile(asset.filePath);
+    fontCache.set(fileName, {
+      filePath: asset.filePath,
+      mtimeMs: asset.mtimeMs,
+      size: asset.size,
+      payload,
+    });
+    return payload;
+  };
 
   ctx.inject(['settings'], child => {
     child.effect(() => child.settings.configure({ auto: false }, ctx.fiber));
@@ -56,7 +93,7 @@ export function apply(ctx) {
     child.effect(() => server.register({
       kind: 'prefix',
       path: FONT_ROUTE_PREFIX,
-      handler: (req, res) => {
+      handler: async (req, res) => {
         const method = String(req?.method ?? 'GET').toUpperCase();
         if (method !== 'GET' && method !== 'HEAD') {
           res.writeHead(405, { allow: 'GET, HEAD' });
@@ -72,19 +109,26 @@ export function apply(ctx) {
           res.end();
           return;
         }
-        const filePath = resolveFontFile(fileName, bundledFontsDir, dshHome);
-        if (!filePath) {
-          res.writeHead(404);
-          res.end();
-          return;
+        try {
+          const payload = await loadFontPayload(fileName);
+          if (!payload) {
+            res.writeHead(404);
+            res.end();
+            return;
+          }
+          res.writeHead(200, {
+            'content-type': FONT_MIME_MAP[fileName],
+            'content-length': String(payload.byteLength),
+            'cache-control': 'public, max-age=86400',
+            'x-content-type-options': 'nosniff',
+          });
+          res.end(method === 'HEAD' ? undefined : payload);
+        } catch {
+          if (!res.headersSent) {
+            res.writeHead(500);
+            res.end();
+          }
         }
-        const payload = readFileSync(filePath);
-        res.writeHead(200, {
-          'content-type': FONT_MIME_MAP[fileName],
-          'content-length': String(payload.byteLength),
-          'cache-control': 'public, max-age=86400',
-        });
-        res.end(method === 'HEAD' ? undefined : payload);
       },
     }));
   });

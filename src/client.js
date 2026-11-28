@@ -43,7 +43,7 @@ var import_react2 = __toESM(require("react"), 1);
 var import_react = __toESM(require("react"), 1);
 
 // client/model-brands.js
-var EFFORT_LABELS = {
+var EFFORT_LABELS_ZH = {
   off: "\u5173\u95ED",
   none: "\u5173\u95ED",
   false: "\u5173\u95ED",
@@ -59,6 +59,22 @@ var EFFORT_LABELS = {
   very_high: "\u6781\u9AD8",
   max: "\u6781\u9AD8"
 };
+var EFFORT_LABELS_EN = {
+  off: "Off",
+  none: "Off",
+  false: "Off",
+  true: "On",
+  on: "On",
+  minimal: "Minimal",
+  min: "Minimal",
+  low: "Low",
+  medium: "Medium",
+  med: "Medium",
+  high: "High",
+  xhigh: "Max",
+  very_high: "Max",
+  max: "Max"
+};
 var BINARY_EFFORT_IDS = /* @__PURE__ */ new Set(["false", "true", "off", "on", "none"]);
 var BRAND_COLORS = {
   claude: "#d97757",
@@ -69,6 +85,10 @@ var BRAND_COLORS = {
   kimi: "#1783ff",
   glm: "currentColor",
   qwen: "#6336e7",
+  llama: "#0668e1",
+  mistral: "#fa520f",
+  minimax: "#e11d48",
+  doubao: "#2563eb",
   cursor: "currentColor",
   antigravity: "#4285f4",
   generic: "currentColor"
@@ -118,6 +138,7 @@ var BRAND_PRESET_META = Object.freeze({
     label: "DeepSeek\uFF08\u9ED8\u8BA4\uFF09",
     title: "DeepSeek",
     iconBrand: "deepseek",
+    accent: null,
     brandFontStyle: "default",
     brandFont: "var(--dsw-font-family)",
     uiFont: null,
@@ -133,6 +154,7 @@ var BRAND_PRESET_META = Object.freeze({
     label: "Claude",
     title: "Claude",
     iconBrand: "claude",
+    accent: "#d97757",
     brandFontStyle: "claude",
     brandFont: SERIF_FONT_STACK,
     uiFont: SANS_FONT_STACK,
@@ -148,6 +170,7 @@ var BRAND_PRESET_META = Object.freeze({
     label: "ChatGPT",
     title: "ChatGPT",
     iconBrand: "openai",
+    accent: "#10a37f",
     brandFontStyle: "inter",
     brandFont: OPENAI_SANS_STACK,
     uiFont: OPENAI_SANS_STACK,
@@ -163,6 +186,7 @@ var BRAND_PRESET_META = Object.freeze({
     label: "Codex",
     title: "Codex",
     iconBrand: "openai",
+    accent: "#2563eb",
     brandFontStyle: "inter",
     brandFont: CURSOR_SANS_STACK,
     uiFont: CURSOR_SANS_STACK,
@@ -178,6 +202,7 @@ var BRAND_PRESET_META = Object.freeze({
     label: "Antigravity",
     title: "Antigravity",
     iconBrand: "antigravity",
+    accent: "#4285f4",
     brandFontStyle: "inter",
     brandFont: GOOGLE_SANS_STACK,
     uiFont: GOOGLE_SANS_STACK,
@@ -193,6 +218,7 @@ var BRAND_PRESET_META = Object.freeze({
     label: "Cursor",
     title: "Cursor",
     iconBrand: "cursor",
+    accent: "#6366f1",
     brandFontStyle: "inter",
     brandFont: CURSOR_SANS_STACK,
     uiFont: CURSOR_SANS_STACK,
@@ -309,17 +335,22 @@ function resolveBrandIdentity(config) {
     fontProfile
   };
 }
+var VENDOR_SLUG_PREFIX = /^(?:anthropic|openai|google|deepseek|meta-llama|meta|mistralai|mistral|qwen|x-ai|xai|moonshotai|moonshot|z-ai|zhipu|zhipuai|minimax|bytedance|volcengine|cohere|perplexity|nvidia)\//i;
 function detectModelBrand(modelId, modelName, providerId) {
   const combined = `${modelId ?? ""} ${modelName ?? ""}`.trim();
   if (/antigravity/i.test(combined)) return "antigravity";
   if (/claude|anthropic|sonnet|opus|haiku/i.test(combined)) return "claude";
   if (/(?:^|[^a-z])gpt(?:[^a-z]|$)|chatgpt|openai|codex|(?:^|[-/\s])o[134](?:$|[-.@\s])/i.test(combined)) return "openai";
   if (/gemini|gemma|google/i.test(combined)) return "gemini";
-  if (/grok|\bxai\b/i.test(combined)) return "grok";
+  if (/grok|\bxai\b|x-ai/i.test(combined)) return "grok";
   if (/deepseek/i.test(combined)) return "deepseek";
   if (/kimi|moonshot/i.test(combined)) return "kimi";
-  if (/(?:^|[^a-z])glm(?:[^a-z]|$)|chatglm|zhipu|\bzai\b/i.test(combined)) return "glm";
+  if (/(?:^|[^a-z])glm(?:[^a-z]|$)|chatglm|zhipu|\bzai\b|z-ai/i.test(combined)) return "glm";
   if (/qwen/i.test(combined)) return "qwen";
+  if (/\bllama\b|meta-llama|codellama/i.test(combined)) return "llama";
+  if (/mistral|mixtral|codestral|pixtral|ministral|devstral|magistral/i.test(combined)) return "mistral";
+  if (/minimax|\babab\d/i.test(combined)) return "minimax";
+  if (/doubao|bytedance|volcengine|(?:^|[-/\s])seed(?:$|[-_\d])/i.test(combined)) return "doubao";
   if (/^(?:auto|default|composer)(?:$|[-_@\s])/i.test(String(modelId ?? "").trim()) || /\bcomposer\b/i.test(combined)) return "cursor";
   const provider = String(providerId ?? "").toLowerCase();
   if (provider === "antigravity") return "antigravity";
@@ -331,32 +362,42 @@ function detectModelBrand(modelId, modelName, providerId) {
   if (provider === "kimi" || provider === "moonshot") return "kimi";
   if (provider === "glm" || provider === "zhipu" || provider === "zai") return "glm";
   if (provider === "qwen" || provider === "alibaba") return "qwen";
+  if (provider === "meta" || provider === "llama") return "llama";
+  if (provider === "mistral" || provider === "mistralai") return "mistral";
+  if (provider === "minimax") return "minimax";
+  if (provider === "doubao" || provider === "bytedance" || provider === "volcengine" || provider === "ark") return "doubao";
   if (provider === "cursor") return "cursor";
   return "generic";
 }
 function formatPickerModelName(name, providerId) {
   if (typeof name !== "string") return "";
-  const trimmed = name.trim();
+  let trimmed = name.trim();
   if (!trimmed) return "";
   if (providerId === "cursor") {
     const stripped = trimmed.replace(/^Cursor\s+/i, "").trim();
+    if (stripped) trimmed = stripped;
+  }
+  if (!/\s/.test(trimmed) && VENDOR_SLUG_PREFIX.test(trimmed)) {
+    const stripped = trimmed.replace(VENDOR_SLUG_PREFIX, "").trim();
     if (stripped) return stripped;
   }
   return trimmed;
 }
-function formatEffortLabel(effort) {
+function formatEffortLabel(effort, locale = "zh") {
   if (!effort) return "";
   const id = String(effort.id ?? effort.name ?? "").trim().toLowerCase();
-  return EFFORT_LABELS[id] ?? String(effort.name ?? effort.id ?? "");
+  const labels = locale === "en" ? EFFORT_LABELS_EN : EFFORT_LABELS_ZH;
+  return labels[id] ?? String(effort.name ?? effort.id ?? "");
 }
-function resolveEffortState(snapshot) {
+function resolveEffortState(snapshot, locale = "zh") {
+  const isEn = locale === "en";
   const empty = {
     efforts: [],
     index: -1,
     effectiveId: void 0,
     activeEffort: null,
     isBinaryToggle: false,
-    ends: ["\u66F4\u5FEB", "\u66F4\u5F3A"]
+    ends: isEn ? ["Faster", "Stronger"] : ["\u66F4\u5FEB", "\u66F4\u5F3A"]
   };
   const current = snapshot?.current;
   if (!current || !Array.isArray(snapshot?.groups)) return empty;
@@ -375,7 +416,7 @@ function resolveEffortState(snapshot) {
     effectiveId: activeEffort.id,
     activeEffort,
     isBinaryToggle,
-    ends: isBinaryToggle ? ["\u5173\u95ED", "\u5F00\u542F"] : ["\u66F4\u5FEB", "\u66F4\u5F3A"]
+    ends: isBinaryToggle ? isEn ? ["Off", "On"] : ["\u5173\u95ED", "\u5F00\u542F"] : isEn ? ["Faster", "Stronger"] : ["\u66F4\u5FEB", "\u66F4\u5F3A"]
   };
 }
 function resolveEffortAccent(effortState) {
@@ -399,7 +440,8 @@ var BRAND_PATHS = {
   kimiDot: "M21.846 0a1.923 1.923 0 110 3.846H20.15a.226.226 0 01-.227-.226V1.923C19.923.861 20.784 0 21.846 0z",
   kimiBody: "M11.065 11.199l7.257-7.2c.137-.136.06-.41-.116-.41H14.3a.164.164 0 00-.117.051l-7.82 7.756c-.122.12-.302.013-.302-.179V3.82c0-.127-.083-.23-.185-.23H3.186c-.103 0-.186.103-.186.23V19.77c0 .128.083.23.186.23h2.69c.103 0 .186-.102.186-.23v-3.25c0-.069.025-.135.069-.178l2.424-2.406a.158.158 0 01.205-.023l6.484 4.772a7.677 7.677 0 003.453 1.283c.108.012.2-.095.2-.23v-3.06c0-.117-.07-.212-.164-.227a5.028 5.028 0 01-2.027-.807l-5.613-4.064c-.117-.078-.132-.279-.028-.381z",
   glm: "M12.105 2L9.927 4.953H.653L2.83 2h9.276zM23.254 19.048L21.078 22h-9.242l2.174-2.952h9.244zM24 2L9.264 22H0L14.736 2H24z",
-  qwen: "M12.604 1.34c.393.69.784 1.382 1.174 2.075a.18.18 0 00.157.091h5.552c.174 0 .322.11.446.327l1.454 2.57c.19.337.24.478.024.837-.26.43-.513.864-.76 1.3l-.367.658c-.106.196-.223.28-.04.512l2.652 4.637c.172.301.111.494-.043.77-.437.785-.882 1.564-1.335 2.34-.159.272-.352.375-.68.37-.777-.016-1.552-.01-2.327.016a.099.099 0 00-.081.05 575.097 575.097 0 01-2.705 4.74c-.169.293-.38.363-.725.364-.997.003-2.002.004-3.017.002a.537.537 0 01-.465-.271l-1.335-2.323a.09.09 0 00-.083-.049H4.982c-.285.03-.553-.001-.805-.092l-1.603-2.77a.543.543 0 01-.002-.54l1.207-2.12a.198.198 0 000-.197 550.951 550.951 0 01-1.875-3.272l-.79-1.395c-.16-.31-.173-.496.095-.965.465-.813.927-1.625 1.387-2.436.132-.234.304-.334.584-.335a338.3 338.3 0 012.589-.001.124.124 0 00.107-.063l2.806-4.895a.488.488 0 01.422-.246c.524-.001 1.053 0 1.583-.006L11.704 1c.341-.003.724.032.9.34zm-3.432.403a.06.06 0 00-.052.03L6.254 6.788a.157.157 0 01-.135.078H3.253c-.056 0-.07.025-.041.074l5.81 10.156c.025.042.013.062-.034.063l-2.795.015a.218.218 0 00-.2.116l-1.32 2.31c-.044.078-.021.118.068.118l5.716.008c.046 0 .08.02.104.061l1.403 2.454c.046.081.092.082.139 0l5.006-8.76.783-1.382a.055.055 0 01.096 0l1.424 2.53a.122.122 0 00.107.062l2.763-.02a.04.04 0 00.035-.02.041.041 0 000-.04l-2.9-5.086a.108.108 0 010-.113l.293-.507 1.12-1.977c.024-.041.012-.062-.035-.062H9.2c-.059 0-.073-.026-.043-.077l1.434-2.505a.107.107 0 000-.114L9.225 1.774a.06.06 0 00-.053-.031zm6.29 8.02c.046 0 .058.02.034.06l-.832 1.465-2.613 4.585a.056.056 0 01-.05.029.058.058 0 01-.05-.029L8.498 9.841c-.02-.034-.01-.052.028-.054l.216-.012 6.722-.012z"
+  qwen: "M12.604 1.34c.393.69.784 1.382 1.174 2.075a.18.18 0 00.157.091h5.552c.174 0 .322.11.446.327l1.454 2.57c.19.337.24.478.024.837-.26.43-.513.864-.76 1.3l-.367.658c-.106.196-.223.28-.04.512l2.652 4.637c.172.301.111.494-.043.77-.437.785-.882 1.564-1.335 2.34-.159.272-.352.375-.68.37-.777-.016-1.552-.01-2.327.016a.099.099 0 00-.081.05 575.097 575.097 0 01-2.705 4.74c-.169.293-.38.363-.725.364-.997.003-2.002.004-3.017.002a.537.537 0 01-.465-.271l-1.335-2.323a.09.09 0 00-.083-.049H4.982c-.285.03-.553-.001-.805-.092l-1.603-2.77a.543.543 0 01-.002-.54l1.207-2.12a.198.198 0 000-.197 550.951 550.951 0 01-1.875-3.272l-.79-1.395c-.16-.31-.173-.496.095-.965.465-.813.927-1.625 1.387-2.436.132-.234.304-.334.584-.335a338.3 338.3 0 012.589-.001.124.124 0 00.107-.063l2.806-4.895a.488.488 0 01.422-.246c.524-.001 1.053 0 1.583-.006L11.704 1c.341-.003.724.032.9.34zm-3.432.403a.06.06 0 00-.052.03L6.254 6.788a.157.157 0 01-.135.078H3.253c-.056 0-.07.025-.041.074l5.81 10.156c.025.042.013.062-.034.063l-2.795.015a.218.218 0 00-.2.116l-1.32 2.31c-.044.078-.021.118.068.118l5.716.008c.046 0 .08.02.104.061l1.403 2.454c.046.081.092.082.139 0l5.006-8.76.783-1.382a.055.055 0 01.096 0l1.424 2.53a.122.122 0 00.107.062l2.763-.02a.04.04 0 00.035-.02.041.041 0 000-.04l-2.9-5.086a.108.108 0 010-.113l.293-.507 1.12-1.977c.024-.041.012-.062-.035-.062H9.2c-.059 0-.073-.026-.043-.077l1.434-2.505a.107.107 0 000-.114L9.225 1.774a.06.06 0 00-.053-.031zm6.29 8.02c.046 0 .058.02.034.06l-.832 1.465-2.613 4.585a.056.056 0 01-.05.029.058.058 0 01-.05-.029L8.498 9.841c-.02-.034-.01-.052.028-.054l.216-.012 6.722-.012z",
+  llama: "M6.9 6.2c-2.6 0-4.7 3.1-4.7 6.8 0 2.7 1.3 4.7 3.4 4.7 1.6 0 2.9-1.1 4.6-4l1.8-3.1c1.7-2.9 3.1-4.4 5.1-4.4 2.6 0 4.7 3.1 4.7 6.8 0 2.7-1.3 4.7-3.4 4.7-1.6 0-2.9-1.1-4.6-4l-.9-1.5"
 };
 function BrandIcon({ brand = "generic", size = 15 }) {
   const gradId = import_react.default.useId();
@@ -412,7 +454,7 @@ function BrandIcon({ brand = "generic", size = 15 }) {
     fill: "none",
     "aria-hidden": true,
     "data-brand": brand,
-    className: "lt-brand-icon lt-brand-" + brand,
+    className: "ti-brand-icon ti-brand-" + brand,
     style: { color, flex: "none" }
   };
   if (brand === "claude") {
@@ -480,6 +522,94 @@ function BrandIcon({ brand = "generic", size = 15 }) {
   }
   if (brand === "qwen") {
     return h("svg", common, h("path", { d: BRAND_PATHS.qwen, fill: "#6336E7" }));
+  }
+  if (brand === "llama") {
+    return h(
+      "svg",
+      common,
+      h(
+        "defs",
+        null,
+        h(
+          "linearGradient",
+          { id: gradId, x1: "0%", y1: "0%", x2: "100%", y2: "100%" },
+          h("stop", { offset: "0%", stopColor: "#0081FB" }),
+          h("stop", { offset: "100%", stopColor: "#0064E0" })
+        )
+      ),
+      h("path", {
+        d: BRAND_PATHS.llama,
+        stroke: `url(#${gradId})`,
+        strokeWidth: 2.35,
+        strokeLinecap: "round",
+        strokeLinejoin: "round",
+        fill: "none"
+      })
+    );
+  }
+  if (brand === "mistral") {
+    return h(
+      "svg",
+      common,
+      h("rect", { x: 2, y: 3, width: 4, height: 4, fill: "#FFD800" }),
+      h("rect", { x: 18, y: 3, width: 4, height: 4, fill: "#FFD800" }),
+      h("rect", { x: 2, y: 7, width: 8, height: 4, fill: "#FFAF00" }),
+      h("rect", { x: 14, y: 7, width: 8, height: 4, fill: "#FFAF00" }),
+      h("rect", { x: 2, y: 11, width: 20, height: 4, fill: "#FF8205" }),
+      h("rect", { x: 2, y: 15, width: 4, height: 5, fill: "#FA500F" }),
+      h("rect", { x: 10, y: 15, width: 4, height: 5, fill: "#FA500F" }),
+      h("rect", { x: 18, y: 15, width: 4, height: 5, fill: "#FA500F" }),
+      h("rect", { x: 1, y: 19, width: 6, height: 2, fill: "#E10500" }),
+      h("rect", { x: 17, y: 19, width: 6, height: 2, fill: "#E10500" })
+    );
+  }
+  if (brand === "minimax") {
+    return h(
+      "svg",
+      common,
+      h(
+        "defs",
+        null,
+        h(
+          "linearGradient",
+          { id: gradId, x1: "0%", y1: "50%", x2: "100%", y2: "50%" },
+          h("stop", { offset: "0%", stopColor: "#F43F5E" }),
+          h("stop", { offset: "55%", stopColor: "#EC4899" }),
+          h("stop", { offset: "100%", stopColor: "#FB923C" })
+        )
+      ),
+      h("rect", { x: 2.5, y: 9, width: 3, height: 6, rx: 1.5, fill: `url(#${gradId})` }),
+      h("rect", { x: 7.5, y: 5, width: 3, height: 14, rx: 1.5, fill: `url(#${gradId})` }),
+      h("rect", { x: 13.5, y: 5, width: 3, height: 14, rx: 1.5, fill: `url(#${gradId})` }),
+      h("rect", { x: 18.5, y: 9, width: 3, height: 6, rx: 1.5, fill: `url(#${gradId})` })
+    );
+  }
+  if (brand === "doubao") {
+    return h(
+      "svg",
+      common,
+      h(
+        "defs",
+        null,
+        h(
+          "linearGradient",
+          { id: gradId, x1: "0%", y1: "0%", x2: "100%", y2: "100%" },
+          h("stop", { offset: "0%", stopColor: "#38BDF8" }),
+          h("stop", { offset: "55%", stopColor: "#2563EB" }),
+          h("stop", { offset: "100%", stopColor: "#4F46E5" })
+        )
+      ),
+      h("circle", { cx: 12, cy: 12, r: 9.5, fill: `url(#${gradId})` }),
+      h("circle", { cx: 9.2, cy: 11.2, r: 1.5, fill: "#ffffff" }),
+      h("circle", { cx: 14.8, cy: 11.2, r: 1.5, fill: "#ffffff" }),
+      h("path", {
+        d: "M9 14.8c.8 1.2 1.8 1.8 3 1.8s2.2-.6 3-1.8",
+        stroke: "#ffffff",
+        strokeWidth: 1.6,
+        strokeLinecap: "round",
+        fill: "none"
+      })
+    );
   }
   if (brand === "cursor") {
     return h(
@@ -659,39 +789,48 @@ function buildFontFaceRules(fontsBaseUrl) {
   ].join("\n");
 }
 function buildTypographyCss(identity, doc) {
-  const { preset, fontProfile } = identity;
+  const { preset, fontProfile, active } = identity;
   const fontsBaseUrl = resolveFontsBaseUrl(doc);
-  const rules = [
-    buildFontFaceRules(fontsBaseUrl),
-    brandStyles.trim(),
-    `*:has(> [data-slot="sidebar.brand.mark"] .ti-sidebar-brand-mark){height:auto!important;min-height:28px!important;display:inline-flex!important;align-items:center!important}`,
-    `*:has(> * > [data-slot="sidebar.brand.mark"] .ti-sidebar-brand-mark){height:auto!important;min-height:30px!important;gap:8px!important;align-items:center!important}`,
-    `*:has(> [data-slot="sidebar.brand.name"] .ti-brand-wordmark){height:auto!important;min-height:28px!important;line-height:28px!important;font-size:22px!important}`,
-    `[data-sidebar-collapsed="true"] .ti-sidebar-brand-mark svg{width:22px!important;height:22px!important}`,
-    `[data-ti-hero-headline]{font-family:var(--ti-font-hero,var(--dsw-font-family))!important;font-size:38px!important;line-height:48px!important;font-weight:400!important;letter-spacing:-0.02em!important;gap:14px!important}`,
-    `[data-ti-hide-preview="true"]{display:none!important}`
-  ];
-  const rootDecls = [
-    `--ti-font-brand:${fontProfile.brandFont}`,
-    `--ti-font-hero:${fontProfile.heroFont}`,
-    `--ti-brand-weight:${preset.wordmarkWeight ?? 500}`,
-    `--ti-brand-tracking:${preset.wordmarkTracking ?? "-0.015em"}`
-  ];
-  if (fontProfile.uiFont) {
-    rootDecls.push(`--dsh-font-family-text:${fontProfile.uiFont}`);
-    rootDecls.push(`--dsw-font-family:${fontProfile.uiFont}`);
+  const rules = [buildFontFaceRules(fontsBaseUrl)];
+  const hasTypographyOverride = fontProfile.effectiveStyle !== "default";
+  const hasAccentOverride = Boolean(preset.accent);
+  if (active) {
+    rules.push(
+      brandStyles.trim(),
+      `:is(div,span,a,button,header):has(> [data-slot="sidebar.brand.mark"] .ti-sidebar-brand-mark){height:auto!important;min-height:28px!important;display:inline-flex!important;align-items:center!important}`,
+      `:is(div,span,a,button,header):has(> * > [data-slot="sidebar.brand.mark"] .ti-sidebar-brand-mark){height:auto!important;min-height:30px!important;gap:8px!important;align-items:center!important}`,
+      `:is(div,span,a,button,header):has(> [data-slot="sidebar.brand.name"] .ti-brand-wordmark){height:auto!important;min-height:28px!important;line-height:28px!important;font-size:22px!important}`,
+      `[data-sidebar-collapsed="true"] .ti-sidebar-brand-mark svg{width:22px!important;height:22px!important}`,
+      `[data-ti-hero-headline]{font-family:var(--ti-font-hero,var(--dsw-font-family))!important;font-size:38px!important;line-height:48px!important;font-weight:400!important;letter-spacing:-0.02em!important;gap:14px!important}`,
+      `[data-ti-hide-preview="true"]{display:none!important}`
+    );
   }
-  if (fontProfile.codeFont) {
-    rootDecls.push(`--dsh-font-family-code:${fontProfile.codeFont}`);
-    rootDecls.push(`--ds-font-family-code:${fontProfile.codeFont}`);
-  }
-  if (fontProfile.proseFont) {
-    rootDecls.push(`--dsw-font-family-brand:${fontProfile.brandFont}`);
-    for (const varName of MARKDOWN_FONT_VARS) {
-      rootDecls.push(`${varName}:${fontProfile.proseFont}`);
+  if (active || hasTypographyOverride || hasAccentOverride) {
+    const rootDecls = [
+      `--ti-font-brand:${fontProfile.brandFont}`,
+      `--ti-font-hero:${fontProfile.heroFont}`,
+      `--ti-brand-weight:${preset.wordmarkWeight ?? 500}`,
+      `--ti-brand-tracking:${preset.wordmarkTracking ?? "-0.015em"}`
+    ];
+    if (preset.accent) {
+      rootDecls.push(`--ti-accent:${preset.accent}`);
     }
+    if (fontProfile.uiFont) {
+      rootDecls.push(`--dsh-font-family-text:${fontProfile.uiFont}`);
+      rootDecls.push(`--dsw-font-family:${fontProfile.uiFont}`);
+    }
+    if (fontProfile.codeFont) {
+      rootDecls.push(`--dsh-font-family-code:${fontProfile.codeFont}`);
+      rootDecls.push(`--ds-font-family-code:${fontProfile.codeFont}`);
+    }
+    if (fontProfile.proseFont) {
+      rootDecls.push(`--dsw-font-family-brand:${fontProfile.brandFont}`);
+      for (const varName of MARKDOWN_FONT_VARS) {
+        rootDecls.push(`${varName}:${fontProfile.proseFont}`);
+      }
+    }
+    rules.push(`:root,body{${rootDecls.join(";")}}`);
   }
-  rules.push(`:root,body{${rootDecls.join(";")}}`);
   return rules.join("\n");
 }
 function createIdentityStore(initial) {
@@ -784,16 +923,11 @@ function SidebarBrandMark({ size, store }) {
 }
 function SidebarBrandName({ store }) {
   const identity = import_react2.default.useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
-  return h2(
-    "span",
-    {
-      className: "ti-brand-wordmark",
-      "data-ti-brand": identity.preset.id,
-      "data-ti-brand-title": identity.title
-    },
-    h2("style", null, brandStyles),
-    identity.title
-  );
+  return h2("span", {
+    className: "ti-brand-wordmark",
+    "data-ti-brand": identity.preset.id,
+    "data-ti-brand-title": identity.title
+  }, identity.title);
 }
 function HeroBrandMark({ className, store, heroStateMap }) {
   const identity = import_react2.default.useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
@@ -828,6 +962,13 @@ function HeroBrandMark({ className, store, heroStateMap }) {
     className: className ? className + " ti-hero-brand-mark" : "ti-hero-brand-mark",
     "data-ti-hero-brand": identity.preset.id
   }, h2(BrandIcon, { brand: identity.iconBrand, size: 44 }));
+}
+function replaceLastOccurrence(text, search, replacement) {
+  const source = String(text ?? "");
+  if (!search) return source;
+  const idx = source.lastIndexOf(search);
+  if (idx < 0) return source;
+  return source.slice(0, idx) + replacement + source.slice(idx + search.length);
 }
 function mountBrandIdentity(ctx, docOverride) {
   ctx.inject(["slots"], (child) => {
@@ -873,7 +1014,7 @@ function mountBrandIdentity(ctx, docOverride) {
         if (!identity.active) {
           if (activeReplacement && currentTitle.includes(activeReplacement)) {
             syncing = true;
-            doc.title = currentTitle.replace(activeReplacement, DEFAULT_PRODUCT_TITLE);
+            doc.title = replaceLastOccurrence(currentTitle, activeReplacement, DEFAULT_PRODUCT_TITLE);
             syncing = false;
           }
           activeReplacement = null;
@@ -882,9 +1023,9 @@ function mountBrandIdentity(ctx, docOverride) {
         const nextBrand = identity.title;
         let nextTitle = currentTitle;
         if (currentTitle.includes(DEFAULT_PRODUCT_TITLE)) {
-          nextTitle = currentTitle.replace(DEFAULT_PRODUCT_TITLE, nextBrand);
+          nextTitle = replaceLastOccurrence(currentTitle, DEFAULT_PRODUCT_TITLE, nextBrand);
         } else if (activeReplacement && currentTitle.includes(activeReplacement)) {
-          nextTitle = currentTitle.replace(activeReplacement, nextBrand);
+          nextTitle = replaceLastOccurrence(currentTitle, activeReplacement, nextBrand);
         } else if (!currentTitle.trim()) {
           nextTitle = nextBrand;
         }
@@ -909,7 +1050,7 @@ function mountBrandIdentity(ctx, docOverride) {
         syncing = true;
         const currentTitle = String(doc.title ?? "");
         if (activeReplacement && currentTitle.includes(activeReplacement)) {
-          doc.title = currentTitle.replace(activeReplacement, DEFAULT_PRODUCT_TITLE);
+          doc.title = replaceLastOccurrence(currentTitle, activeReplacement, DEFAULT_PRODUCT_TITLE);
         }
         syncing = false;
         activeReplacement = null;
@@ -963,7 +1104,7 @@ function mountBrandIdentity(ctx, docOverride) {
 }
 
 // client/model-picker.js
-var import_react5 = __toESM(require("react"), 1);
+var import_react7 = __toESM(require("react"), 1);
 var import_dsh_client_ui_primitives = require("@deepseek-ai/dsh-client-ui-primitives");
 
 // client/icons.js
@@ -1006,9 +1147,227 @@ function Icon({ name, size = 16, ...props }) {
   );
 }
 
-// client/popup.js
+// client/i18n.js
 var import_react4 = __toESM(require("react"), 1);
-var h3 = import_react4.default.createElement;
+function normalizeLocaleTag(raw) {
+  const tag = String(raw ?? "").trim().toLowerCase();
+  if (!tag) return null;
+  if (tag.startsWith("en")) return "en";
+  if (tag.startsWith("zh")) return "zh";
+  return "en";
+}
+function resolveUiLocale(ctx, docOverride) {
+  const localeSvc = readService(ctx, "locale");
+  const fromService = normalizeLocaleTag(localeSvc?.current?.getSnapshot?.()) ?? normalizeLocaleTag(localeSvc?.current?.value) ?? normalizeLocaleTag(localeSvc?.getSnapshot?.()) ?? normalizeLocaleTag(localeSvc?.locale) ?? normalizeLocaleTag(localeSvc?.language);
+  if (fromService) return fromService;
+  const doc = docOverride ?? (typeof document !== "undefined" ? document : null);
+  const fromDoc = normalizeLocaleTag(doc?.documentElement?.lang);
+  if (fromDoc) return fromDoc;
+  const fromNav = normalizeLocaleTag(typeof navigator !== "undefined" ? navigator.language : "");
+  return fromNav ?? "zh";
+}
+function useUiLocale(ctx) {
+  return import_react4.default.useSyncExternalStore(
+    (listener) => {
+      const cleanups = [];
+      const localeSvc = readService(ctx, "locale");
+      if (typeof localeSvc?.current?.subscribe === "function") {
+        cleanups.push(localeSvc.current.subscribe(listener));
+      } else if (typeof localeSvc?.subscribe === "function") {
+        cleanups.push(localeSvc.subscribe(listener));
+      }
+      const root = typeof document !== "undefined" ? document.documentElement : null;
+      if (root && typeof MutationObserver === "function") {
+        const observer = new MutationObserver(() => listener());
+        observer.observe(root, { attributes: true, attributeFilter: ["lang"] });
+        cleanups.push(() => observer.disconnect());
+      }
+      return () => {
+        for (const fn of cleanups) fn?.();
+      };
+    },
+    () => resolveUiLocale(ctx),
+    () => resolveUiLocale(ctx)
+  );
+}
+var MESSAGES = Object.freeze({
+  zh: {
+    sectionTitle: "\u4E3B\u9898\u96C6\u6210",
+    settingsSubtitle: "\u54C1\u724C\u6807\u8BC6\u3001\u5185\u7F6E\u5B98\u65B9\u5B57\u4F53\u3001\u65B0\u5BF9\u8BDD\u6B22\u8FCE\u8BED\u4E0E Claude \u98CE\u683C\u6A21\u578B\u9009\u62E9\u5668\u589E\u5F3A\uFF0C\u65E0\u6574\u9875\u6EE4\u955C\u4E0E\u52A8\u753B\u8D1F\u62C5\u3002",
+    brandHeading: "\u54C1\u724C\u6807\u9898\u4E0E\u56FE\u6807",
+    brandGroupAria: "\u54C1\u724C\u9884\u8BBE",
+    customTitleAria: "\u81EA\u5B9A\u4E49\u6807\u9898",
+    customTitlePlaceholder: "\u81EA\u5B9A\u4E49\u6807\u9898\uFF08\u7559\u7A7A\u5219\u4F7F\u7528\u5F53\u524D\u9884\u8BBE\u300C{title}\u300D\uFF09",
+    applyTitle: "\u5E94\u7528\u6807\u9898",
+    customGreetingAria: "\u65B0\u5BF9\u8BDD\u6B22\u8FCE\u8BED",
+    customGreetingPlaceholder: "\u65B0\u5BF9\u8BDD\u6B22\u8FCE\u8BED\uFF08\u7559\u7A7A\u5219\u4F7F\u7528\u300C{greeting}\u300D\uFF09",
+    applyGreeting: "\u5E94\u7528\u6B22\u8FCE\u8BED",
+    resetDefault: "\u6062\u590D\u9ED8\u8BA4",
+    brandNote: "\u653E\u5927\u66FF\u6362\u5DE6\u4E0A\u89D2\u4FA7\u8FB9\u680F\u56FE\u6807\u4E0E\u54C1\u724C\u6807\u9898\u3001\u65B0\u5EFA\u5BF9\u8BDD\u5C45\u4E2D\u5927\u56FE\u6807\u4E0E\u6B22\u8FCE\u8BED\uFF08\u66FF\u6362\u201C\u63A2\u7D22\u672A\u81F3\u4E4B\u5883\u201D\uFF09\uFF0C\u5E76\u540C\u6B65\u7A97\u53E3\u6807\u9898\u680F\u3002",
+    fontHeading: "\u5B57\u4F53\u98CE\u683C\uFF08\u5185\u7F6E\u5BF9\u5E94\u5DE5\u5177\u5B57\u4F53\uFF09",
+    fontGroupAria: "\u5B57\u4F53\u98CE\u683C",
+    fontSample: "Aa \u63A2\u7D22",
+    fontNote: "\u5185\u7F6E\u79BB\u7EBF Noto Serif\u3001Inter \u4E0E JetBrains Mono \u5B57\u4F53\uFF1B\u9009\u300C\u8DDF\u968F\u54C1\u724C\u5DE5\u5177\u300D\u65F6\u5C06\u6309 Claude / ChatGPT / Codex / Antigravity / Cursor \u81EA\u52A8\u5339\u914D\u5BF9\u5E94\u5B57\u4F53\u3002",
+    pickerHeading: "\u6A21\u578B\u9009\u62E9\u4F53\u9A8C",
+    pickerToggleAria: "\u542F\u7528\u4F18\u5316\u6A21\u578B\u9009\u62E9\u5668",
+    pickerToggleLabel: "\u542F\u7528 Claude \u98CE\u683C\u6A21\u578B\u9009\u62E9\u5668\uFF08\u5404\u5BB6\u54C1\u724C\u56FE\u6807 + \u63A8\u7406\u7B49\u7EA7\u6ED1\u5757\uFF09",
+    pickerNote: "\u4FDD\u6301 DSH \u539F\u751F\u7EAF\u51C0\u767D / \u6DF1\u8272\u5F39\u7A97\u80CC\u666F\uFF0C\u652F\u6301\u952E\u76D8\u5BFC\u822A\u4E0E\u54C1\u724C\u5F3A\u8C03\u8272\u8054\u52A8\uFF1B\u5173\u95ED\u5373\u53EF\u7ACB\u5373\u6062\u590D\u539F\u751F\u6A21\u578B\u83DC\u5355\u3002",
+    saveFailed: "\u4FDD\u5B58\u5931\u8D25\uFF0C\u8BF7\u5237\u65B0\u914D\u7F6E\u540E\u91CD\u8BD5\u3002",
+    titleSaved: "\u5DF2\u5C06\u6807\u9898\u8BBE\u4E3A\u300C{value}\u300D\u3002",
+    titleCleared: "\u5DF2\u6062\u590D\u9884\u8BBE\u9ED8\u8BA4\u6807\u9898\u3002",
+    greetingSaved: "\u5DF2\u5C06\u65B0\u5BF9\u8BDD\u6B22\u8FCE\u8BED\u8BBE\u4E3A\u300C{value}\u300D\u3002",
+    greetingCleared: "\u5DF2\u6062\u590D\u9884\u8BBE\u9ED8\u8BA4\u6B22\u8FCE\u8BED\u3002",
+    presetSwitched: "\u5DF2\u5207\u6362\u4E3A\u300C{label}\u300D\uFF0C\u7ACB\u5373\u751F\u6548\u3002",
+    resetDone: "\u5DF2\u6062\u590D DeepSeek \u539F\u751F\u6807\u9898\u3001\u6B22\u8FCE\u8BED\u4E0E\u56FE\u6807\u3002",
+    fontSwitched: "\u5B57\u4F53\u98CE\u683C\u5DF2\u5207\u6362\u4E3A\u300C{label}\u300D\u3002",
+    pickerEnabled: "\u5DF2\u542F\u7528 Claude \u98CE\u683C\u4F18\u5316\u6A21\u578B\u9009\u62E9\u5668\u3002",
+    pickerDisabled: "\u5DF2\u5173\u95ED\u4F18\u5316\u6A21\u578B\u9009\u62E9\u5668\uFF0C\u5DF2\u6062\u590D DSH \u539F\u751F\u9009\u62E9\u5668\u3002",
+    defaultGreetingFallback: "\u63A2\u7D22\u672A\u81F3\u4E4B\u5883",
+    presetDeepSeekLabel: "DeepSeek\uFF08\u9ED8\u8BA4\uFF09",
+    fontAutoLabel: "\u8DDF\u968F\u54C1\u724C\u5DE5\u5177",
+    fontAutoDesc: "\u81EA\u52A8\u5339\u914D\u6240\u9009\u54C1\u724C\u5B98\u65B9\u6392\u7248\uFF08Claude \u886C\u7EBF + Inter / ChatGPT\u30FBCursor\u30FBAntigravity \u65E0\u886C\u7EBF / Codex \u4EE3\u7801\u98CE\uFF09",
+    fontClaudeLabel: "Claude \u886C\u7EBF\u4F53",
+    fontClaudeDesc: "\u4F7F\u7528\u5185\u7F6E Noto Serif \u6807\u9898/\u6B63\u6587 + Inter \u754C\u9762 + JetBrains Mono \u4EE3\u7801\u5B57\u4F53",
+    fontInterLabel: "\u73B0\u4EE3\u65E0\u886C\u7EBF (Inter)",
+    fontInterDesc: "\u5168\u754C\u9762\u4E0E\u6B63\u6587\u4F7F\u7528\u5185\u7F6E Inter Variable \u65E0\u886C\u7EBF\u5B57\u4F53\uFF0C\u8D34\u8FD1 ChatGPT / Cursor / Antigravity",
+    fontMonoLabel: "\u5F00\u53D1\u8005\u7B49\u5BBD (Mono)",
+    fontMonoDesc: "\u4F7F\u7528\u5185\u7F6E JetBrains Mono \u53EF\u53D8\u7B49\u5BBD\u5B57\u4F53\u7EDF\u4E00\u754C\u9762\u3001\u6807\u9898\u4E0E\u6B63\u6587",
+    fontDefaultLabel: "DSH \u539F\u751F",
+    fontDefaultDesc: "\u4FDD\u7559 DeepSeek Harness \u9ED8\u8BA4\u7CFB\u7EDF\u5B57\u4F53",
+    loadingModels: "\u8BFB\u53D6\u6A21\u578B\u2026",
+    selectModel: "\u9009\u62E9\u6A21\u578B",
+    selectModelAria: "\u9009\u62E9\u6A21\u578B\uFF1A{name}",
+    searchModelsAria: "\u641C\u7D22\u6A21\u578B",
+    searchModelsPlaceholder: "\u641C\u7D22\u6A21\u578B\u2026",
+    modelListAria: "\u6A21\u578B\u5217\u8868",
+    noMatchingModels: "\u672A\u627E\u5230\u5339\u914D\u7684\u6A21\u578B",
+    noAvailableModels: "\u6682\u65E0\u53EF\u7528\u6A21\u578B",
+    effortLabel: "\u63A8\u7406\u7B49\u7EA7",
+    effortSliderAria: "\u63A8\u7406\u7B49\u7EA7\u6ED1\u5757",
+    effortScaleAria: "\u63A8\u7406\u6863\u4F4D",
+    adjustEffortAria: "\u8C03\u6574\u63A8\u7406\u7B49\u7EA7\uFF1A{label}",
+    modelUnavailable: "\u5F53\u524D\u4F1A\u8BDD\u4E0D\u652F\u6301\u5207\u6362\u6A21\u578B",
+    modelLocked: "\u5F53\u524D\u4F1A\u8BDD\u5DF2\u9501\u5B9A\u6A21\u578B",
+    disabledModelAria: "{reason}\uFF08\u5F53\u524D\uFF1A{name}\uFF09",
+    disabledEffortAria: "{reason}\uFF08\u63A8\u7406\u7B49\u7EA7\uFF1A{label}\uFF09"
+  },
+  en: {
+    sectionTitle: "Theme Integration",
+    settingsSubtitle: "Brand identity presets, bundled offline webfonts, custom hero greetings, and a Claude-style model picker with zero page-wide filter overhead.",
+    brandHeading: "Brand Title & Icons",
+    brandGroupAria: "Brand presets",
+    customTitleAria: "Custom title",
+    customTitlePlaceholder: 'Custom title (blank uses preset "{title}")',
+    applyTitle: "Apply Title",
+    customGreetingAria: "New chat greeting",
+    customGreetingPlaceholder: 'New chat greeting (blank uses "{greeting}")',
+    applyGreeting: "Apply Greeting",
+    resetDefault: "Reset Default",
+    brandNote: "Replaces the sidebar brand mark/wordmark, empty-chat hero icon and greeting, and syncs the window title bar.",
+    fontHeading: "Typography (Bundled Offline Fonts)",
+    fontGroupAria: "Font styles",
+    fontSample: "Aa Type",
+    fontNote: 'Includes offline Noto Serif, Inter, and JetBrains Mono fonts; "Match Brand" automatically pairs typography with Claude, ChatGPT, Codex, Antigravity, or Cursor.',
+    pickerHeading: "Model Picker",
+    pickerToggleAria: "Enable enhanced model picker",
+    pickerToggleLabel: "Enable Claude-style model picker (vendor icons + reasoning effort slider)",
+    pickerNote: "Uses native DSH light/dark surfaces with keyboard navigation and brand-synced accent colors; turn off anytime to restore the built-in picker.",
+    saveFailed: "Failed to save changes. Please refresh settings and try again.",
+    titleSaved: 'Title set to "{value}".',
+    titleCleared: "Restored preset default title.",
+    greetingSaved: 'New chat greeting set to "{value}".',
+    greetingCleared: "Restored preset default greeting.",
+    presetSwitched: 'Switched to "{label}" immediately.',
+    resetDone: "Restored default DeepSeek branding, greeting, and icon.",
+    fontSwitched: 'Font style switched to "{label}".',
+    pickerEnabled: "Enabled the enhanced Claude-style model picker.",
+    pickerDisabled: "Disabled the enhanced model picker; native DSH picker restored.",
+    defaultGreetingFallback: "Explore the Unknown",
+    presetDeepSeekLabel: "DeepSeek (Default)",
+    fontAutoLabel: "Match Brand",
+    fontAutoDesc: "Automatically match typography to the active brand preset",
+    fontClaudeLabel: "Claude Serif",
+    fontClaudeDesc: "Bundled Noto Serif headings/prose + Inter UI + JetBrains Mono code",
+    fontInterLabel: "Modern Sans (Inter)",
+    fontInterDesc: "Bundled Inter Variable sans-serif across UI and prose",
+    fontMonoLabel: "Developer Mono",
+    fontMonoDesc: "Bundled JetBrains Mono variable font across UI, headings, and prose",
+    fontDefaultLabel: "DSH Native",
+    fontDefaultDesc: "Keep the default DeepSeek Harness system typography",
+    loadingModels: "Loading models\u2026",
+    selectModel: "Select model",
+    selectModelAria: "Select model: {name}",
+    searchModelsAria: "Search models",
+    searchModelsPlaceholder: "Search models\u2026",
+    modelListAria: "Model list",
+    noMatchingModels: "No matching models",
+    noAvailableModels: "No models available",
+    effortLabel: "Reasoning effort",
+    effortSliderAria: "Reasoning effort slider",
+    effortScaleAria: "Reasoning effort levels",
+    adjustEffortAria: "Adjust reasoning effort: {label}",
+    modelUnavailable: "Model switching is unavailable in this session",
+    modelLocked: "Model is locked for this session",
+    disabledModelAria: "{reason} (current: {name})",
+    disabledEffortAria: "{reason} (effort: {label})"
+  }
+});
+function t(locale, key, params) {
+  const dict = MESSAGES[locale] ?? MESSAGES.zh;
+  const template = dict[key] ?? MESSAGES.zh[key] ?? key;
+  if (!params) return template;
+  return template.replace(/\{(\w+)\}/g, (_, k) => String(params[k] ?? ""));
+}
+
+// client/popup.js
+var import_react6 = __toESM(require("react"), 1);
+
+// client/style-manager.js
+var import_react5 = __toESM(require("react"), 1);
+var docRegistries = /* @__PURE__ */ new WeakMap();
+function getRegistry(doc) {
+  let registry = docRegistries.get(doc);
+  if (!registry) {
+    registry = /* @__PURE__ */ new Map();
+    docRegistries.set(doc, registry);
+  }
+  return registry;
+}
+function retainStyle(id, css, docOverride) {
+  const doc = docOverride ?? (typeof document !== "undefined" ? document : null);
+  if (!doc?.head || typeof doc.createElement !== "function") return () => {
+  };
+  const registry = getRegistry(doc);
+  let entry = registry.get(id);
+  if (!entry) {
+    const el = doc.createElement("style");
+    el.setAttribute?.("data-ti-style", id);
+    doc.head.appendChild?.(el);
+    entry = { el, count: 0 };
+    registry.set(id, entry);
+  }
+  if (entry.el.textContent !== css) {
+    entry.el.textContent = css;
+  }
+  entry.count += 1;
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    entry.count -= 1;
+    if (entry.count <= 0) {
+      entry.el.remove?.();
+      registry.delete(id);
+    }
+  };
+}
+function useManagedStyle(id, css) {
+  const useIsoLayoutEffect = import_react5.default.useLayoutEffect ?? import_react5.default.useEffect;
+  useIsoLayoutEffect(() => retainStyle(id, css), [id, css]);
+}
+
+// client/popup.js
+var h3 = import_react6.default.createElement;
 function attachDismiss(root) {
   const document2 = root.ownerDocument;
   function close(event) {
@@ -1050,60 +1409,104 @@ function positionPopup(panel, anchor, view) {
   panel.style.top = (useAbove ? Math.max(edge, anchor.top - gap - panel.offsetHeight) : anchor.bottom + gap) + "px";
 }
 var styles = `
-.lt-popup{display:inline-flex;min-width:0;max-width:100%;font:inherit;color:inherit}
-.lt-popup>summary{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:26px;box-sizing:border-box;padding:3px 6px;border:0;border-radius:var(--dsw-radius-sm,6px);background:transparent;color:inherit;font:inherit;font-variant-numeric:tabular-nums;cursor:pointer;list-style:none}
-.lt-popup>summary::-webkit-details-marker{display:none}
-.lt-popup>summary:hover,.lt-popup[open]>summary{background:var(--dsw-alias-interactive-bg-hover)}
-.lt-popup>summary:focus-visible{outline:2px solid var(--dsw-alias-state-business-primary);outline-offset:2px}
-.lt-popup>summary svg{flex:none}
-.lt-popup-panel{position:fixed;inset:auto;margin:0;z-index:1100;width:300px;max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);overflow:auto;box-sizing:border-box;padding:10px;border:1px solid var(--dsw-alias-border-l1,#e5e7eb);border-radius:12px;background:var(--dsw-alias-bg-layer-1,#ffffff);color:var(--dsw-alias-label-primary,#161616);box-shadow:0 10px 32px rgba(15,23,42,.12),0 2px 8px rgba(15,23,42,.06);font-size:13px;line-height:20px;text-align:left}
-body[data-ds-dark-theme] .lt-popup-panel,[data-ds-dark-theme] .lt-popup-panel{background:var(--dsw-alias-bg-layer-2,#262628);border-color:var(--dsw-alias-border-l2,#3a3a3d);box-shadow:0 8px 28px rgba(0,0,0,.65),0 2px 8px rgba(0,0,0,.45)}
+.ti-popup{display:inline-flex;min-width:0;max-width:100%;font:inherit;color:inherit}
+.ti-popup>summary{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:26px;box-sizing:border-box;padding:3px 6px;border:0;border-radius:var(--dsw-radius-sm,6px);background:transparent;color:inherit;font:inherit;font-variant-numeric:tabular-nums;cursor:pointer;list-style:none}
+.ti-popup>summary::-webkit-details-marker{display:none}
+.ti-popup>summary:hover,.ti-popup[open]>summary{background:var(--dsw-alias-interactive-bg-hover)}
+.ti-popup[data-disabled=true]>summary{opacity:.55;cursor:not-allowed}
+.ti-popup[data-disabled=true]>summary:hover{background:transparent}
+.ti-popup>summary:focus-visible{outline:2px solid var(--ti-accent,var(--dsw-alias-state-business-primary));outline-offset:2px}
+.ti-popup>summary svg{flex:none}
+.ti-popup-panel{position:fixed;inset:auto;margin:0;z-index:1100;width:300px;max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);overflow:auto;box-sizing:border-box;padding:10px;border:1px solid var(--dsw-alias-border-l1,#e5e7eb);border-radius:12px;background:var(--dsw-alias-bg-layer-1,#ffffff);color:var(--dsw-alias-label-primary,#161616);box-shadow:0 10px 32px rgba(15,23,42,.12),0 2px 8px rgba(15,23,42,.06);font-size:13px;line-height:20px;text-align:left}
+body[data-ds-dark-theme] .ti-popup-panel,[data-ds-dark-theme] .ti-popup-panel{background:var(--dsw-alias-bg-layer-2,#262628);border-color:var(--dsw-alias-border-l2,#3a3a3d);box-shadow:0 8px 28px rgba(0,0,0,.65),0 2px 8px rgba(0,0,0,.45)}
 `;
-function Popup({ label, trigger, children, className }) {
-  const root = import_react4.default.useRef(null);
-  import_react4.default.useEffect(() => {
+function Popup({ label, title, trigger, children, className, disabled = false, onOpenChange }) {
+  useManagedStyle("popup", styles);
+  const root = import_react6.default.useRef(null);
+  const onOpenChangeRef = import_react6.default.useRef(onOpenChange);
+  onOpenChangeRef.current = onOpenChange;
+  import_react6.default.useEffect(() => {
     const element = root.current;
     if (!element) return;
     const cleanup = attachDismiss(element);
     const document2 = element.ownerDocument;
     const view = document2.defaultView;
-    const panel = element.querySelector(".lt-popup-panel");
+    const panel = element.querySelector(".ti-popup-panel");
+    const ResizeObserverCtor = view?.ResizeObserver ?? (typeof ResizeObserver === "function" ? ResizeObserver : null);
+    let resizeObserver = null;
+    const disconnectObserver = () => {
+      resizeObserver?.disconnect();
+      resizeObserver = null;
+    };
     const position = () => {
       if (!element.open) return;
       positionPopup(panel, element.querySelector("summary").getBoundingClientRect(), view);
     };
     const toggle = () => {
+      if (element.open && element.getAttribute?.("data-disabled") === "true") {
+        element.open = false;
+        return;
+      }
       if (element.open) {
         if (!panel.matches(":popover-open")) panel.showPopover();
-      } else if (panel.matches(":popover-open")) {
-        panel.hidePopover();
+        if (ResizeObserverCtor && !resizeObserver) {
+          resizeObserver = new ResizeObserverCtor(() => position());
+          resizeObserver.observe(panel);
+        }
+      } else {
+        disconnectObserver();
+        if (panel.matches(":popover-open")) panel.hidePopover();
       }
       const method = element.open ? "addEventListener" : "removeEventListener";
       view[method]("resize", position);
       document2[method]("scroll", position, true);
       position();
+      onOpenChangeRef.current?.(Boolean(element.open));
     };
     element.addEventListener("toggle", toggle);
     return () => {
       cleanup();
+      disconnectObserver();
       if (panel.matches(":popover-open")) panel.hidePopover();
       element.removeEventListener("toggle", toggle);
       view.removeEventListener("resize", position);
       document2.removeEventListener("scroll", position, true);
     };
   }, []);
+  import_react6.default.useEffect(() => {
+    const element = root.current;
+    if (!disabled || !element?.open) return;
+    element.open = false;
+    const panel = element.querySelector?.(".ti-popup-panel");
+    if (panel?.matches?.(":popover-open")) panel.hidePopover();
+    onOpenChangeRef.current?.(false);
+  }, [disabled]);
   return h3(
     "details",
     {
       ref: root,
-      className: className ? "lt-popup " + className : "lt-popup",
-      name: "dsh-lite-theme-popup"
+      className: className ? "ti-popup " + className : "ti-popup",
+      name: "dsh-theme-integration-popup",
+      "data-disabled": disabled ? "true" : void 0
     },
-    h3("style", null, styles),
-    h3("summary", { "aria-label": label }, trigger),
+    h3("summary", {
+      "aria-label": label,
+      "aria-disabled": disabled ? "true" : void 0,
+      title: title || void 0,
+      onClick: disabled ? (event) => {
+        event.preventDefault?.();
+        event.stopPropagation?.();
+      } : void 0,
+      onKeyDown: disabled ? (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault?.();
+          event.stopPropagation?.();
+        }
+      } : void 0
+    }, trigger),
     h3(
       "div",
-      { className: "lt-popup-panel", popover: "manual" },
+      { className: "ti-popup-panel", popover: "manual" },
       typeof children === "function" ? children(() => {
         if (root.current) {
           root.current.open = false;
@@ -1115,72 +1518,74 @@ function Popup({ label, trigger, children, className }) {
 }
 
 // client/model-picker.js
-var h4 = import_react5.default.createElement;
+var h4 = import_react7.default.createElement;
 var pickerStyles = `
-.lt-mp-seat{display:inline-flex;align-items:center;gap:2px;height:28px;min-width:0;max-width:100%;font:inherit;color:var(--dsw-alias-label-secondary)}
-.lt-mp-seat .lt-popup>summary{height:28px;min-height:28px;padding:0 8px;gap:6px;border-radius:7px;font-size:13px;line-height:20px;font-weight:500;color:var(--dsw-alias-label-primary);transition:background-color 120ms ease,color 120ms ease}
-.lt-mp-seat .lt-mp-effort-popup>summary{padding:0 7px;gap:4px}
-.lt-mp-label{min-width:0;max-width:188px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
-.lt-mp-effort-trigger{min-width:0;max-width:76px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500;color:var(--dsw-alias-label-secondary);transition:color 140ms ease}
-.lt-mp-effort-trigger[data-effort-accent=medium],.lt-mp-effort-trigger[data-effort-accent=high]{color:#d97757}
-.lt-mp-effort-trigger[data-effort-accent=apex]{color:#8b7ad0}
-.lt-mp-chev{width:13px!important;height:13px!important;color:var(--dsw-alias-label-tertiary);flex:none}
-.lt-mp-model-popup>.lt-popup-panel{width:296px;padding:6px;border:1px solid var(--dsw-alias-border-l1,#e5e7eb);border-radius:12px;background:var(--dsw-alias-bg-layer-1,#ffffff);box-shadow:0 10px 32px rgba(15,23,42,.12),0 2px 8px rgba(15,23,42,.06)}
-.lt-mp-effort-popup>.lt-popup-panel{width:268px;padding:8px 10px 9px;border:1px solid var(--dsw-alias-border-l1,#e5e7eb);border-radius:12px;background:var(--dsw-alias-bg-layer-1,#ffffff);box-shadow:0 10px 32px rgba(15,23,42,.12),0 2px 8px rgba(15,23,42,.06)}
-body[data-ds-dark-theme] .lt-mp-model-popup>.lt-popup-panel,body[data-ds-dark-theme] .lt-mp-effort-popup>.lt-popup-panel,[data-ds-dark-theme] .lt-mp-model-popup>.lt-popup-panel,[data-ds-dark-theme] .lt-mp-effort-popup>.lt-popup-panel{background:var(--dsw-alias-bg-layer-2,#262628);border-color:var(--dsw-alias-border-l2,#3a3a3d);box-shadow:0 8px 28px rgba(0,0,0,.65),0 2px 8px rgba(0,0,0,.45)}
-.lt-mp-search-wrap{position:relative;display:flex;align-items:center;margin:2px 2px 6px}
-.lt-mp-search-wrap>svg{position:absolute;left:9px;width:13px;height:13px;color:var(--dsw-alias-label-tertiary);pointer-events:none}
-.lt-mp-search{width:100%;height:30px;box-sizing:border-box;padding:0 9px 0 28px;border:1px solid transparent;border-radius:7px;background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.05));color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;outline:none;transition:border-color 120ms ease,background-color 120ms ease}
-.lt-mp-search:focus{border-color:var(--dsw-alias-border-l3);background:var(--dsw-alias-bg-layer-1,#ffffff)}
-body[data-ds-dark-theme] .lt-mp-search:focus{background:var(--dsw-alias-bg-layer-3,#323236)}
-.lt-mp-list{display:flex;flex-direction:column;gap:2px;max-height:336px;overflow-y:auto;padding:1px}
-.lt-mp-rule{display:flex;align-items:center;gap:6px;margin:6px 6px 3px;flex:none}
-.lt-mp-rule:first-child{margin-top:2px}
-.lt-mp-rule-name{flex:none;font-size:11px;line-height:14px;font-weight:500;color:var(--dsw-alias-label-tertiary,#91888a);letter-spacing:.02em}
-.lt-mp-rule:after{content:"";flex:1;height:0;border-top:1px solid var(--dsw-alias-border-l1,#e9e9e9)}
-.lt-mp-item{display:flex;align-items:center;gap:9px;width:100%;min-height:32px;padding:5px 8px;border:0;border-radius:7px;background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:13px;line-height:18px;text-align:left;cursor:pointer;box-sizing:border-box;transition:background-color 100ms ease}
-.lt-mp-item:hover,.lt-mp-item[aria-pressed=true]{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.06))}
-.lt-mp-item:focus-visible{outline:2px solid var(--dsw-alias-brand-primary,#d97757);outline-offset:-1px}
-.lt-mp-item-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
-.lt-mp-item-line{display:flex;align-items:center;gap:6px;min-width:0}
-.lt-mp-item-name{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
-.lt-mp-item-tag{flex:none;padding:0 5px;border-radius:4px;background:var(--dsw-alias-interactive-bg-hover-solid,rgba(0,0,0,.08));color:var(--dsw-alias-label-secondary);font-size:10px;font-weight:500;line-height:16px}
-.lt-mp-item-desc{font-size:11px;line-height:14px;color:var(--dsw-alias-label-tertiary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lt-mp-item-check{flex:none;color:#d97757}
-.lt-mp-empty{padding:16px 8px;text-align:center;font-size:12px;color:var(--dsw-alias-label-tertiary)}
-.lt-mp-effort{display:flex;flex-direction:column;gap:4px;min-width:0;user-select:none;-webkit-user-select:none}
-.lt-mp-effort-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-width:0}
-.lt-mp-effort-label{font-size:12.5px;line-height:16px;color:var(--dsw-alias-label-secondary)}
-.lt-mp-effort-val{font-size:12.5px;line-height:16px;font-weight:600;color:var(--dsw-alias-label-primary);transition:color 140ms ease}
-.lt-mp-effort[data-accent=medium] .lt-mp-effort-val,.lt-mp-effort[data-accent=high] .lt-mp-effort-val{color:#d97757}
-.lt-mp-effort[data-accent=apex] .lt-mp-effort-val{color:#8b7ad0}
-.lt-mp-effort-ends{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;line-height:14px;color:var(--dsw-alias-label-tertiary)}
-.lt-mp-effort-track{position:relative;height:30px;margin-top:2px;cursor:pointer;touch-action:none}
-.lt-mp-effort-track[aria-disabled=true]{cursor:default;opacity:.55}
-.lt-mp-effort-track:before{content:"";position:absolute;left:0;right:0;top:50%;height:24px;margin-top:-12px;border-radius:8px;background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.07))}
-.lt-mp-effort-track:focus-visible{outline:2px solid #d97757;outline-offset:2px;border-radius:9px}
-.lt-mp-effort-fill{position:absolute;left:0;top:50%;height:24px;margin-top:-12px;border-radius:8px 0 0 8px;background:color-mix(in srgb,var(--dsw-alias-label-primary,#161616) 22%,transparent);pointer-events:none;transition:width 140ms cubic-bezier(.22,1,.36,1),background-color 140ms ease}
-.lt-mp-effort[data-apex=true] .lt-mp-effort-fill{background:color-mix(in srgb,#8b7ad0 26%,transparent)}
-.lt-mp-effort[data-dragging=true] .lt-mp-effort-fill{transition:none}
-.lt-mp-effort-ticks{position:absolute;inset:0;pointer-events:none}
-.lt-mp-effort-tick{position:absolute;top:50%;width:4px;height:4px;margin-top:-2px;transform:translate(-50%);border-radius:50%;background:color-mix(in srgb,var(--dsw-alias-label-primary,#161616) 28%,transparent)}
-.lt-mp-effort-knob{position:absolute;top:50%;width:16px;height:28px;margin-top:-14px;border-radius:5px;background:#ffffff;box-shadow:0 1px 3px #14141347,0 0 0 1px #14141312;pointer-events:none;transition:left 140ms cubic-bezier(.22,1,.36,1),transform 120ms ease,box-shadow 140ms ease,background-color 140ms ease}
-body[data-ds-dark-theme] .lt-mp-effort-knob,[data-ds-dark-theme] .lt-mp-effort-knob{background:#f5f4f0;box-shadow:0 1px 4px #0000008c,0 0 0 1px #ffffff24}
-.lt-mp-effort[data-dragging=true] .lt-mp-effort-knob{transform:scale(1.08);transition:transform 100ms ease,box-shadow 140ms ease,background-color 140ms ease}
-.lt-mp-effort[data-apex=true] .lt-mp-effort-knob{background:color-mix(in srgb,#8b7ad0 18%,#ffffff);box-shadow:0 0 10px color-mix(in srgb,#8b7ad0 75%,transparent),0 0 0 1px color-mix(in srgb,#8b7ad0 35%,transparent)}
-.lt-mp-effort-scale{display:flex;align-items:center;justify-content:space-between;gap:2px;margin-top:2px}
-.lt-mp-step{flex:1;min-width:0;padding:3px 2px;border:0;border-radius:5px;background:transparent;color:var(--dsw-alias-label-tertiary);font:inherit;font-size:11px;line-height:14px;text-align:center;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color 120ms ease,background-color 120ms ease}
-.lt-mp-step:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.05));color:var(--dsw-alias-label-primary)}
-.lt-mp-step[aria-pressed=true]{color:var(--dsw-alias-label-primary);font-weight:600}
+.ti-mp-seat{display:inline-flex;align-items:center;gap:2px;height:28px;min-width:0;max-width:100%;font:inherit;color:var(--dsw-alias-label-secondary)}
+.ti-mp-seat .ti-popup>summary{height:28px;min-height:28px;padding:0 8px;gap:6px;border-radius:7px;font-size:13px;line-height:20px;font-weight:500;color:var(--dsw-alias-label-primary);transition:background-color 120ms ease,color 120ms ease}
+.ti-mp-seat .ti-mp-effort-popup>summary{padding:0 7px;gap:4px}
+.ti-mp-label{min-width:0;max-width:188px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.ti-mp-effort-trigger{min-width:0;max-width:76px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500;color:var(--dsw-alias-label-secondary);transition:color 140ms ease}
+.ti-mp-effort-trigger[data-effort-accent=medium],.ti-mp-effort-trigger[data-effort-accent=high]{color:var(--ti-accent,var(--dsw-alias-state-business-primary,#d97757))}
+.ti-mp-effort-trigger[data-effort-accent=apex]{color:#8b7ad0}
+.ti-mp-chev{width:13px!important;height:13px!important;color:var(--dsw-alias-label-tertiary);flex:none}
+.ti-mp-model-popup>.ti-popup-panel{width:296px;padding:6px;border:1px solid var(--dsw-alias-border-l1,#e5e7eb);border-radius:12px;background:var(--dsw-alias-bg-layer-1,#ffffff);box-shadow:0 10px 32px rgba(15,23,42,.12),0 2px 8px rgba(15,23,42,.06)}
+.ti-mp-effort-popup>.ti-popup-panel{width:268px;padding:8px 10px 9px;border:1px solid var(--dsw-alias-border-l1,#e5e7eb);border-radius:12px;background:var(--dsw-alias-bg-layer-1,#ffffff);box-shadow:0 10px 32px rgba(15,23,42,.12),0 2px 8px rgba(15,23,42,.06)}
+body[data-ds-dark-theme] .ti-mp-model-popup>.ti-popup-panel,body[data-ds-dark-theme] .ti-mp-effort-popup>.ti-popup-panel,[data-ds-dark-theme] .ti-mp-model-popup>.ti-popup-panel,[data-ds-dark-theme] .ti-mp-effort-popup>.ti-popup-panel{background:var(--dsw-alias-bg-layer-2,#262628);border-color:var(--dsw-alias-border-l2,#3a3a3d);box-shadow:0 8px 28px rgba(0,0,0,.65),0 2px 8px rgba(0,0,0,.45)}
+.ti-mp-menu{display:flex;flex-direction:column;min-width:0}
+.ti-mp-search-wrap{position:relative;display:flex;align-items:center;margin:2px 2px 6px}
+.ti-mp-search-wrap>svg{position:absolute;left:9px;width:13px;height:13px;color:var(--dsw-alias-label-tertiary);pointer-events:none}
+.ti-mp-search{width:100%;height:30px;box-sizing:border-box;padding:0 9px 0 28px;border:1px solid transparent;border-radius:7px;background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.05));color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;outline:none;transition:border-color 120ms ease,background-color 120ms ease}
+.ti-mp-search:focus{border-color:var(--ti-accent,var(--dsw-alias-border-l3));background:var(--dsw-alias-bg-layer-1,#ffffff)}
+body[data-ds-dark-theme] .ti-mp-search:focus{background:var(--dsw-alias-bg-layer-3,#323236)}
+.ti-mp-list{display:flex;flex-direction:column;gap:2px;max-height:336px;overflow-y:auto;padding:1px}
+.ti-mp-rule{display:flex;align-items:center;gap:6px;margin:6px 6px 3px;flex:none}
+.ti-mp-rule:first-child{margin-top:2px}
+.ti-mp-rule-name{flex:none;font-size:11px;line-height:14px;font-weight:500;color:var(--dsw-alias-label-tertiary,#91888a);letter-spacing:.02em}
+.ti-mp-rule:after{content:"";flex:1;height:0;border-top:1px solid var(--dsw-alias-border-l1,#e9e9e9)}
+.ti-mp-item{display:flex;align-items:center;gap:9px;width:100%;min-height:32px;padding:5px 8px;border:0;border-radius:7px;background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:13px;line-height:18px;text-align:left;cursor:pointer;box-sizing:border-box;transition:background-color 100ms ease,box-shadow 100ms ease}
+.ti-mp-item:hover,.ti-mp-item[aria-selected=true]{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.06))}
+.ti-mp-item[data-highlighted=true]{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.08));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ti-accent,var(--dsw-alias-state-business-primary,#d97757)) 45%,transparent)}
+.ti-mp-item:focus-visible{outline:2px solid var(--ti-accent,var(--dsw-alias-state-business-primary,#d97757));outline-offset:-1px}
+.ti-mp-item-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.ti-mp-item-line{display:flex;align-items:center;gap:6px;min-width:0}
+.ti-mp-item-name{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.ti-mp-item-tag{flex:none;padding:0 5px;border-radius:4px;background:var(--dsw-alias-interactive-bg-hover-solid,rgba(0,0,0,.08));color:var(--dsw-alias-label-secondary);font-size:10px;font-weight:500;line-height:16px}
+.ti-mp-item-desc{font-size:11px;line-height:14px;color:var(--dsw-alias-label-tertiary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ti-mp-item-check{flex:none;color:var(--ti-accent,var(--dsw-alias-state-business-primary,#d97757))}
+.ti-mp-empty{padding:16px 8px;text-align:center;font-size:12px;color:var(--dsw-alias-label-tertiary)}
+.ti-mp-effort{display:flex;flex-direction:column;gap:4px;min-width:0;user-select:none;-webkit-user-select:none}
+.ti-mp-effort-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-width:0}
+.ti-mp-effort-label{font-size:12.5px;line-height:16px;color:var(--dsw-alias-label-secondary)}
+.ti-mp-effort-val{font-size:12.5px;line-height:16px;font-weight:600;color:var(--dsw-alias-label-primary);transition:color 140ms ease}
+.ti-mp-effort[data-accent=medium] .ti-mp-effort-val,.ti-mp-effort[data-accent=high] .ti-mp-effort-val{color:var(--ti-accent,var(--dsw-alias-state-business-primary,#d97757))}
+.ti-mp-effort[data-accent=apex] .ti-mp-effort-val{color:#8b7ad0}
+.ti-mp-effort-ends{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;line-height:14px;color:var(--dsw-alias-label-tertiary)}
+.ti-mp-effort-track{position:relative;height:30px;margin-top:2px;cursor:pointer;touch-action:none}
+.ti-mp-effort-track[aria-disabled=true]{cursor:default;opacity:.55}
+.ti-mp-effort-track:before{content:"";position:absolute;left:0;right:0;top:50%;height:24px;margin-top:-12px;border-radius:8px;background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.07))}
+.ti-mp-effort-track:focus-visible{outline:2px solid var(--ti-accent,var(--dsw-alias-state-business-primary,#d97757));outline-offset:2px;border-radius:9px}
+.ti-mp-effort-fill{position:absolute;left:0;top:50%;height:24px;margin-top:-12px;border-radius:8px 0 0 8px;background:color-mix(in srgb,var(--dsw-alias-label-primary,#161616) 22%,transparent);pointer-events:none;transition:width 140ms cubic-bezier(.22,1,.36,1),background-color 140ms ease}
+.ti-mp-effort[data-apex=true] .ti-mp-effort-fill{background:color-mix(in srgb,#8b7ad0 26%,transparent)}
+.ti-mp-effort[data-dragging=true] .ti-mp-effort-fill{transition:none}
+.ti-mp-effort-ticks{position:absolute;inset:0;pointer-events:none}
+.ti-mp-effort-tick{position:absolute;top:50%;width:4px;height:4px;margin-top:-2px;transform:translate(-50%);border-radius:50%;background:color-mix(in srgb,var(--dsw-alias-label-primary,#161616) 28%,transparent)}
+.ti-mp-effort-knob{position:absolute;top:50%;width:16px;height:28px;margin-top:-14px;border-radius:5px;background:#ffffff;box-shadow:0 1px 3px #14141347,0 0 0 1px #14141312;pointer-events:none;transition:left 140ms cubic-bezier(.22,1,.36,1),transform 120ms ease,box-shadow 140ms ease,background-color 140ms ease}
+body[data-ds-dark-theme] .ti-mp-effort-knob,[data-ds-dark-theme] .ti-mp-effort-knob{background:#f5f4f0;box-shadow:0 1px 4px #0000008c,0 0 0 1px #ffffff24}
+.ti-mp-effort[data-dragging=true] .ti-mp-effort-knob{transform:scale(1.08);transition:transform 100ms ease,box-shadow 140ms ease,background-color 140ms ease}
+.ti-mp-effort[data-apex=true] .ti-mp-effort-knob{background:color-mix(in srgb,#8b7ad0 18%,#ffffff);box-shadow:0 0 10px color-mix(in srgb,#8b7ad0 75%,transparent),0 0 0 1px color-mix(in srgb,#8b7ad0 35%,transparent)}
+.ti-mp-effort-scale{display:flex;align-items:center;justify-content:space-between;gap:2px;margin-top:2px}
+.ti-mp-step{flex:1;min-width:0;padding:3px 2px;border:0;border-radius:5px;background:transparent;color:var(--dsw-alias-label-tertiary);font:inherit;font-size:11px;line-height:14px;text-align:center;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color 120ms ease,background-color 120ms ease}
+.ti-mp-step:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.05));color:var(--dsw-alias-label-primary)}
+.ti-mp-step[aria-pressed=true]{color:var(--dsw-alias-label-primary);font-weight:600}
 `;
-function EffortSlider({ effortState, disabled, onPick }) {
+function EffortSlider({ effortState, disabled, locale, onPick }) {
   const { efforts, index } = effortState;
   const count = efforts.length;
   const maxIndex = Math.max(0, count - 1);
-  const trackRef = import_react5.default.useRef(null);
-  const dragIdxRef = import_react5.default.useRef(null);
-  const pointerIdRef = import_react5.default.useRef(null);
-  const [dragIndex, setDragIndex] = import_react5.default.useState(null);
+  const trackRef = import_react7.default.useRef(null);
+  const dragIdxRef = import_react7.default.useRef(null);
+  const pointerIdRef = import_react7.default.useRef(null);
+  const [dragIndex, setDragIndex] = import_react7.default.useState(null);
   const displayIndex = dragIndex ?? Math.max(0, Math.min(maxIndex, index));
   const displayEffort = efforts[displayIndex] ?? effortState.activeEffort;
   const displayState = dragIndex === null ? effortState : { ...effortState, index: displayIndex, activeEffort: displayEffort };
@@ -1207,20 +1612,20 @@ function EffortSlider({ effortState, disabled, onPick }) {
   return h4(
     "div",
     {
-      className: "lt-mp-effort",
+      className: "ti-mp-effort",
       "data-accent": accent,
       "data-dragging": dragIndex !== null ? "true" : void 0,
       "data-apex": isApex ? "true" : void 0
     },
     h4(
       "div",
-      { className: "lt-mp-effort-head" },
-      h4("span", { className: "lt-mp-effort-label" }, "\u63A8\u7406\u7B49\u7EA7"),
-      h4("span", { className: "lt-mp-effort-val" }, formatEffortLabel(displayEffort))
+      { className: "ti-mp-effort-head" },
+      h4("span", { className: "ti-mp-effort-label" }, t(locale, "effortLabel")),
+      h4("span", { className: "ti-mp-effort-val" }, formatEffortLabel(displayEffort, locale))
     ),
     h4(
       "div",
-      { className: "lt-mp-effort-ends" },
+      { className: "ti-mp-effort-ends" },
       h4("span", null, effortState.ends[0]),
       h4("span", null, effortState.ends[1])
     ),
@@ -1230,13 +1635,13 @@ function EffortSlider({ effortState, disabled, onPick }) {
         ref: trackRef,
         role: "slider",
         tabIndex: sliderDisabled ? -1 : 0,
-        className: "lt-mp-effort-track",
-        "aria-label": "\u63A8\u7406\u7B49\u7EA7\u6ED1\u5757",
+        className: "ti-mp-effort-track",
+        "aria-label": t(locale, "effortSliderAria"),
         "aria-disabled": sliderDisabled ? "true" : void 0,
         "aria-valuemin": 0,
         "aria-valuemax": maxIndex,
         "aria-valuenow": displayIndex,
-        "aria-valuetext": formatEffortLabel(displayEffort),
+        "aria-valuetext": formatEffortLabel(displayEffort, locale),
         onPointerDown: (event) => {
           if (sliderDisabled || event.button !== 0) return;
           event.preventDefault();
@@ -1281,29 +1686,31 @@ function EffortSlider({ effortState, disabled, onPick }) {
           if (next !== index) onPick(next);
         }
       },
-      h4("div", { className: "lt-mp-effort-fill", style: { width: fillWidth } }),
+      h4("div", { className: "ti-mp-effort-fill", style: { width: fillWidth } }),
       h4(
         "div",
-        { className: "lt-mp-effort-ticks" },
+        { className: "ti-mp-effort-ticks" },
         efforts.map((effort, i) => h4("span", {
           key: effort.id,
-          className: "lt-mp-effort-tick",
+          className: "ti-mp-effort-tick",
           style: { left: count <= 1 ? "50%" : `calc(8px + (100% - 16px) * ${i / maxIndex})` }
         }))
       ),
-      h4("div", { className: "lt-mp-effort-knob", style: { left: knobLeft } })
+      h4("div", { className: "ti-mp-effort-knob", style: { left: knobLeft } })
     ),
     h4(
       "div",
-      { className: "lt-mp-effort-scale", role: "group", "aria-label": "\u63A8\u7406\u6863\u4F4D" },
+      { className: "ti-mp-effort-scale", role: "group", "aria-label": t(locale, "effortScaleAria") },
       ...efforts.map((effort, idx) => h4("button", {
         key: effort.id,
         type: "button",
-        className: "lt-mp-step",
+        className: "ti-mp-step",
         disabled,
         "aria-pressed": idx === displayIndex,
-        onClick: () => onPick(idx)
-      }, formatEffortLabel(effort)))
+        onClick: () => {
+          if (!disabled && idx !== index) onPick(idx);
+        }
+      }, formatEffortLabel(effort, locale)))
     )
   );
 }
@@ -1324,8 +1731,15 @@ function ModelPicker({
   modelDirectories: propModelDirs,
   disabled: propDisabled
 } = {}) {
-  const [query, setQuery] = import_react5.default.useState("");
-  const uiSessionKey = import_react5.default.useSyncExternalStore(
+  useManagedStyle("model-picker", pickerStyles);
+  const locale = useUiLocale(ctx);
+  const listboxId = import_react7.default.useId();
+  const searchInputRef = import_react7.default.useRef(null);
+  const optionRefs = import_react7.default.useRef(/* @__PURE__ */ new Map());
+  const [query, setQuery] = import_react7.default.useState("");
+  const [menuOpen, setMenuOpen] = import_react7.default.useState(false);
+  const [activeIndex, setActiveIndex] = import_react7.default.useState(0);
+  const uiSessionKey = import_react7.default.useSyncExternalStore(
     (listener) => {
       const current2 = readService(ctx, "uiSession")?.current;
       return typeof current2?.subscribe === "function" ? current2.subscribe(listener) : () => {
@@ -1341,13 +1755,13 @@ function ModelPicker({
   const loadFn = propLoad ?? (fallbackDir?.load ? () => fallbackDir.load() : propDirectory?.load ? () => propDirectory.load() : void 0);
   const selectFn = propSelect ?? (fallbackDir?.select ? (s) => fallbackDir.select(s) : propDirectory?.select ? (s) => propDirectory.select(s) : void 0);
   const isDisabled = Boolean(propDisabled || locked || available === false);
-  const snapshot = import_react5.default.useSyncExternalStore(
+  const snapshot = import_react7.default.useSyncExternalStore(
     (listener) => typeof store?.subscribe === "function" ? store.subscribe(listener) : () => {
     },
     () => store?.getSnapshot?.() ?? null,
     () => store?.getSnapshot?.() ?? null
   );
-  import_react5.default.useEffect(() => {
+  import_react7.default.useEffect(() => {
     if (loadFn && (!snapshot || snapshot.status === "idle")) {
       Promise.resolve(loadFn()).catch(() => {
       });
@@ -1360,9 +1774,9 @@ function ModelPicker({
   const activeGroup = current ? groups.find((group) => group.id === current.provider) : null;
   const activeModel = current ? activeGroup?.models?.find((model) => model.id === current.model) : null;
   const activeBrand = detectModelBrand(activeModel?.id ?? current?.model, activeModel?.name, current?.provider);
-  const rawName = activeModel?.name ?? current?.model ?? (snapshot?.status === "loading" ? "\u8BFB\u53D6\u6A21\u578B\u2026" : "\u9009\u62E9\u6A21\u578B");
-  const displayName = formatPickerModelName(rawName, current?.provider) || "\u9009\u62E9\u6A21\u578B";
-  const effortState = resolveEffortState(snapshot);
+  const rawName = activeModel?.name ?? current?.model ?? (snapshot?.status === "loading" ? t(locale, "loadingModels") : t(locale, "selectModel"));
+  const displayName = formatPickerModelName(rawName, current?.provider) || t(locale, "selectModel");
+  const effortState = resolveEffortState(snapshot, locale);
   const effortAccent = resolveEffortAccent(effortState);
   const keyword = query.trim().toLowerCase();
   const filteredGroups = groups.map((group) => {
@@ -1373,7 +1787,27 @@ function ModelPicker({
     });
     return { ...group, models };
   }).filter((group) => group.models.length > 0);
+  const flatOptions = [];
+  const optionIndexByKey = /* @__PURE__ */ new Map();
+  for (const group of filteredGroups) {
+    for (const model of group.models) {
+      const key = `${group.id}:${model.id}`;
+      const idx = flatOptions.length;
+      const optionId = `${listboxId}-opt-${idx}`;
+      const selected = current?.provider === group.id && current?.model === model.id;
+      flatOptions.push({ key, groupId: group.id, model, optionId, selected });
+      optionIndexByKey.set(key, idx);
+    }
+  }
+  const highlightedIndex = flatOptions.length === 0 ? -1 : Math.max(0, Math.min(flatOptions.length - 1, activeIndex));
+  const highlightedOption = highlightedIndex >= 0 ? flatOptions[highlightedIndex] : null;
+  const scrollOptionIntoView = (idx) => {
+    const option = flatOptions[idx];
+    if (!option) return;
+    optionRefs.current.get(option.optionId)?.scrollIntoView?.({ block: "nearest" });
+  };
   const selectModel = (provider, model, close) => {
+    if (isDisabled) return;
     const defaultEffort = model?.reasoning?.defaultEffort;
     Promise.resolve(selectFn?.({
       provider,
@@ -1383,6 +1817,62 @@ function ModelPicker({
     });
     setQuery("");
     close?.();
+  };
+  const handleModelOpenChange = (open) => {
+    setMenuOpen(open);
+    if (open) {
+      const selectedIdx = flatOptions.findIndex((item) => item.selected);
+      const initialIdx = selectedIdx >= 0 ? selectedIdx : 0;
+      setActiveIndex(initialIdx);
+      const focusTarget = () => {
+        if (searchInputRef.current && !isDisabled) {
+          searchInputRef.current.focus?.({ preventScroll: true });
+        } else if (flatOptions[initialIdx]) {
+          optionRefs.current.get(flatOptions[initialIdx].optionId)?.focus?.({ preventScroll: true });
+        }
+        scrollOptionIntoView(initialIdx);
+      };
+      if (typeof requestAnimationFrame === "function") {
+        requestAnimationFrame(focusTarget);
+      } else {
+        focusTarget();
+      }
+    } else {
+      setQuery("");
+    }
+  };
+  const handleMenuKeyDown = (event, close) => {
+    if (isDisabled || !flatOptions.length) return;
+    const key = event.key;
+    if (key === "ArrowDown") {
+      event.preventDefault?.();
+      event.stopPropagation?.();
+      const next = (highlightedIndex + 1) % flatOptions.length;
+      setActiveIndex(next);
+      scrollOptionIntoView(next);
+      return;
+    }
+    if (key === "ArrowUp") {
+      event.preventDefault?.();
+      event.stopPropagation?.();
+      const next = (highlightedIndex - 1 + flatOptions.length) % flatOptions.length;
+      setActiveIndex(next);
+      scrollOptionIntoView(next);
+      return;
+    }
+    if ((key === "Home" || key === "End") && event.target !== searchInputRef.current) {
+      event.preventDefault?.();
+      event.stopPropagation?.();
+      const next = key === "Home" ? 0 : flatOptions.length - 1;
+      setActiveIndex(next);
+      scrollOptionIntoView(next);
+      return;
+    }
+    if (key === "Enter" && highlightedOption) {
+      event.preventDefault?.();
+      event.stopPropagation?.();
+      selectModel(highlightedOption.groupId, highlightedOption.model, close);
+    }
   };
   const pickEffort = (idx) => {
     const clamped = Math.max(0, Math.min(effortState.efforts.length - 1, idx));
@@ -1395,88 +1885,120 @@ function ModelPicker({
     })).catch(() => {
     });
   };
+  const disabledReason = available === false ? t(locale, "modelUnavailable") : locked ? t(locale, "modelLocked") : void 0;
+  const activeEffortLabel = formatEffortLabel(effortState.activeEffort, locale);
   return h4(
     "span",
-    { className: "lt-mp-seat", "data-ti-enhanced-model-picker": "true" },
-    h4("style", null, pickerStyles),
+    { className: "ti-mp-seat", "data-ti-enhanced-model-picker": "true" },
     h4(Popup, {
-      className: "lt-mp-model-popup",
-      label: "\u9009\u62E9\u6A21\u578B\uFF1A" + displayName,
+      className: "ti-mp-model-popup",
+      label: disabledReason ? t(locale, "disabledModelAria", { reason: disabledReason, name: displayName }) : t(locale, "selectModelAria", { name: displayName }),
+      title: disabledReason,
+      disabled: isDisabled,
+      onOpenChange: handleModelOpenChange,
       trigger: [
         h4(BrandIcon, { key: "brand", brand: activeBrand, size: 16 }),
-        h4("span", { key: "label", className: "lt-mp-label" }, displayName),
-        h4(import_dsh_client_ui_primitives.IconChevronDownOutlineRegular, { key: "chev", className: "lt-mp-chev", "aria-hidden": true })
+        h4("span", { key: "label", className: "ti-mp-label" }, displayName),
+        h4(import_dsh_client_ui_primitives.IconChevronDownOutlineRegular, { key: "chev", className: "ti-mp-chev", "aria-hidden": true })
       ]
     }, (close) => h4(
-      import_react5.default.Fragment,
-      null,
+      "div",
+      {
+        className: "ti-mp-menu",
+        onKeyDown: (event) => handleMenuKeyDown(event, close)
+      },
       showSearch && h4(
         "div",
-        { className: "lt-mp-search-wrap" },
+        { className: "ti-mp-search-wrap" },
         h4(Icon, { name: "search", size: 13 }),
         h4("input", {
+          ref: searchInputRef,
           type: "search",
-          className: "lt-mp-search",
-          "aria-label": "\u641C\u7D22\u6A21\u578B",
-          placeholder: "\u641C\u7D22\u6A21\u578B\u2026",
+          role: "combobox",
+          className: "ti-mp-search",
+          "aria-label": t(locale, "searchModelsAria"),
+          "aria-expanded": menuOpen,
+          "aria-controls": listboxId,
+          "aria-activedescendant": highlightedOption?.optionId,
+          placeholder: t(locale, "searchModelsPlaceholder"),
           value: query,
           disabled: isDisabled,
-          onChange: (event) => setQuery(event.target.value)
+          onChange: (event) => {
+            setQuery(event.target.value);
+            setActiveIndex(0);
+          }
         })
       ),
       h4(
         "div",
-        { className: "lt-mp-list", role: "listbox", "aria-label": "\u6A21\u578B\u5217\u8868" },
-        !filteredGroups.length ? h4("div", { className: "lt-mp-empty" }, groups.length ? "\u672A\u627E\u5230\u5339\u914D\u7684\u6A21\u578B" : "\u6682\u65E0\u53EF\u7528\u6A21\u578B") : filteredGroups.flatMap((group) => [
+        { id: listboxId, className: "ti-mp-list", role: "listbox", "aria-label": t(locale, "modelListAria") },
+        !filteredGroups.length ? h4("div", { className: "ti-mp-empty" }, groups.length ? t(locale, "noMatchingModels") : t(locale, "noAvailableModels")) : filteredGroups.flatMap((group) => [
           filteredGroups.length > 1 ? h4(
             "div",
-            { key: "g:" + group.id, className: "lt-mp-rule" },
-            h4("span", { className: "lt-mp-rule-name" }, group.name || group.id)
+            { key: "g:" + group.id, className: "ti-mp-rule", role: "presentation" },
+            h4("span", { className: "ti-mp-rule-name" }, group.name || group.id)
           ) : null,
           ...group.models.map((model) => {
-            const selected = current?.provider === group.id && current?.model === model.id;
+            const key = `${group.id}:${model.id}`;
+            const flatIdx = optionIndexByKey.get(key) ?? -1;
+            const option = flatIdx >= 0 ? flatOptions[flatIdx] : null;
+            const selected = Boolean(option?.selected);
+            const highlighted = flatIdx === highlightedIndex;
             const brand = detectModelBrand(model.id, model.name, group.id);
             const label = formatPickerModelName(model.name || model.id, group.id);
             return h4(
               "button",
               {
-                key: group.id + ":" + model.id,
+                key,
+                id: option?.optionId,
+                ref: (el) => {
+                  if (!option) return;
+                  if (el) optionRefs.current.set(option.optionId, el);
+                  else optionRefs.current.delete(option.optionId);
+                },
                 type: "button",
-                className: "lt-mp-item",
+                role: "option",
+                className: "ti-mp-item",
                 disabled: isDisabled,
-                "aria-pressed": selected,
+                "aria-selected": selected,
+                "data-highlighted": highlighted ? "true" : void 0,
+                onMouseEnter: () => {
+                  if (flatIdx >= 0) setActiveIndex(flatIdx);
+                },
                 onClick: () => selectModel(group.id, model, close)
               },
               h4(BrandIcon, { brand, size: 18 }),
               h4(
                 "span",
-                { className: "lt-mp-item-copy" },
+                { className: "ti-mp-item-copy" },
                 h4(
                   "span",
-                  { className: "lt-mp-item-line" },
-                  h4("span", { className: "lt-mp-item-name" }, label),
-                  model.fast === true ? h4("span", { className: "lt-mp-item-tag" }, "Fast") : null
+                  { className: "ti-mp-item-line" },
+                  h4("span", { className: "ti-mp-item-name" }, label),
+                  model.fast === true ? h4("span", { className: "ti-mp-item-tag" }, "Fast") : null
                 ),
-                model.description ? h4("span", { className: "lt-mp-item-desc" }, model.description) : null
+                model.description ? h4("span", { className: "ti-mp-item-desc" }, model.description) : null
               ),
-              selected ? h4(Icon, { name: "check", size: 14, className: "lt-mp-item-check" }) : null
+              selected ? h4(Icon, { name: "check", size: 14, className: "ti-mp-item-check" }) : null
             );
           })
         ].filter(Boolean))
       )
     )),
     effortState.efforts.length > 0 && h4(Popup, {
-      className: "lt-mp-effort-popup",
-      label: "\u8C03\u6574\u63A8\u7406\u7B49\u7EA7\uFF1A" + formatEffortLabel(effortState.activeEffort),
+      className: "ti-mp-effort-popup",
+      label: disabledReason ? t(locale, "disabledEffortAria", { reason: disabledReason, label: activeEffortLabel }) : t(locale, "adjustEffortAria", { label: activeEffortLabel }),
+      title: disabledReason,
+      disabled: isDisabled,
       trigger: [
         h4("span", {
           key: "eff",
-          className: "lt-mp-effort-trigger",
+          className: "ti-mp-effort-trigger",
           "data-effort-accent": effortAccent
-        }, formatEffortLabel(effortState.activeEffort)),
-        h4(import_dsh_client_ui_primitives.IconChevronDownOutlineRegular, { key: "chev", className: "lt-mp-chev", "aria-hidden": true })
+        }, activeEffortLabel),
+        h4(import_dsh_client_ui_primitives.IconChevronDownOutlineRegular, { key: "chev", className: "ti-mp-chev", "aria-hidden": true })
       ]
-    }, h4(EffortSlider, { effortState, disabled: isDisabled, onPick: pickEffort }))
+    }, h4(EffortSlider, { effortState, disabled: isDisabled, locale, onPick: pickEffort }))
   );
 }
 function mountModelPicker(ctx) {
@@ -1529,56 +2051,70 @@ function mountModelPicker(ctx) {
 }
 
 // client/settings.js
-var import_react6 = __toESM(require("react"), 1);
-var h5 = import_react6.default.createElement;
+var import_react8 = __toESM(require("react"), 1);
+var h5 = import_react8.default.createElement;
 var sheet = `
-.lt-settings{display:grid;gap:16px;color:var(--dsw-alias-label-primary);font-size:13px;line-height:22px}
-.lt-settings *{box-sizing:border-box}
-.lt-settings h2,.lt-settings h3,.lt-settings p{margin:0}
-.lt-settings h2{font-size:16px;font-weight:600}
-.lt-settings h3{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500}
-.lt-settings h3 svg{color:var(--dsw-alias-label-secondary);flex:none}
-.lt-settings .lt-section{display:grid;gap:12px;padding:16px;border:.5px solid var(--dsw-alias-settings-card-stroke,var(--dsw-alias-border-l3));border-radius:var(--dsw-radius-xl,12px);background:var(--dsw-alias-settings-card-fill)}
-.lt-settings .lt-presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.lt-settings .lt-fonts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-@media(max-width:620px){.lt-settings .lt-presets,.lt-settings .lt-fonts{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.lt-settings .lt-preset,.lt-settings .lt-font-btn{display:flex;align-items:center;gap:8px;min-height:42px;padding:8px 10px;border:1px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-md,8px);background:var(--dsw-alias-bg-layer-1,transparent);color:inherit;font:inherit;text-align:left;cursor:pointer;transition:background-color 120ms ease,border-color 120ms ease}
-.lt-settings .lt-preset:hover:enabled,.lt-settings .lt-font-btn:hover:enabled{background:var(--dsw-alias-interactive-bg-hover)}
-.lt-settings .lt-preset[aria-pressed=true],.lt-settings .lt-font-btn[aria-pressed=true]{border-color:var(--dsw-alias-state-business-primary);background:var(--dsw-alias-interactive-bg-hover)}
-.lt-settings .lt-preset:focus-visible,.lt-settings .lt-font-btn:focus-visible,.lt-settings input:focus-visible,.lt-settings button:focus-visible{outline:2px solid var(--dsw-alias-state-business-primary);outline-offset:2px}
-.lt-settings .lt-preset-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
-.lt-settings .lt-font-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
-.lt-settings .lt-font-sample{font-size:13px;line-height:18px;font-weight:600;color:var(--dsw-alias-label-primary)}
-.lt-settings .lt-font-label{font-size:11px;line-height:15px;color:var(--dsw-alias-label-secondary)}
-.lt-settings .lt-preset-check{flex:none;color:var(--dsw-alias-state-business-primary)}
-.lt-settings .lt-inline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.lt-settings .lt-inline>label{display:flex;align-items:center;gap:8px;cursor:pointer}
-.lt-settings .lt-title-input{flex:1;min-width:180px;height:32px;padding:0 10px;border:1px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-md,6px);background:var(--dsw-alias-bg-layer-1,transparent);color:inherit;font:inherit}
-.lt-settings .lt-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:32px;padding:6px 12px;border:1px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-md,6px);background:var(--dsw-alias-bg-layer-1,transparent);color:inherit;font:inherit;cursor:pointer}
-.lt-settings .lt-btn:hover:enabled{background:var(--dsw-alias-interactive-bg-hover)}
-.lt-settings .lt-btn:disabled,.lt-settings .lt-preset:disabled,.lt-settings .lt-font-btn:disabled{opacity:.5;cursor:default}
-.lt-settings .lt-primary{background:var(--dsw-alias-state-business-primary);border-color:transparent;color:#fff}
-.lt-settings .lt-primary:hover:enabled{filter:brightness(.95);background:var(--dsw-alias-state-business-primary)}
-.lt-settings input[type=checkbox]{accent-color:var(--dsw-alias-state-business-primary)}
-.lt-settings .lt-note{display:flex;align-items:flex-start;gap:8px;color:var(--dsw-alias-label-tertiary);font-size:12px;line-height:18px}
-.lt-settings .lt-note svg{flex:none;margin-top:2px}
-.lt-settings .lt-notice{padding:10px 12px;border-radius:var(--dsw-radius-md,6px);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-secondary)}
+.ti-settings{display:grid;gap:16px;color:var(--dsw-alias-label-primary);font-size:13px;line-height:22px}
+.ti-settings *{box-sizing:border-box}
+.ti-settings h2,.ti-settings h3,.ti-settings p{margin:0}
+.ti-settings h2{font-size:16px;font-weight:600}
+.ti-settings h3{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500}
+.ti-settings h3 svg{color:var(--dsw-alias-label-secondary);flex:none}
+.ti-settings .ti-section{display:grid;gap:12px;padding:16px;border:.5px solid var(--dsw-alias-settings-card-stroke,var(--dsw-alias-border-l3));border-radius:var(--dsw-radius-xl,12px);background:var(--dsw-alias-settings-card-fill)}
+.ti-settings .ti-presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ti-settings .ti-fonts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media(max-width:620px){.ti-settings .ti-presets,.ti-settings .ti-fonts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ti-settings .ti-preset,.ti-settings .ti-font-btn{display:flex;align-items:center;gap:8px;min-height:42px;padding:8px 10px;border:1px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-md,8px);background:var(--dsw-alias-bg-layer-1,transparent);color:inherit;font:inherit;text-align:left;cursor:pointer;transition:background-color 120ms ease,border-color 120ms ease}
+.ti-settings .ti-preset:hover:enabled,.ti-settings .ti-font-btn:hover:enabled{background:var(--dsw-alias-interactive-bg-hover)}
+.ti-settings .ti-preset[aria-pressed=true],.ti-settings .ti-font-btn[aria-pressed=true]{border-color:var(--ti-accent,var(--dsw-alias-state-business-primary));background:var(--dsw-alias-interactive-bg-hover)}
+.ti-settings .ti-preset:focus-visible,.ti-settings .ti-font-btn:focus-visible,.ti-settings input:focus-visible,.ti-settings button:focus-visible{outline:2px solid var(--ti-accent,var(--dsw-alias-state-business-primary));outline-offset:2px}
+.ti-settings .ti-preset-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.ti-settings .ti-font-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.ti-settings .ti-font-sample{font-size:13px;line-height:18px;font-weight:600;color:var(--dsw-alias-label-primary)}
+.ti-settings .ti-font-label{font-size:11px;line-height:15px;color:var(--dsw-alias-label-secondary)}
+.ti-settings .ti-preset-check{flex:none;color:var(--ti-accent,var(--dsw-alias-state-business-primary))}
+.ti-settings .ti-inline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ti-settings .ti-inline>label{display:flex;align-items:center;gap:8px;cursor:pointer}
+.ti-settings .ti-title-input{flex:1;min-width:180px;height:32px;padding:0 10px;border:1px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-md,6px);background:var(--dsw-alias-bg-layer-1,transparent);color:inherit;font:inherit}
+.ti-settings .ti-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:32px;padding:6px 12px;border:1px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-md,6px);background:var(--dsw-alias-bg-layer-1,transparent);color:inherit;font:inherit;cursor:pointer}
+.ti-settings .ti-btn:hover:enabled{background:var(--dsw-alias-interactive-bg-hover)}
+.ti-settings .ti-btn:disabled,.ti-settings .ti-preset:disabled,.ti-settings .ti-font-btn:disabled{opacity:.5;cursor:default}
+.ti-settings .ti-primary{background:var(--ti-accent,var(--dsw-alias-state-business-primary));border-color:transparent;color:#fff}
+.ti-settings .ti-primary:hover:enabled{filter:brightness(.95);background:var(--ti-accent,var(--dsw-alias-state-business-primary))}
+.ti-settings input[type=checkbox]{accent-color:var(--ti-accent,var(--dsw-alias-state-business-primary))}
+.ti-settings .ti-note{display:flex;align-items:flex-start;gap:8px;color:var(--dsw-alias-label-tertiary);font-size:12px;line-height:18px}
+.ti-settings .ti-note svg{flex:none;margin-top:2px}
+.ti-settings .ti-notice{padding:10px 12px;border-radius:var(--dsw-radius-md,6px);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-secondary)}
 `;
 var heading = (name, label) => h5("h3", null, h5(Icon, { name }), label);
-var note = (text) => h5("p", { className: "lt-note" }, h5(Icon, { name: "info", size: 14 }), text);
+var note = (text) => h5("p", { className: "ti-note" }, h5(Icon, { name: "info", size: 14 }), text);
+var FONT_I18N_KEYS = Object.freeze({
+  auto: { label: "fontAutoLabel", desc: "fontAutoDesc" },
+  claude: { label: "fontClaudeLabel", desc: "fontClaudeDesc" },
+  inter: { label: "fontInterLabel", desc: "fontInterDesc" },
+  mono: { label: "fontMonoLabel", desc: "fontMonoDesc" },
+  default: { label: "fontDefaultLabel", desc: "fontDefaultDesc" }
+});
+function getPresetLabel(preset, locale) {
+  if (preset.id === "deepseek") return t(locale, "presetDeepSeekLabel");
+  return preset.label;
+}
 function mountSettings(ctx) {
   const sectionId = "theme-integration";
-  function Panel({ scope, view }) {
-    const snapshot = import_react6.default.useSyncExternalStore(
+  function Panel({ scope, view, ctx: panelCtx }) {
+    useManagedStyle("settings", sheet);
+    const locale = useUiLocale(panelCtx);
+    const isZh = locale !== "en";
+    const snapshot = import_react8.default.useSyncExternalStore(
       (fn) => scope.subscribe(fn),
       () => scope.getSnapshot(),
       () => scope.getSnapshot()
     );
-    const [titleDraft, setTitleDraft] = import_react6.default.useState(null);
-    const [greetingDraft, setGreetingDraft] = import_react6.default.useState(null);
-    const [notice, setNotice] = import_react6.default.useState("");
-    const [busy, setBusy] = import_react6.default.useState(false);
-    if (view === "summary") return "dsh-theme-integration";
+    const [titleDraft, setTitleDraft] = import_react8.default.useState(null);
+    const [greetingDraft, setGreetingDraft] = import_react8.default.useState(null);
+    const [notice, setNotice] = import_react8.default.useState(null);
+    const [busy, setBusy] = import_react8.default.useState(false);
+    if (view === "summary") return t(locale, "sectionTitle");
     const value = snapshot.value ?? {};
     const brandPreset = value.brandPreset && BRAND_PRESET_META[value.brandPreset] ? value.brandPreset : "deepseek";
     const customTitle = typeof value.customTitle === "string" ? value.customTitle : "";
@@ -1589,77 +2125,92 @@ function mountSettings(ctx) {
     const draftTitle = titleDraft ?? customTitle;
     const draftGreeting = greetingDraft ?? customGreeting;
     const presetMeta = BRAND_PRESET_META[brandPreset];
-    const presetGreeting = resolveHeroGreeting({ preset: presetMeta, customGreeting: "" }, { isZh: true }) ?? "\u63A2\u7D22\u672A\u81F3\u4E4B\u5883";
+    const presetGreeting = resolveHeroGreeting({ preset: presetMeta, customGreeting: "" }, { isZh }) ?? t(locale, "defaultGreetingFallback");
     async function mutate(operations, successNotice) {
-      if (disabled) return;
+      if (disabled) return false;
       setBusy(true);
-      setNotice("");
+      setNotice(null);
       try {
         const ok = await scope.mutate(operations, snapshot.revision);
         if (!ok) throw new Error("mutate failed");
-        setNotice(successNotice);
+        setNotice({ text: successNotice, error: false });
+        return true;
       } catch {
-        setNotice("\u4FDD\u5B58\u5931\u8D25\uFF0C\u8BF7\u5237\u65B0\u914D\u7F6E\u540E\u91CD\u8BD5\u3002");
+        setNotice({ text: t(locale, "saveFailed"), error: true });
+        return false;
       } finally {
         setBusy(false);
       }
     }
-    const applyTitle = () => {
+    const applyTitle = async () => {
       const next = draftTitle.trim();
-      return mutate([{ op: "set", path: ["customTitle"], value: next }], next ? `\u5DF2\u5C06\u6807\u9898\u8BBE\u4E3A\u300C${next}\u300D\u3002` : "\u5DF2\u6062\u590D\u9884\u8BBE\u9ED8\u8BA4\u6807\u9898\u3002").then(() => setTitleDraft(null));
+      const ok = await mutate(
+        [{ op: "set", path: ["customTitle"], value: next }],
+        next ? t(locale, "titleSaved", { value: next }) : t(locale, "titleCleared")
+      );
+      if (ok) setTitleDraft(null);
+      return ok;
     };
-    const applyGreeting = () => {
+    const applyGreeting = async () => {
       const next = draftGreeting.trim();
-      return mutate([{ op: "set", path: ["customGreeting"], value: next }], next ? `\u5DF2\u5C06\u65B0\u5BF9\u8BDD\u6B22\u8FCE\u8BED\u8BBE\u4E3A\u300C${next}\u300D\u3002` : "\u5DF2\u6062\u590D\u9884\u8BBE\u9ED8\u8BA4\u6B22\u8FCE\u8BED\u3002").then(() => setGreetingDraft(null));
+      const ok = await mutate(
+        [{ op: "set", path: ["customGreeting"], value: next }],
+        next ? t(locale, "greetingSaved", { value: next }) : t(locale, "greetingCleared")
+      );
+      if (ok) setGreetingDraft(null);
+      return ok;
     };
     return h5(
       "div",
-      { className: "lt-settings" },
-      h5("style", null, sheet),
+      { className: "ti-settings" },
       h5(
         "header",
         null,
-        h5("h2", null, "dsh-theme-integration"),
-        h5("p", { className: "lt-note" }, "\u54C1\u724C\u6807\u8BC6\u3001\u5185\u7F6E\u5B98\u65B9\u5B57\u4F53\u3001\u65B0\u5BF9\u8BDD\u6B22\u8FCE\u8BED\u4E0E Claude \u98CE\u683C\u6A21\u578B\u9009\u62E9\u5668\u589E\u5F3A\uFF0C\u65E0\u6574\u9875\u6EE4\u955C\u4E0E\u52A8\u753B\u8D1F\u62C5\u3002")
+        h5("h2", null, t(locale, "sectionTitle")),
+        h5("p", { className: "ti-note" }, t(locale, "settingsSubtitle"))
       ),
       h5(
         "section",
-        { className: "lt-section" },
-        heading("palette", "\u54C1\u724C\u6807\u9898\u4E0E\u56FE\u6807"),
+        { className: "ti-section" },
+        heading("palette", t(locale, "brandHeading")),
         h5(
           "div",
-          { className: "lt-presets", role: "group", "aria-label": "\u54C1\u724C\u9884\u8BBE" },
+          { className: "ti-presets", role: "group", "aria-label": t(locale, "brandGroupAria") },
           ...BRAND_PRESET_LIST.map((preset) => {
             const selected = brandPreset === preset.id;
+            const presetLabel = getPresetLabel(preset, locale);
             return h5(
               "button",
               {
                 key: preset.id,
                 type: "button",
-                className: "lt-preset",
+                className: "ti-preset",
                 disabled,
                 "aria-pressed": selected,
-                onClick: () => mutate([{ op: "set", path: ["brandPreset"], value: preset.id }], `\u5DF2\u5207\u6362\u4E3A\u300C${preset.label}\u300D\uFF0C\u7ACB\u5373\u751F\u6548\u3002`)
+                onClick: () => mutate(
+                  [{ op: "set", path: ["brandPreset"], value: preset.id }],
+                  t(locale, "presetSwitched", { label: presetLabel })
+                )
               },
               h5(BrandIcon, { brand: preset.iconBrand, size: 20 }),
-              h5("span", { className: "lt-preset-name" }, preset.label),
-              selected ? h5(Icon, { name: "check", size: 14, className: "lt-preset-check" }) : null
+              h5("span", { className: "ti-preset-name" }, presetLabel),
+              selected ? h5(Icon, { name: "check", size: 14, className: "ti-preset-check" }) : null
             );
           })
         ),
         h5(
           "div",
-          { className: "lt-inline" },
+          { className: "ti-inline" },
           h5("input", {
             type: "text",
-            className: "lt-title-input",
-            "aria-label": "\u81EA\u5B9A\u4E49\u6807\u9898",
-            placeholder: `\u81EA\u5B9A\u4E49\u6807\u9898\uFF08\u7559\u7A7A\u5219\u4F7F\u7528\u5F53\u524D\u9884\u8BBE\u300C${presetMeta.title}\u300D\uFF09`,
+            className: "ti-title-input",
+            "aria-label": t(locale, "customTitleAria"),
+            placeholder: t(locale, "customTitlePlaceholder", { title: presetMeta.title }),
             disabled,
             value: draftTitle,
             onChange: (event) => {
               setTitleDraft(event.target.value);
-              setNotice("");
+              setNotice(null);
             },
             onKeyDown: (event) => {
               if (event.key === "Enter") {
@@ -1670,24 +2221,24 @@ function mountSettings(ctx) {
           }),
           h5("button", {
             type: "button",
-            className: "lt-btn lt-primary",
+            className: "ti-btn ti-primary",
             disabled,
             onClick: applyTitle
-          }, h5(Icon, { name: "check", size: 14 }), "\u5E94\u7528\u6807\u9898")
+          }, h5(Icon, { name: "check", size: 14 }), t(locale, "applyTitle"))
         ),
         h5(
           "div",
-          { className: "lt-inline" },
+          { className: "ti-inline" },
           h5("input", {
             type: "text",
-            className: "lt-title-input",
-            "aria-label": "\u65B0\u5BF9\u8BDD\u6B22\u8FCE\u8BED",
-            placeholder: `\u65B0\u5BF9\u8BDD\u6B22\u8FCE\u8BED\uFF08\u7559\u7A7A\u5219\u4F7F\u7528\u300C${presetGreeting}\u300D\uFF09`,
+            className: "ti-title-input",
+            "aria-label": t(locale, "customGreetingAria"),
+            placeholder: t(locale, "customGreetingPlaceholder", { greeting: presetGreeting }),
             disabled,
             value: draftGreeting,
             onChange: (event) => {
               setGreetingDraft(event.target.value);
-              setNotice("");
+              setNotice(null);
             },
             onKeyDown: (event) => {
               if (event.key === "Enter") {
@@ -1698,92 +2249,100 @@ function mountSettings(ctx) {
           }),
           h5("button", {
             type: "button",
-            className: "lt-btn lt-primary",
+            className: "ti-btn ti-primary",
             disabled,
             onClick: applyGreeting
-          }, h5(Icon, { name: "check", size: 14 }), "\u5E94\u7528\u6B22\u8FCE\u8BED"),
+          }, h5(Icon, { name: "check", size: 14 }), t(locale, "applyGreeting")),
           h5("button", {
             type: "button",
-            className: "lt-btn",
+            className: "ti-btn",
             disabled: disabled || brandPreset === "deepseek" && !customTitle && !draftTitle && !customGreeting && !draftGreeting,
-            onClick: () => {
-              setTitleDraft(null);
-              setGreetingDraft(null);
-              mutate([
+            onClick: async () => {
+              const ok = await mutate([
                 { op: "set", path: ["brandPreset"], value: "deepseek" },
                 { op: "set", path: ["customTitle"], value: "" },
                 { op: "set", path: ["customGreeting"], value: "" }
-              ], "\u5DF2\u6062\u590D DeepSeek \u539F\u751F\u6807\u9898\u3001\u6B22\u8FCE\u8BED\u4E0E\u56FE\u6807\u3002");
+              ], t(locale, "resetDone"));
+              if (ok) {
+                setTitleDraft(null);
+                setGreetingDraft(null);
+              }
             }
-          }, h5(Icon, { name: "refresh", size: 14 }), "\u6062\u590D\u9ED8\u8BA4")
+          }, h5(Icon, { name: "refresh", size: 14 }), t(locale, "resetDefault"))
         ),
-        note("\u653E\u5927\u66FF\u6362\u5DE6\u4E0A\u89D2\u4FA7\u8FB9\u680F\u56FE\u6807\u4E0E\u54C1\u724C\u6807\u9898\u3001\u65B0\u5EFA\u5BF9\u8BDD\u5C45\u4E2D\u5927\u56FE\u6807\u4E0E\u6B22\u8FCE\u8BED\uFF08\u66FF\u6362\u201C\u63A2\u7D22\u672A\u81F3\u4E4B\u5883\u201D\uFF09\uFF0C\u5E76\u540C\u6B65\u7A97\u53E3\u6807\u9898\u680F\u3002")
+        note(t(locale, "brandNote"))
       ),
       h5(
         "section",
-        { className: "lt-section" },
-        heading("type", "\u5B57\u4F53\u98CE\u683C\uFF08\u5185\u7F6E\u5BF9\u5E94\u5DE5\u5177\u5B57\u4F53\uFF09"),
+        { className: "ti-section" },
+        heading("type", t(locale, "fontHeading")),
         h5(
           "div",
-          { className: "lt-fonts", role: "group", "aria-label": "\u5B57\u4F53\u98CE\u683C" },
+          { className: "ti-fonts", role: "group", "aria-label": t(locale, "fontGroupAria") },
           ...FONT_STYLE_LIST.map((item) => {
             const selected = fontStyle === item.id;
+            const keys = FONT_I18N_KEYS[item.id];
+            const itemLabel = keys ? t(locale, keys.label) : item.label;
+            const itemDesc = keys ? t(locale, keys.desc) : item.desc;
             return h5(
               "button",
               {
                 key: item.id,
                 type: "button",
-                className: "lt-font-btn",
+                className: "ti-font-btn",
                 disabled,
                 "aria-pressed": selected,
-                title: item.desc,
-                onClick: () => mutate([{ op: "set", path: ["fontStyle"], value: item.id }], `\u5B57\u4F53\u98CE\u683C\u5DF2\u5207\u6362\u4E3A\u300C${item.label}\u300D\u3002`)
+                title: itemDesc,
+                onClick: () => mutate(
+                  [{ op: "set", path: ["fontStyle"], value: item.id }],
+                  t(locale, "fontSwitched", { label: itemLabel })
+                )
               },
               h5(
                 "span",
-                { className: "lt-font-copy" },
-                h5("span", { className: "lt-font-sample", style: { fontFamily: item.sampleFont } }, "Aa \u63A2\u7D22"),
-                h5("span", { className: "lt-font-label" }, item.label)
+                { className: "ti-font-copy" },
+                h5("span", { className: "ti-font-sample", style: { fontFamily: item.sampleFont } }, t(locale, "fontSample")),
+                h5("span", { className: "ti-font-label" }, itemLabel)
               ),
-              selected ? h5(Icon, { name: "check", size: 14, className: "lt-preset-check" }) : null
+              selected ? h5(Icon, { name: "check", size: 14, className: "ti-preset-check" }) : null
             );
           })
         ),
-        note("\u5185\u7F6E\u79BB\u7EBF Noto Serif\u3001Inter \u4E0E JetBrains Mono \u5B57\u4F53\uFF08\u540C Claude \u98CE\u683C\u63D2\u4EF6\uFF09\uFF1B\u9009\u300C\u8DDF\u968F\u54C1\u724C\u5DE5\u5177\u300D\u65F6\u5C06\u6309 Claude / ChatGPT / Codex / Antigravity / Cursor \u81EA\u52A8\u5339\u914D\u5BF9\u5E94\u5B57\u4F53\u3002")
+        note(t(locale, "fontNote"))
       ),
       h5(
         "section",
-        { className: "lt-section" },
-        heading("sliders", "\u6A21\u578B\u9009\u62E9\u4F53\u9A8C"),
+        { className: "ti-section" },
+        heading("sliders", t(locale, "pickerHeading")),
         h5(
           "div",
-          { className: "lt-inline" },
+          { className: "ti-inline" },
           h5(
             "label",
             null,
             h5("input", {
               type: "checkbox",
-              "aria-label": "\u542F\u7528\u4F18\u5316\u6A21\u578B\u9009\u62E9\u5668",
+              "aria-label": t(locale, "pickerToggleAria"),
               disabled,
               checked: enhancedModelPicker,
               onChange: (event) => {
                 const next = event.target.checked;
                 mutate(
                   [{ op: "set", path: ["enhancedModelPicker"], value: next }],
-                  next ? "\u5DF2\u542F\u7528 Claude \u98CE\u683C\u4F18\u5316\u6A21\u578B\u9009\u62E9\u5668\u3002" : "\u5DF2\u5173\u95ED\u4F18\u5316\u6A21\u578B\u9009\u62E9\u5668\uFF0C\u5DF2\u6062\u590D DSH \u539F\u751F\u9009\u62E9\u5668\u3002"
+                  t(locale, next ? "pickerEnabled" : "pickerDisabled")
                 );
               }
             }),
-            h5("span", null, "\u542F\u7528 Claude \u98CE\u683C\u6A21\u578B\u9009\u62E9\u5668\uFF08\u5404\u5BB6\u54C1\u724C\u56FE\u6807 + \u63A8\u7406\u7B49\u7EA7\u6ED1\u5757\uFF09")
+            h5("span", null, t(locale, "pickerToggleLabel"))
           )
         ),
-        note("\u4FDD\u6301 DSH \u539F\u751F\u7EAF\u51C0\u767D / \u6DF1\u8272\u5F39\u7A97\u80CC\u666F\uFF1B\u5173\u95ED\u5373\u53EF\u7ACB\u5373\u6062\u590D\u539F\u751F\u6A21\u578B\u83DC\u5355\u3002")
+        note(t(locale, "pickerNote"))
       ),
       notice ? h5(
         "p",
-        { className: "lt-note lt-notice", role: "status" },
-        h5(Icon, { name: /失败/.test(notice) ? "warning" : "check", size: 14 }),
-        notice
+        { className: "ti-note ti-notice", role: "status" },
+        h5(Icon, { name: notice.error ? "warning" : "check", size: 14 }),
+        notice.text
       ) : null
     );
   }
@@ -1796,7 +2355,7 @@ function mountSettings(ctx) {
       const bundle = slots.inject("plugins.bundle.config", () => slots.register({
         name: "plugins.bundle.config",
         key: "dsh-theme-integration"
-      }, (props) => h5(Panel, { ...props, scope })));
+      }, (props) => h5(Panel, { ...props, scope, ctx: child })));
       let section;
       let icon;
       try {
@@ -1804,8 +2363,8 @@ function mountSettings(ctx) {
           name: "settings.section",
           id: sectionId,
           order: 25,
-          label: () => "dsh-theme-integration"
-        }, (props) => h5(Panel, { ...props, scope, view: "editor" })));
+          label: () => t(resolveUiLocale(child), "sectionTitle")
+        }, (props) => h5(Panel, { ...props, scope, view: "editor", ctx: child })));
         icon = slots.inject("settings.section.icon", () => slots.register({
           name: "settings.section.icon",
           id: sectionId

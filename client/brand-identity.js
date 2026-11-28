@@ -45,39 +45,50 @@ function buildFontFaceRules(fontsBaseUrl) {
 }
 
 function buildTypographyCss(identity, doc) {
-  const { preset, fontProfile } = identity;
+  const { preset, fontProfile, active } = identity;
   const fontsBaseUrl = resolveFontsBaseUrl(doc);
-  const rules = [
-    buildFontFaceRules(fontsBaseUrl),
-    brandStyles.trim(),
-    `*:has(> [data-slot="sidebar.brand.mark"] .ti-sidebar-brand-mark){height:auto!important;min-height:28px!important;display:inline-flex!important;align-items:center!important}`,
-    `*:has(> * > [data-slot="sidebar.brand.mark"] .ti-sidebar-brand-mark){height:auto!important;min-height:30px!important;gap:8px!important;align-items:center!important}`,
-    `*:has(> [data-slot="sidebar.brand.name"] .ti-brand-wordmark){height:auto!important;min-height:28px!important;line-height:28px!important;font-size:22px!important}`,
-    `[data-sidebar-collapsed="true"] .ti-sidebar-brand-mark svg{width:22px!important;height:22px!important}`,
-    `[data-ti-hero-headline]{font-family:var(--ti-font-hero,var(--dsw-font-family))!important;font-size:38px!important;line-height:48px!important;font-weight:400!important;letter-spacing:-0.02em!important;gap:14px!important}`,
-    `[data-ti-hide-preview="true"]{display:none!important}`,
-  ];
-  const rootDecls = [
-    `--ti-font-brand:${fontProfile.brandFont}`,
-    `--ti-font-hero:${fontProfile.heroFont}`,
-    `--ti-brand-weight:${preset.wordmarkWeight ?? 500}`,
-    `--ti-brand-tracking:${preset.wordmarkTracking ?? '-0.015em'}`,
-  ];
-  if (fontProfile.uiFont) {
-    rootDecls.push(`--dsh-font-family-text:${fontProfile.uiFont}`);
-    rootDecls.push(`--dsw-font-family:${fontProfile.uiFont}`);
+  const rules = [buildFontFaceRules(fontsBaseUrl)];
+  const hasTypographyOverride = fontProfile.effectiveStyle !== 'default';
+  const hasAccentOverride = Boolean(preset.accent);
+
+  if (active) {
+    rules.push(
+      brandStyles.trim(),
+      `:is(div,span,a,button,header):has(> [data-slot="sidebar.brand.mark"] .ti-sidebar-brand-mark){height:auto!important;min-height:28px!important;display:inline-flex!important;align-items:center!important}`,
+      `:is(div,span,a,button,header):has(> * > [data-slot="sidebar.brand.mark"] .ti-sidebar-brand-mark){height:auto!important;min-height:30px!important;gap:8px!important;align-items:center!important}`,
+      `:is(div,span,a,button,header):has(> [data-slot="sidebar.brand.name"] .ti-brand-wordmark){height:auto!important;min-height:28px!important;line-height:28px!important;font-size:22px!important}`,
+      `[data-sidebar-collapsed="true"] .ti-sidebar-brand-mark svg{width:22px!important;height:22px!important}`,
+      `[data-ti-hero-headline]{font-family:var(--ti-font-hero,var(--dsw-font-family))!important;font-size:38px!important;line-height:48px!important;font-weight:400!important;letter-spacing:-0.02em!important;gap:14px!important}`,
+      `[data-ti-hide-preview="true"]{display:none!important}`,
+    );
   }
-  if (fontProfile.codeFont) {
-    rootDecls.push(`--dsh-font-family-code:${fontProfile.codeFont}`);
-    rootDecls.push(`--ds-font-family-code:${fontProfile.codeFont}`);
-  }
-  if (fontProfile.proseFont) {
-    rootDecls.push(`--dsw-font-family-brand:${fontProfile.brandFont}`);
-    for (const varName of MARKDOWN_FONT_VARS) {
-      rootDecls.push(`${varName}:${fontProfile.proseFont}`);
+
+  if (active || hasTypographyOverride || hasAccentOverride) {
+    const rootDecls = [
+      `--ti-font-brand:${fontProfile.brandFont}`,
+      `--ti-font-hero:${fontProfile.heroFont}`,
+      `--ti-brand-weight:${preset.wordmarkWeight ?? 500}`,
+      `--ti-brand-tracking:${preset.wordmarkTracking ?? '-0.015em'}`,
+    ];
+    if (preset.accent) {
+      rootDecls.push(`--ti-accent:${preset.accent}`);
     }
+    if (fontProfile.uiFont) {
+      rootDecls.push(`--dsh-font-family-text:${fontProfile.uiFont}`);
+      rootDecls.push(`--dsw-font-family:${fontProfile.uiFont}`);
+    }
+    if (fontProfile.codeFont) {
+      rootDecls.push(`--dsh-font-family-code:${fontProfile.codeFont}`);
+      rootDecls.push(`--ds-font-family-code:${fontProfile.codeFont}`);
+    }
+    if (fontProfile.proseFont) {
+      rootDecls.push(`--dsw-font-family-brand:${fontProfile.brandFont}`);
+      for (const varName of MARKDOWN_FONT_VARS) {
+        rootDecls.push(`${varName}:${fontProfile.proseFont}`);
+      }
+    }
+    rules.push(`:root,body{${rootDecls.join(';')}}`);
   }
-  rules.push(`:root,body{${rootDecls.join(';')}}`);
   return rules.join('\n');
 }
 
@@ -190,9 +201,7 @@ function SidebarBrandName({ store }) {
     className: 'ti-brand-wordmark',
     'data-ti-brand': identity.preset.id,
     'data-ti-brand-title': identity.title,
-  },
-  h('style', null, brandStyles),
-  identity.title);
+  }, identity.title);
 }
 
 function HeroBrandMark({ className, store, heroStateMap }) {
@@ -230,6 +239,14 @@ function HeroBrandMark({ className, store, heroStateMap }) {
     className: className ? className + ' ti-hero-brand-mark' : 'ti-hero-brand-mark',
     'data-ti-hero-brand': identity.preset.id,
   }, h(BrandIcon, { brand: identity.iconBrand, size: 44 }));
+}
+
+export function replaceLastOccurrence(text, search, replacement) {
+  const source = String(text ?? '');
+  if (!search) return source;
+  const idx = source.lastIndexOf(search);
+  if (idx < 0) return source;
+  return source.slice(0, idx) + replacement + source.slice(idx + search.length);
 }
 
 export function mountBrandIdentity(ctx, docOverride) {
@@ -280,7 +297,7 @@ export function mountBrandIdentity(ctx, docOverride) {
         if (!identity.active) {
           if (activeReplacement && currentTitle.includes(activeReplacement)) {
             syncing = true;
-            doc.title = currentTitle.replace(activeReplacement, DEFAULT_PRODUCT_TITLE);
+            doc.title = replaceLastOccurrence(currentTitle, activeReplacement, DEFAULT_PRODUCT_TITLE);
             syncing = false;
           }
           activeReplacement = null;
@@ -289,9 +306,9 @@ export function mountBrandIdentity(ctx, docOverride) {
         const nextBrand = identity.title;
         let nextTitle = currentTitle;
         if (currentTitle.includes(DEFAULT_PRODUCT_TITLE)) {
-          nextTitle = currentTitle.replace(DEFAULT_PRODUCT_TITLE, nextBrand);
+          nextTitle = replaceLastOccurrence(currentTitle, DEFAULT_PRODUCT_TITLE, nextBrand);
         } else if (activeReplacement && currentTitle.includes(activeReplacement)) {
-          nextTitle = currentTitle.replace(activeReplacement, nextBrand);
+          nextTitle = replaceLastOccurrence(currentTitle, activeReplacement, nextBrand);
         } else if (!currentTitle.trim()) {
           nextTitle = nextBrand;
         }
@@ -318,7 +335,7 @@ export function mountBrandIdentity(ctx, docOverride) {
         syncing = true;
         const currentTitle = String(doc.title ?? '');
         if (activeReplacement && currentTitle.includes(activeReplacement)) {
-          doc.title = currentTitle.replace(activeReplacement, DEFAULT_PRODUCT_TITLE);
+          doc.title = replaceLastOccurrence(currentTitle, activeReplacement, DEFAULT_PRODUCT_TITLE);
         }
         syncing = false;
         activeReplacement = null;

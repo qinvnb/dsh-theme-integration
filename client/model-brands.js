@@ -1,4 +1,4 @@
-const EFFORT_LABELS = {
+const EFFORT_LABELS_ZH = {
   off: '关闭',
   none: '关闭',
   false: '关闭',
@@ -15,6 +15,23 @@ const EFFORT_LABELS = {
   max: '极高',
 };
 
+const EFFORT_LABELS_EN = {
+  off: 'Off',
+  none: 'Off',
+  false: 'Off',
+  true: 'On',
+  on: 'On',
+  minimal: 'Minimal',
+  min: 'Minimal',
+  low: 'Low',
+  medium: 'Medium',
+  med: 'Medium',
+  high: 'High',
+  xhigh: 'Max',
+  very_high: 'Max',
+  max: 'Max',
+};
+
 const BINARY_EFFORT_IDS = new Set(['false', 'true', 'off', 'on', 'none']);
 
 export const BRAND_COLORS = {
@@ -26,6 +43,10 @@ export const BRAND_COLORS = {
   kimi: '#1783ff',
   glm: 'currentColor',
   qwen: '#6336e7',
+  llama: '#0668e1',
+  mistral: '#fa520f',
+  minimax: '#e11d48',
+  doubao: '#2563eb',
   cursor: 'currentColor',
   antigravity: '#4285f4',
   generic: 'currentColor',
@@ -79,6 +100,7 @@ export const BRAND_PRESET_META = Object.freeze({
     label: 'DeepSeek（默认）',
     title: 'DeepSeek',
     iconBrand: 'deepseek',
+    accent: null,
     brandFontStyle: 'default',
     brandFont: 'var(--dsw-font-family)',
     uiFont: null,
@@ -94,6 +116,7 @@ export const BRAND_PRESET_META = Object.freeze({
     label: 'Claude',
     title: 'Claude',
     iconBrand: 'claude',
+    accent: '#d97757',
     brandFontStyle: 'claude',
     brandFont: SERIF_FONT_STACK,
     uiFont: SANS_FONT_STACK,
@@ -109,6 +132,7 @@ export const BRAND_PRESET_META = Object.freeze({
     label: 'ChatGPT',
     title: 'ChatGPT',
     iconBrand: 'openai',
+    accent: '#10a37f',
     brandFontStyle: 'inter',
     brandFont: OPENAI_SANS_STACK,
     uiFont: OPENAI_SANS_STACK,
@@ -124,6 +148,7 @@ export const BRAND_PRESET_META = Object.freeze({
     label: 'Codex',
     title: 'Codex',
     iconBrand: 'openai',
+    accent: '#2563eb',
     brandFontStyle: 'inter',
     brandFont: CURSOR_SANS_STACK,
     uiFont: CURSOR_SANS_STACK,
@@ -139,6 +164,7 @@ export const BRAND_PRESET_META = Object.freeze({
     label: 'Antigravity',
     title: 'Antigravity',
     iconBrand: 'antigravity',
+    accent: '#4285f4',
     brandFontStyle: 'inter',
     brandFont: GOOGLE_SANS_STACK,
     uiFont: GOOGLE_SANS_STACK,
@@ -154,6 +180,7 @@ export const BRAND_PRESET_META = Object.freeze({
     label: 'Cursor',
     title: 'Cursor',
     iconBrand: 'cursor',
+    accent: '#6366f1',
     brandFontStyle: 'inter',
     brandFont: CURSOR_SANS_STACK,
     uiFont: CURSOR_SANS_STACK,
@@ -279,17 +306,23 @@ export function resolveBrandIdentity(config) {
   };
 }
 
+const VENDOR_SLUG_PREFIX = /^(?:anthropic|openai|google|deepseek|meta-llama|meta|mistralai|mistral|qwen|x-ai|xai|moonshotai|moonshot|z-ai|zhipu|zhipuai|minimax|bytedance|volcengine|cohere|perplexity|nvidia)\//i;
+
 export function detectModelBrand(modelId, modelName, providerId) {
   const combined = `${modelId ?? ''} ${modelName ?? ''}`.trim();
   if (/antigravity/i.test(combined)) return 'antigravity';
   if (/claude|anthropic|sonnet|opus|haiku/i.test(combined)) return 'claude';
   if (/(?:^|[^a-z])gpt(?:[^a-z]|$)|chatgpt|openai|codex|(?:^|[-/\s])o[134](?:$|[-.@\s])/i.test(combined)) return 'openai';
   if (/gemini|gemma|google/i.test(combined)) return 'gemini';
-  if (/grok|\bxai\b/i.test(combined)) return 'grok';
+  if (/grok|\bxai\b|x-ai/i.test(combined)) return 'grok';
   if (/deepseek/i.test(combined)) return 'deepseek';
   if (/kimi|moonshot/i.test(combined)) return 'kimi';
-  if (/(?:^|[^a-z])glm(?:[^a-z]|$)|chatglm|zhipu|\bzai\b/i.test(combined)) return 'glm';
+  if (/(?:^|[^a-z])glm(?:[^a-z]|$)|chatglm|zhipu|\bzai\b|z-ai/i.test(combined)) return 'glm';
   if (/qwen/i.test(combined)) return 'qwen';
+  if (/\bllama\b|meta-llama|codellama/i.test(combined)) return 'llama';
+  if (/mistral|mixtral|codestral|pixtral|ministral|devstral|magistral/i.test(combined)) return 'mistral';
+  if (/minimax|\babab\d/i.test(combined)) return 'minimax';
+  if (/doubao|bytedance|volcengine|(?:^|[-/\s])seed(?:$|[-_\d])/i.test(combined)) return 'doubao';
   if (/^(?:auto|default|composer)(?:$|[-_@\s])/i.test(String(modelId ?? '').trim()) || /\bcomposer\b/i.test(combined)) return 'cursor';
 
   const provider = String(providerId ?? '').toLowerCase();
@@ -302,35 +335,45 @@ export function detectModelBrand(modelId, modelName, providerId) {
   if (provider === 'kimi' || provider === 'moonshot') return 'kimi';
   if (provider === 'glm' || provider === 'zhipu' || provider === 'zai') return 'glm';
   if (provider === 'qwen' || provider === 'alibaba') return 'qwen';
+  if (provider === 'meta' || provider === 'llama') return 'llama';
+  if (provider === 'mistral' || provider === 'mistralai') return 'mistral';
+  if (provider === 'minimax') return 'minimax';
+  if (provider === 'doubao' || provider === 'bytedance' || provider === 'volcengine' || provider === 'ark') return 'doubao';
   if (provider === 'cursor') return 'cursor';
   return 'generic';
 }
 
 export function formatPickerModelName(name, providerId) {
   if (typeof name !== 'string') return '';
-  const trimmed = name.trim();
+  let trimmed = name.trim();
   if (!trimmed) return '';
   if (providerId === 'cursor') {
     const stripped = trimmed.replace(/^Cursor\s+/i, '').trim();
+    if (stripped) trimmed = stripped;
+  }
+  if (!/\s/.test(trimmed) && VENDOR_SLUG_PREFIX.test(trimmed)) {
+    const stripped = trimmed.replace(VENDOR_SLUG_PREFIX, '').trim();
     if (stripped) return stripped;
   }
   return trimmed;
 }
 
-export function formatEffortLabel(effort) {
+export function formatEffortLabel(effort, locale = 'zh') {
   if (!effort) return '';
   const id = String(effort.id ?? effort.name ?? '').trim().toLowerCase();
-  return EFFORT_LABELS[id] ?? String(effort.name ?? effort.id ?? '');
+  const labels = locale === 'en' ? EFFORT_LABELS_EN : EFFORT_LABELS_ZH;
+  return labels[id] ?? String(effort.name ?? effort.id ?? '');
 }
 
-export function resolveEffortState(snapshot) {
+export function resolveEffortState(snapshot, locale = 'zh') {
+  const isEn = locale === 'en';
   const empty = {
     efforts: [],
     index: -1,
     effectiveId: undefined,
     activeEffort: null,
     isBinaryToggle: false,
-    ends: ['更快', '更强'],
+    ends: isEn ? ['Faster', 'Stronger'] : ['更快', '更强'],
   };
   const current = snapshot?.current;
   if (!current || !Array.isArray(snapshot?.groups)) return empty;
@@ -349,7 +392,9 @@ export function resolveEffortState(snapshot) {
     effectiveId: activeEffort.id,
     activeEffort,
     isBinaryToggle,
-    ends: isBinaryToggle ? ['关闭', '开启'] : ['更快', '更强'],
+    ends: isBinaryToggle
+      ? (isEn ? ['Off', 'On'] : ['关闭', '开启'])
+      : (isEn ? ['Faster', 'Stronger'] : ['更快', '更强']),
   };
 }
 

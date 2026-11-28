@@ -6,8 +6,6 @@ export const DEFAULT_THEME_CONFIG = Object.freeze({
   enhancedModelPicker: true,
 });
 
-export const DEFAULT_LITE_THEME_CONFIG = DEFAULT_THEME_CONFIG;
-
 export function readService(scope, name) {
   if (typeof scope?.get === 'function') return scope.get(name);
   return scope?.[name];
@@ -34,8 +32,6 @@ export function normalizeThemeConfig(value) {
   const enhancedModelPicker = value?.enhancedModelPicker !== false;
   return { brandPreset, customTitle, customGreeting, fontStyle, enhancedModelPicker };
 }
-
-export const normalizeLiteThemeConfig = normalizeThemeConfig;
 
 export function watchThemeConfig(child, onChange) {
   let stopped = false;
@@ -85,5 +81,3 @@ export function watchThemeConfig(child, onChange) {
     unregisterConfigWatcher = null;
   };
 }
-
-export const watchLiteThemeConfig = watchThemeConfig;

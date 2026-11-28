@@ -4,21 +4,153 @@ import { readFile } from 'node:fs/promises';
 import { registerHooks } from 'node:module';
 import vm from 'node:vm';
 import { webcrypto } from 'node:crypto';
-import { Context, Service } from '../dsh-cursor-integration/node_modules/@deepseek-ai/cordis/lib/index.js';
+
+const schemasteryStub = `
+function wrap(meta) {
+  return {
+    ...meta,
+    default(value) { return wrap({ ...this, defaultValue: value }); },
+    volatile() { return wrap({ ...this, isVolatile: true }); },
+  };
+}
+const z = {
+  object(dict) { return wrap({ type: 'object', dict }); },
+  union(list) { return wrap({ type: 'union', list }); },
+  const(value) { return wrap({ type: 'const', value }); },
+  string() { return wrap({ type: 'string' }); },
+  boolean() { return wrap({ type: 'boolean' }); },
+};
+export default z;
+`;
+
+const reactStub = `
+export default {
+  createElement() { return null; },
+  Fragment: Symbol('Fragment'),
+  useState(init) { return [typeof init === 'function' ? init() : init, () => {}]; },
+  useRef(init) { return { current: init }; },
+  useId() { return 'stub-id'; },
+  useEffect() {},
+  useLayoutEffect() {},
+  useSyncExternalStore(_sub, snap) { return snap(); },
+};
+`;
 
 registerHooks({
   resolve(specifier, context, nextResolve) {
     if (specifier === '@deepseek-ai/schemastery') {
-      return nextResolve('../dsh-cursor-integration/node_modules/@deepseek-ai/schemastery/lib/index.mjs', {
-        ...context,
-        parentURL: import.meta.url,
-      });
+      return {
+        shortCircuit: true,
+        url: `data:text/javascript;charset=utf-8,${encodeURIComponent(schemasteryStub)}`,
+      };
+    }
+    if (specifier === 'react') {
+      return {
+        shortCircuit: true,
+        url: `data:text/javascript;charset=utf-8,${encodeURIComponent(reactStub)}`,
+      };
     }
     return nextResolve(specifier, context);
   },
 });
 
+class Service {
+  constructor(ctx, name) {
+    this.ctx = ctx;
+    ctx._provide(name, this);
+  }
+}
+
+class Context {
+  constructor() {
+    this._services = new Map();
+    this._waiters = [];
+    this._disposers = [];
+    this._listeners = new Map();
+    this.fiber = {
+      dispose: () => {
+        for (const fn of [...this._disposers].reverse()) {
+          try { fn(); } catch {}
+        }
+        this._disposers.length = 0;
+      },
+    };
+  }
+
+  _provide(name, instance) {
+    this._services.set(name, instance);
+    this[name] = instance;
+    this._flushWaiters();
+  }
+
+  _flushWaiters() {
+    for (const waiter of [...this._waiters]) {
+      if (!waiter.fired && waiter.deps.every(dep => this._services.has(dep))) {
+        waiter.fired = true;
+        try {
+          waiter.cb(this);
+        } catch (err) {
+          this._emit('internal/error', err);
+        }
+      }
+    }
+  }
+
+  get(name) {
+    return this._services.get(name);
+  }
+
+  on(event, fn) {
+    const list = this._listeners.get(event) ?? [];
+    list.push(fn);
+    this._listeners.set(event, list);
+    return () => {
+      this._listeners.set(event, (this._listeners.get(event) ?? []).filter(item => item !== fn));
+    };
+  }
+
+  _emit(event, payload) {
+    for (const fn of this._listeners.get(event) ?? []) fn(payload);
+  }
+
+  effect(fn) {
+    const cleanup = fn();
+    if (typeof cleanup === 'function') this._disposers.push(cleanup);
+    return cleanup;
+  }
+
+  inject(deps, cb) {
+    const waiter = { deps: [...deps], cb, fired: false };
+    this._waiters.push(waiter);
+    this._flushWaiters();
+  }
+
+  plugin(target) {
+    try {
+      if (typeof target === 'function') {
+        if (target.prototype instanceof Service) {
+          new target(this);
+        } else {
+          target(this);
+        }
+      } else if (target && typeof target.apply === 'function') {
+        const deps = Array.isArray(target.inject) ? target.inject : [];
+        if (deps.length) {
+          this.inject(deps, child => target.apply(child));
+        } else {
+          target.apply(this);
+        }
+      }
+    } catch (err) {
+      this._emit('internal/error', err);
+    }
+  }
+}
+
 const hostPlugin = await import('./src/index.js');
+const { replaceLastOccurrence } = await import('./client/brand-identity.js');
+const { positionPopup } = await import('./client/popup.js');
+const { retainStyle } = await import('./client/style-manager.js');
 import {
   BRAND_PRESET_META,
   FONT_STYLE_LIST,
@@ -111,30 +243,52 @@ test('host plugin registers offline webServer font routes and enforces safe path
   assert.equal(routes[0].path, '/dsh-theme-integration/fonts');
   assert.equal(configured.length, 1);
 
-  const callRoute = (url, method = 'GET') => {
+  const callRoute = async (url, method = 'GET') => {
     let status = null;
     let headers = {};
     let body = null;
-    routes[0].handler(
+    await routes[0].handler(
       { url, method },
       {
-        writeHead(s, h = {}) { status = s; headers = h; },
+        headersSent: false,
+        writeHead(s, h = {}) {
+          status = s;
+          headers = h;
+          this.headersSent = true;
+        },
         end(b) { body = b; },
       },
     );
     return { status, headers, body };
   };
 
-  for (const fontFile of ['NotoSerifVariable.woff2', 'InterVariable.woff2', 'JetBrainsMonoVariable.woff2']) {
-    const res = callRoute(`/dsh-theme-integration/fonts/${fontFile}`);
+  for (const fontFile of [
+    'NotoSerifVariable.woff2',
+    'InterVariable.woff2',
+    'JetBrainsMonoVariable.woff2',
+    'JetBrainsMonoItalicVariable.woff2',
+  ]) {
+    const res = await callRoute(`/dsh-theme-integration/fonts/${fontFile}`);
     assert.equal(res.status, 200);
     assert.equal(res.headers['content-type'], 'font/woff2');
+    assert.equal(res.headers['x-content-type-options'], 'nosniff');
     assert.ok(Buffer.isBuffer(res.body) && res.body.byteLength > 10000);
+
+    // Second request hits in-memory cache and returns identical bytes
+    const cachedRes = await callRoute(`/dsh-theme-integration/fonts/${fontFile}`);
+    assert.equal(cachedRes.status, 200);
+    assert.equal(cachedRes.body, res.body);
   }
 
-  assert.equal(callRoute('/dsh-theme-integration/fonts/../package.json').status, 404);
-  assert.equal(callRoute('/dsh-theme-integration/fonts/unknown.woff2').status, 404);
-  assert.equal(callRoute('/dsh-theme-integration/fonts/InterVariable.woff2', 'POST').status, 405);
+  const headRes = await callRoute('/dsh-theme-integration/fonts/InterVariable.woff2', 'HEAD');
+  assert.equal(headRes.status, 200);
+  assert.equal(headRes.body, undefined);
+  assert.ok(Number(headRes.headers['content-length']) > 10000);
+
+  assert.equal((await callRoute('/dsh-theme-integration/fonts/AnthropicSansWebText.ttf')).status, 404);
+  assert.equal((await callRoute('/dsh-theme-integration/fonts/../package.json')).status, 404);
+  assert.equal((await callRoute('/dsh-theme-integration/fonts/unknown.woff2')).status, 404);
+  assert.equal((await callRoute('/dsh-theme-integration/fonts/InterVariable.woff2', 'POST')).status, 405);
 });
 
 test('model-brands detects brands, resolves per-tool greetings & typography, and maps effort states', () => {
@@ -147,10 +301,20 @@ test('model-brands detects brands, resolves per-tool greetings & typography, and
   assert.equal(detectModelBrand('kimi-k3', 'Cursor Kimi K3', 'cursor'), 'kimi');
   assert.equal(detectModelBrand('glm-5.2', 'Cursor GLM 5.2', 'cursor'), 'glm');
   assert.equal(detectModelBrand('qwen3-coder', 'Qwen3 Coder', 'qwen'), 'qwen');
+  assert.equal(detectModelBrand('meta-llama/llama-3.3-70b', 'Llama 3.3 70B', 'openrouter'), 'llama');
+  assert.equal(detectModelBrand('mistralai/mistral-large', 'Mistral Large', 'openrouter'), 'mistral');
+  assert.equal(detectModelBrand('minimax-m1', 'MiniMax M1', 'minimax'), 'minimax');
+  assert.equal(detectModelBrand('doubao-seed-1.6', 'Doubao Seed 1.6', 'volcengine'), 'doubao');
   assert.equal(detectModelBrand('composer-2.5', 'Cursor Composer 2.5', 'cursor'), 'cursor');
 
   assert.equal(formatPickerModelName('Cursor Claude 4.5 Sonnet', 'cursor'), 'Claude 4.5 Sonnet');
+  assert.equal(formatPickerModelName('anthropic/claude-3.7-sonnet', 'openrouter'), 'claude-3.7-sonnet');
+  assert.equal(formatPickerModelName('meta-llama/llama-3.3-70b', 'openrouter'), 'llama-3.3-70b');
+  assert.equal(formatPickerModelName('mistralai/mistral-large', 'openrouter'), 'mistral-large');
+  assert.equal(formatPickerModelName('OpenAI GPT-5', 'openai'), 'OpenAI GPT-5');
   assert.equal(formatEffortLabel({ id: 'xhigh', name: 'Max' }), '极高');
+  assert.equal(formatEffortLabel({ id: 'xhigh', name: 'Max' }, 'en'), 'Max');
+  assert.equal(formatEffortLabel({ id: 'medium', name: 'Medium' }, 'en'), 'Medium');
 
   assert.equal(resolveBrandIdentity({ brandPreset: 'deepseek', customTitle: '' }).active, false);
   assert.equal(resolveBrandIdentity({ brandPreset: 'claude', customTitle: '' }).title, 'Claude');
@@ -210,6 +374,9 @@ test('built client bundle traverses SlotOutlet wrapper, enlarges brand/hero UI, 
   assert.equal(code.includes('--dsw-alias-bg-layer-1'), true);
   assert.equal(code.includes('--dsw-alias-bg-overlay'), false);
   assert.equal(code.includes('轻量主题'), false);
+  assert.equal(code.includes('lite-theme'), false);
+  assert.equal(code.includes('lt-mp-'), false);
+  assert.equal(code.includes('lt-popup'), false);
   assert.equal(code.includes('font-size:22px!important'), true);
   assert.equal(code.includes('font-size:38px!important'), true);
   assert.equal(code.includes('dsh-theme-integration/fonts/'), true);
@@ -386,10 +553,12 @@ test('built client bundle traverses SlotOutlet wrapper, enlarges brand/hero UI, 
   assert.match(styleEl.textContent, /http:\/\/127\.0\.0\.1:49999\/dsh-theme-integration\/fonts\/NotoSerifVariable\.woff2/);
   assert.match(styleEl.textContent, /http:\/\/127\.0\.0\.1:49999\/dsh-theme-integration\/fonts\/InterVariable\.woff2/);
   assert.match(styleEl.textContent, /http:\/\/127\.0\.0\.1:49999\/dsh-theme-integration\/fonts\/JetBrainsMonoVariable\.woff2/);
+  assert.equal(styleEl.textContent.includes(':has('), false, 'default deepseek mode should not inject :has() rules');
+  assert.equal(styleEl.textContent.includes('--ti-accent:'), false, 'default deepseek mode should not override --ti-accent');
 
   const settingsEntry = slotEntries.get('settings.section').find(e => e.options.id === 'theme-integration');
   assert.ok(settingsEntry, 'settings section registered as theme-integration');
-  assert.equal(settingsEntry.options.label(), 'dsh-theme-integration');
+  assert.equal(settingsEntry.options.label(), '主题集成');
 
   const winnerOf = name => [...(slotEntries.get(name) ?? [])]
     .sort((a, b) => (a.options.priority ?? 0) - (b.options.priority ?? 0))[0];
@@ -437,19 +606,22 @@ test('built client bundle traverses SlotOutlet wrapper, enlarges brand/hero UI, 
 
   const sInit = renderSettings();
   const h2Text = collectText(findNodes(sInit, n => n.type === 'h2')[0]).join('');
-  assert.equal(h2Text, 'dsh-theme-integration');
+  assert.equal(h2Text, '主题集成');
+  assert.equal(findNodes(sInit, n => n.type === 'style').length, 0, 'settings should use managed head styles, not inline <style>');
 
-  for (const [label, expectedTitle, expectedBrand] of [
-    ['Claude', 'Claude', 'claude'],
-    ['ChatGPT', 'ChatGPT', 'openai'],
-    ['Codex', 'Codex', 'openai'],
-    ['Antigravity', 'Antigravity', 'antigravity'],
-    ['Cursor', 'Cursor', 'cursor'],
+  for (const [label, expectedTitle, expectedBrand, expectedAccent] of [
+    ['Claude', 'Claude', 'claude', '#d97757'],
+    ['ChatGPT', 'ChatGPT', 'openai', '#10a37f'],
+    ['Codex', 'Codex', 'openai', '#2563eb'],
+    ['Antigravity', 'Antigravity', 'antigravity', '#4285f4'],
+    ['Cursor', 'Cursor', 'cursor', '#6366f1'],
   ]) {
     states = [];
     const sTree = renderSettings();
-    const btn = findNodes(sTree, n => n.type === 'button' && n.props?.className === 'lt-preset' && collectText(n).join('') === label)[0];
+    const btn = findNodes(sTree, n => n.type === 'button' && n.props?.className === 'ti-preset' && collectText(n).join('') === label)[0];
     await btn.props.onClick();
+
+    assert.equal(styleEl.textContent.includes(`--ti-accent:${expectedAccent}`), true, `${label} should set --ti-accent`);
 
     const markTree = expand(winnerOf('sidebar.brand.mark').component({ size: 24 }));
     const markSvg = findNodes(markTree, n => n.type === 'svg')[0];
@@ -458,6 +630,7 @@ test('built client bundle traverses SlotOutlet wrapper, enlarges brand/hero UI, 
 
     const nameTree = expand(winnerOf('sidebar.brand.name').component({}));
     assert.equal(collectText(nameTree).join(''), expectedTitle);
+    assert.equal(findNodes(nameTree, n => n.type === 'style').length, 0, 'brand wordmark should not inline <style>');
 
     refIndex = 0;
     effects = [];
@@ -475,4 +648,195 @@ test('built client bundle traverses SlotOutlet wrapper, enlarges brand/hero UI, 
     assert.equal(titleTextEl.textContent, '探索未至之境');
     assert.equal(previewBadgeEl.getAttribute('data-ti-hide-preview'), null);
   }
+
+  // Verify window title replaces only the trailing brand suffix when session title contains brand word
+  await scope.mutate([{ op: 'set', path: ['brandPreset'], value: 'deepseek' }]);
+  fakeDocument.title = 'Cursor 调试 — DeepSeek Harness';
+  await scope.mutate([{ op: 'set', path: ['brandPreset'], value: 'cursor' }]);
+  assert.equal(fakeDocument.title, 'Cursor 调试 — Cursor');
+  await scope.mutate([{ op: 'set', path: ['brandPreset'], value: 'claude' }]);
+  assert.equal(fakeDocument.title, 'Cursor 调试 — Claude');
+  await scope.mutate([{ op: 'set', path: ['brandPreset'], value: 'deepseek' }]);
+  assert.equal(fakeDocument.title, 'Cursor 调试 — DeepSeek Harness');
+
+  // Verify failed settings mutation preserves user title & greeting drafts
+  const originalMutate = scope.mutate;
+  scope.mutate = async () => false;
+  states = [];
+  let settingsTree = renderSettings();
+  const titleInput = findNodes(settingsTree, n => n.type === 'input' && n.props?.['aria-label'] === '自定义标题')[0];
+  const greetingInput = findNodes(settingsTree, n => n.type === 'input' && n.props?.['aria-label'] === '新对话欢迎语')[0];
+  titleInput.props.onChange({ target: { value: 'My Unsaved Title' } });
+  greetingInput.props.onChange({ target: { value: 'My Unsaved Greeting' } });
+
+  settingsTree = renderSettings();
+  const applyTitleBtn = findNodes(settingsTree, n => n.type === 'button' && collectText(n).join('') === '应用标题')[0];
+  await applyTitleBtn.props.onClick();
+  settingsTree = renderSettings();
+  assert.equal(
+    findNodes(settingsTree, n => n.type === 'input' && n.props?.['aria-label'] === '自定义标题')[0].props.value,
+    'My Unsaved Title',
+    'title draft should remain when save fails',
+  );
+  assert.match(collectText(findNodes(settingsTree, n => n.props?.role === 'status')[0]).join(''), /保存失败/);
+
+  const applyGreetingBtn = findNodes(settingsTree, n => n.type === 'button' && collectText(n).join('') === '应用欢迎语')[0];
+  await applyGreetingBtn.props.onClick();
+  settingsTree = renderSettings();
+  assert.equal(
+    findNodes(settingsTree, n => n.type === 'input' && n.props?.['aria-label'] === '新对话欢迎语')[0].props.value,
+    'My Unsaved Greeting',
+    'greeting draft should remain when save fails',
+  );
+
+  // When save succeeds, drafts clear cleanly
+  scope.mutate = originalMutate;
+  settingsTree = renderSettings();
+  await findNodes(settingsTree, n => n.type === 'button' && collectText(n).join('') === '应用标题')[0].props.onClick();
+  settingsTree = renderSettings();
+  assert.equal(formSnap.value.customTitle, 'My Unsaved Title');
+  assert.equal(states[0], null, 'titleDraft state resets to null after successful save');
+
+  // Verify ModelPicker disabled state propagation & EffortSlider no-op click guard
+  const modelEntry = winnerOf('conversation.input.model');
+  assert.ok(modelEntry, 'model picker slot registered');
+  const selectCalls = [];
+  const origSelect = dir.select;
+  dir.select = async payload => {
+    selectCalls.push(payload);
+    return origSelect(payload);
+  };
+
+  states = [];
+  refs = [];
+  const renderModelPicker = (overrideProps = {}) => {
+    stateIndex = 0;
+    refIndex = 0;
+    return expand(modelEntry.component({ ...modelEntry.options.inject('sess-1'), ...overrideProps }));
+  };
+  let enabledPicker = renderModelPicker();
+  assert.equal(findNodes(enabledPicker, n => n.type === 'style').length, 0, 'model picker and popups should not inline <style>');
+  const effortButtons = findNodes(enabledPicker, n => n.type === 'button' && n.props?.className === 'ti-mp-step');
+  assert.equal(effortButtons.length, 3);
+  // Active effort is index 1 ('medium'): clicking index 1 should NOT fire selectFn
+  effortButtons[1].props.onClick();
+  assert.equal(selectCalls.length, 0);
+  // Clicking index 2 ('high') should fire selectFn once
+  effortButtons[2].props.onClick();
+  assert.equal(selectCalls.length, 1);
+  assert.equal(selectCalls[0].reasoningEffort, 'high');
+
+  // Verify ARIA listbox/option semantics & keyboard navigation (ArrowDown + Enter)
+  const optionsBefore = findNodes(enabledPicker, n => n.type === 'button' && n.props?.role === 'option');
+  assert.equal(optionsBefore.length, 2);
+  assert.equal(optionsBefore[0].props['aria-selected'], true);
+  assert.equal(optionsBefore[0].props['data-highlighted'], 'true');
+  assert.equal(optionsBefore[1].props['aria-selected'], false);
+
+  const menuEl = findNodes(enabledPicker, n => n.props?.className === 'ti-mp-menu')[0];
+  let downPrevented = false;
+  menuEl.props.onKeyDown({ key: 'ArrowDown', preventDefault() { downPrevented = true; }, stopPropagation() {} });
+  assert.equal(downPrevented, true);
+
+  enabledPicker = renderModelPicker();
+  const optionsAfterDown = findNodes(enabledPicker, n => n.type === 'button' && n.props?.role === 'option');
+  assert.equal(optionsAfterDown[1].props['data-highlighted'], 'true');
+
+  const menuElAfter = findNodes(enabledPicker, n => n.props?.className === 'ti-mp-menu')[0];
+  let enterPrevented = false;
+  menuElAfter.props.onKeyDown({ key: 'Enter', preventDefault() { enterPrevented = true; }, stopPropagation() {} });
+  assert.equal(enterPrevented, true);
+  assert.equal(selectCalls.length, 2);
+  assert.equal(selectCalls[1].model, 'antigravity-pro');
+
+  // ArrowUp + Enter selects claude-4.5-sonnet again (which has reasoning efforts)
+  enabledPicker = renderModelPicker();
+  findNodes(enabledPicker, n => n.props?.className === 'ti-mp-menu')[0].props.onKeyDown({
+    key: 'ArrowUp',
+    preventDefault() {},
+    stopPropagation() {},
+  });
+  enabledPicker = renderModelPicker();
+  findNodes(enabledPicker, n => n.props?.className === 'ti-mp-menu')[0].props.onKeyDown({
+    key: 'Enter',
+    preventDefault() {},
+    stopPropagation() {},
+  });
+  assert.equal(selectCalls.length, 3);
+  assert.equal(selectCalls[2].model, 'claude-4.5-sonnet');
+
+  // Disabled picker (e.g. subagent session where available=false) marks Popup triggers disabled
+  states = [];
+  refs = [];
+  const disabledPicker = renderModelPicker({ available: false });
+  const detailsNodes = findNodes(disabledPicker, n => n.type === 'details');
+  assert.equal(detailsNodes.length, 2);
+  for (const details of detailsNodes) {
+    assert.equal(details.props['data-disabled'], 'true');
+    assert.equal(details.props.name, 'dsh-theme-integration-popup');
+    const summary = findNodes(details, n => n.type === 'summary')[0];
+    assert.equal(summary.props['aria-disabled'], 'true');
+    assert.equal(summary.props.title, '当前会话不支持切换模型');
+    let prevented = false;
+    summary.props.onClick({ preventDefault() { prevented = true; }, stopPropagation() {} });
+    assert.equal(prevented, true, 'disabled summary click must prevent opening details');
+  }
+
+  // Verify English UI localization when document lang switches to en-US
+  fakeDocument.documentElement.lang = 'en-US';
+  assert.equal(settingsEntry.options.label(), 'Theme Integration');
+  states = [];
+  refs = [];
+  const enSettings = renderSettings();
+  assert.equal(collectText(findNodes(enSettings, n => n.type === 'h2')[0]).join(''), 'Theme Integration');
+  assert.equal(settingsEntry.component({ view: 'editor' }) ? true : false, true);
+
+  states = [];
+  refs = [];
+  const enDisabledPicker = renderModelPicker({ available: false });
+  const enSummary = findNodes(enDisabledPicker, n => n.type === 'summary')[0];
+  assert.equal(enSummary.props.title, 'Model switching is unavailable in this session');
+  const enSteps = findNodes(enDisabledPicker, n => n.type === 'button' && n.props?.className === 'ti-mp-step');
+  assert.deepEqual(enSteps.map(btn => collectText(btn).join('')), ['Low', 'Medium', 'High']);
+  fakeDocument.documentElement.lang = 'zh-CN';
+});
+
+test('replaceLastOccurrence, upward popup repositioning, and singleton style manager handle edge cases accurately', () => {
+  assert.equal(
+    replaceLastOccurrence('Cursor — Cursor', 'Cursor', 'Claude'),
+    'Cursor — Claude',
+  );
+  assert.equal(
+    replaceLastOccurrence('No match here', 'Cursor', 'Claude'),
+    'No match here',
+  );
+
+  // Upward popup stays flush 8px above anchor as panel height shrinks during search filtering
+  const panel = { offsetWidth: 296, offsetHeight: 260, style: {} };
+  const anchor = { left: 200, right: 360, top: 500, bottom: 528 };
+  const view = { innerWidth: 1280, innerHeight: 600 };
+
+  positionPopup(panel, anchor, view);
+  assert.equal(panel.style.top, '232px'); // 500 - 8 - 260
+
+  panel.offsetHeight = 80;
+  positionPopup(panel, anchor, view);
+  assert.equal(panel.style.top, '412px'); // 500 - 8 - 80
+
+  // Singleton style manager deduplicates shared styles and cleans up when last consumer unmounts
+  const mockHead = createMockElement('head');
+  const mockDoc = {
+    head: mockHead,
+    createElement: tag => createMockElement(tag),
+  };
+  const release1 = retainStyle('popup', '.ti-popup{}', mockDoc);
+  const release2 = retainStyle('popup', '.ti-popup{}', mockDoc);
+  assert.equal(mockHead.children.length, 1);
+  assert.equal(mockHead.children[0].getAttribute('data-ti-style'), 'popup');
+  release1();
+  assert.equal(mockHead.children.length, 1, 'style stays mounted while another consumer retains it');
+  release1(); // idempotent double release must not drop count early
+  assert.equal(mockHead.children.length, 1);
+  release2();
+  assert.equal(mockHead.children.length, 0, 'style removed when refcount reaches zero');
 });

@@ -1,6 +1,6 @@
 {
   "name": "dsh-theme-integration",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "license": "MIT",
   "description": "DSH theme & UI integration plugin: brand identity replacement (Claude, ChatGPT, Codex, Antigravity, Cursor), bundled web fonts, hero greeting customization, and Claude-style model picker.",
@@ -32,6 +32,7 @@
     "src",
     "cordis.patch.yml",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE",
     "assets",
     "locale"
@@ -44,6 +45,7 @@
   },
   "scripts": {
     "build": "node scripts/build.mjs",
+    "prepack": "npm run build",
     "test": "node --test *.test.mjs",
     "check": "npm run build && npm test"
   },
