@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { registerHooks } from 'node:module';
 import vm from 'node:vm';
 import { webcrypto } from 'node:crypto';
@@ -18,6 +20,7 @@ const z = {
   union(list) { return wrap({ type: 'union', list }); },
   const(value) { return wrap({ type: 'const', value }); },
   string() { return wrap({ type: 'string' }); },
+  number() { return wrap({ type: 'number' }); },
   boolean() { return wrap({ type: 'boolean' }); },
 };
 export default z;
@@ -148,10 +151,12 @@ class Context {
 }
 
 const hostPlugin = await import('./src/index.js');
-const { replaceLastOccurrence } = await import('./client/brand-identity.js');
+const { buildTypographyCss, replaceLastOccurrence } = await import('./client/brand-identity.js');
+const { buildBackgroundCss, isSafeBackgroundUrl, resolveBackgroundSpec } = await import('./client/background.js');
 const { positionPopup } = await import('./client/popup.js');
 const { retainStyle } = await import('./client/style-manager.js');
 import {
+  BACKGROUND_PRESET_LIST,
   BRAND_PRESET_META,
   FONT_STYLE_LIST,
   detectModelBrand,
@@ -162,6 +167,7 @@ import {
   resolveEffortState,
   resolveFontProfile,
   resolveHeroGreeting,
+  sanitizeCustomFontFamily,
 } from './client/model-brands.js';
 
 function createMockElement(tagName = 'span', { className = '', textContent = '', attrs = {} } = {}) {
@@ -184,6 +190,15 @@ function createMockElement(tagName = 'span', { className = '', textContent = '',
         el.children[i].nextElementSibling = el.children[i + 1] ?? null;
       }
     },
+    prepend(...kids) {
+      for (let i = kids.length - 1; i >= 0; i--) {
+        kids[i].parentElement = el;
+        el.children.unshift(kids[i]);
+      }
+      for (let i = 0; i < el.children.length; i++) {
+        el.children[i].nextElementSibling = el.children[i + 1] ?? null;
+      }
+    },
     appendChild(kid) {
       el.append(kid);
       return kid;
@@ -191,6 +206,9 @@ function createMockElement(tagName = 'span', { className = '', textContent = '',
     remove() {
       if (!el.parentElement) return;
       el.parentElement.children = el.parentElement.children.filter(c => c !== el);
+    },
+    hasAttribute(name) {
+      return attributes.has(name);
     },
     getAttribute(name) {
       if (name === 'class') return el.className || attributes.get('class') || '';
@@ -208,8 +226,17 @@ function createMockElement(tagName = 'span', { className = '', textContent = '',
   return el;
 }
 
-test('host plugin registers offline webServer font routes and enforces safe path allowlist', async t => {
+test('host plugin registers offline webServer font & background routes with safe validation', async t => {
   assert.equal(hostPlugin.name, 'theme-integration');
+
+  const tempHome = await mkdtemp(path.join(tmpdir(), 'dsh-ti-test-'));
+  const prevDshHome = process.env.DSH_HOME;
+  process.env.DSH_HOME = tempHome;
+  t.after(async () => {
+    if (prevDshHome === undefined) delete process.env.DSH_HOME;
+    else process.env.DSH_HOME = prevDshHome;
+    await rm(tempHome, { recursive: true, force: true });
+  });
 
   const routes = [];
   class WebServerService extends Service {
@@ -238,17 +265,27 @@ test('host plugin registers offline webServer font routes and enforces safe path
   ctx.plugin(hostPlugin);
 
   await new Promise(resolve => setTimeout(resolve, 60));
-  assert.equal(routes.length, 1);
-  assert.equal(routes[0].kind, 'prefix');
-  assert.equal(routes[0].path, '/dsh-theme-integration/fonts');
+  assert.equal(routes.length, 2);
+  const fontRoute = routes.find(r => r.path === '/dsh-theme-integration/fonts');
+  const bgRoute = routes.find(r => r.path === '/dsh-theme-integration/bg');
+  assert.ok(fontRoute && fontRoute.kind === 'prefix');
+  assert.ok(bgRoute && bgRoute.kind === 'prefix');
   assert.equal(configured.length, 1);
 
-  const callRoute = async (url, method = 'GET') => {
+  const callRoute = async (route, url, method = 'GET', { body: reqBody = null, headers: reqHeaders = {} } = {}) => {
     let status = null;
     let headers = {};
     let body = null;
-    await routes[0].handler(
-      { url, method },
+    const req = {
+      url,
+      method,
+      headers: reqHeaders,
+      async *[Symbol.asyncIterator]() {
+        if (reqBody !== null) yield reqBody;
+      },
+    };
+    await route.handler(
+      req,
       {
         headersSent: false,
         writeHead(s, h = {}) {
@@ -268,27 +305,63 @@ test('host plugin registers offline webServer font routes and enforces safe path
     'JetBrainsMonoVariable.woff2',
     'JetBrainsMonoItalicVariable.woff2',
   ]) {
-    const res = await callRoute(`/dsh-theme-integration/fonts/${fontFile}`);
+    const res = await callRoute(fontRoute, `/dsh-theme-integration/fonts/${fontFile}`);
     assert.equal(res.status, 200);
     assert.equal(res.headers['content-type'], 'font/woff2');
     assert.equal(res.headers['x-content-type-options'], 'nosniff');
     assert.ok(Buffer.isBuffer(res.body) && res.body.byteLength > 10000);
 
     // Second request hits in-memory cache and returns identical bytes
-    const cachedRes = await callRoute(`/dsh-theme-integration/fonts/${fontFile}`);
+    const cachedRes = await callRoute(fontRoute, `/dsh-theme-integration/fonts/${fontFile}`);
     assert.equal(cachedRes.status, 200);
     assert.equal(cachedRes.body, res.body);
   }
 
-  const headRes = await callRoute('/dsh-theme-integration/fonts/InterVariable.woff2', 'HEAD');
+  const headRes = await callRoute(fontRoute, '/dsh-theme-integration/fonts/InterVariable.woff2', 'HEAD');
   assert.equal(headRes.status, 200);
   assert.equal(headRes.body, undefined);
   assert.ok(Number(headRes.headers['content-length']) > 10000);
 
-  assert.equal((await callRoute('/dsh-theme-integration/fonts/AnthropicSansWebText.ttf')).status, 404);
-  assert.equal((await callRoute('/dsh-theme-integration/fonts/../package.json')).status, 404);
-  assert.equal((await callRoute('/dsh-theme-integration/fonts/unknown.woff2')).status, 404);
-  assert.equal((await callRoute('/dsh-theme-integration/fonts/InterVariable.woff2', 'POST')).status, 405);
+  assert.equal((await callRoute(fontRoute, '/dsh-theme-integration/fonts/AnthropicSansWebText.ttf')).status, 404);
+  assert.equal((await callRoute(fontRoute, '/dsh-theme-integration/fonts/../package.json')).status, 404);
+  assert.equal((await callRoute(fontRoute, '/dsh-theme-integration/fonts/unknown.woff2')).status, 404);
+  assert.equal((await callRoute(fontRoute, '/dsh-theme-integration/fonts/InterVariable.woff2', 'POST')).status, 405);
+
+  // Background upload / serve / delete lifecycle
+  const fakePng = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52]);
+  const badUpload = await callRoute(bgRoute, '/dsh-theme-integration/bg/upload', 'POST', {
+    body: Buffer.from('not-an-image-at-all'),
+  });
+  assert.equal(badUpload.status, 415);
+
+  const crossSiteUpload = await callRoute(bgRoute, '/dsh-theme-integration/bg/upload', 'POST', {
+    body: fakePng,
+    headers: { 'sec-fetch-site': 'cross-site' },
+  });
+  assert.equal(crossSiteUpload.status, 403);
+
+  const uploadRes = await callRoute(bgRoute, '/dsh-theme-integration/bg/upload', 'POST', {
+    body: fakePng,
+  });
+  assert.equal(uploadRes.status, 200);
+  const uploaded = JSON.parse(uploadRes.body);
+  assert.equal(uploaded.ok, true);
+  assert.match(uploaded.url, /^\/dsh-theme-integration\/bg\/file\/[a-f0-9-]{36}\.png$/);
+
+  const getBg = await callRoute(bgRoute, uploaded.url, 'GET');
+  assert.equal(getBg.status, 200);
+  assert.equal(getBg.headers['content-type'], 'image/png');
+  assert.deepEqual(getBg.body, fakePng);
+
+  const headBg = await callRoute(bgRoute, uploaded.url, 'HEAD');
+  assert.equal(headBg.status, 200);
+  assert.equal(headBg.body, undefined);
+
+  assert.equal((await callRoute(bgRoute, '/dsh-theme-integration/bg/file/../secret.png')).status, 404);
+
+  const delBg = await callRoute(bgRoute, uploaded.url, 'DELETE');
+  assert.equal(delBg.status, 200);
+  assert.equal((await callRoute(bgRoute, uploaded.url, 'GET')).status, 404);
 });
 
 test('model-brands detects brands, resolves per-tool greetings & typography, and maps effort states', () => {
@@ -419,11 +492,15 @@ test('built client bundle traverses SlotOutlet wrapper, enlarges brand/hero UI, 
   };
 
   const headEl = createMockElement('head');
+  const bodyEl = createMockElement('body');
+  const htmlEl = createMockElement('html');
+  htmlEl.lang = 'zh-CN';
   const fakeDocument = {
     title: 'Chat — DeepSeek Harness',
     baseURI: 'http://127.0.0.1:49999/',
-    documentElement: { lang: 'zh-CN' },
+    documentElement: htmlEl,
     head: headEl,
+    body: bodyEl,
     querySelectorAll: () => [],
     createElement: tag => {
       const el = createMockElement(tag);
@@ -708,7 +785,51 @@ test('built client bundle traverses SlotOutlet wrapper, enlarges brand/hero UI, 
   await findNodes(settingsTree, n => n.type === 'button' && collectText(n).join('') === '应用标题')[0].props.onClick();
   settingsTree = renderSettings();
   assert.equal(formSnap.value.customTitle, 'My Unsaved Title');
-  assert.equal(states[0], null, 'titleDraft state resets to null after successful save');
+  assert.equal(states[1], null, 'titleDraft state resets to null after successful save');
+
+  // Verify refactored 4-tab settings menu navigation (brand / font / background / picker)
+  const tabButtons = findNodes(settingsTree, n => n.type === 'button' && n.props?.role === 'tab');
+  assert.equal(tabButtons.length, 4);
+
+  // Switch to Global Fonts tab and set custom system font
+  tabButtons[1].props.onClick();
+  settingsTree = renderSettings();
+  const customFontInput = findNodes(settingsTree, n => n.type === 'input' && n.props?.['aria-label'] === '自定义系统字体')[0];
+  assert.ok(customFontInput, 'font tab renders custom system font input');
+  customFontInput.props.onChange({ target: { value: 'LXGW WenKai' } });
+  settingsTree = renderSettings();
+  await findNodes(settingsTree, n => n.type === 'button' && collectText(n).join('') === '应用字体')[0].props.onClick();
+  assert.equal(formSnap.value.customFontFamily, 'LXGW WenKai');
+  assert.equal(styleEl.textContent.includes('"LXGW WenKai"'), true, 'custom system font injected globally');
+  assert.equal(styleEl.textContent.includes('html,body,body #root'), true, 'complete global UI font rule injected');
+  assert.equal(styleEl.textContent.includes('--dsw-font-markdown-code-font-family:'), true, 'code font token overridden');
+
+  // Switch to Custom Background tab, enable preset background, verify DOM layer & teardown
+  settingsTree = renderSettings();
+  findNodes(settingsTree, n => n.type === 'button' && n.props?.role === 'tab')[2].props.onClick();
+  settingsTree = renderSettings();
+  const presetModeBtn = findNodes(settingsTree, n => n.type === 'button' && n.props?.className === 'ti-seg-btn' && collectText(n).join('') === '内置渐变')[0];
+  await presetModeBtn.props.onClick();
+  assert.equal(formSnap.value.backgroundMode, 'preset');
+  assert.equal(htmlEl.getAttribute('data-ti-bg-active'), 'true');
+  assert.ok(bodyEl.children.some(el => el.getAttribute('data-ti-bg-layer') === 'true'), 'background layer mounted');
+  const bgStyleEl = headEl.children.find(el => el.getAttribute('data-ti-bg-style') === 'true');
+  assert.ok(bgStyleEl && bgStyleEl.textContent.includes('.dshDesktopSidebarSurface'));
+
+  // Disable background and verify clean teardown
+  settingsTree = renderSettings();
+  const offModeBtn = findNodes(settingsTree, n => n.type === 'button' && n.props?.className === 'ti-seg-btn' && collectText(n).join('') === '关闭背景')[0];
+  await offModeBtn.props.onClick();
+  assert.equal(htmlEl.getAttribute('data-ti-bg-active'), null);
+  assert.equal(bodyEl.children.some(el => el.getAttribute('data-ti-bg-layer') === 'true'), false);
+
+  // Switch to Model Picker tab and verify accessible toggle switch
+  settingsTree = renderSettings();
+  findNodes(settingsTree, n => n.type === 'button' && n.props?.role === 'tab')[3].props.onClick();
+  settingsTree = renderSettings();
+  const pickerSwitch = findNodes(settingsTree, n => n.type === 'button' && n.props?.role === 'switch')[0];
+  assert.ok(pickerSwitch, 'picker tab renders role=switch toggle');
+  assert.equal(pickerSwitch.props['aria-checked'], true);
 
   // Verify ModelPicker disabled state propagation & EffortSlider no-op click guard
   const modelEntry = winnerOf('conversation.input.model');
@@ -777,6 +898,17 @@ test('built client bundle traverses SlotOutlet wrapper, enlarges brand/hero UI, 
   });
   assert.equal(selectCalls.length, 3);
   assert.equal(selectCalls[2].model, 'claude-4.5-sonnet');
+
+  // Verify refactored model picker vendor filter pills & footer count
+  const vendorPills = findNodes(enabledPicker, n => n.type === 'button' && n.props?.className === 'ti-mp-pill');
+  assert.equal(vendorPills.length, 3, 'renders All + Claude + Antigravity vendor filter pills');
+  vendorPills[2].props.onClick(); // filter to Antigravity
+  enabledPicker = renderModelPicker();
+  const filteredOpts = findNodes(enabledPicker, n => n.type === 'button' && n.props?.role === 'option');
+  assert.equal(filteredOpts.length, 1);
+  assert.match(collectText(filteredOpts[0]).join(''), /Antigravity Pro/);
+  vendorPills[0].props.onClick(); // reset to All
+  enabledPicker = renderModelPicker();
 
   // Disabled picker (e.g. subagent session where available=false) marks Popup triggers disabled
   states = [];
@@ -857,4 +989,42 @@ test('replaceLastOccurrence, upward popup repositioning, and singleton style man
   assert.equal(mockHead.children.length, 1);
   release2();
   assert.equal(mockHead.children.length, 0, 'style removed when refcount reaches zero');
+});
+
+test('global typography CSS, custom font sanitizer, and custom background validation work accurately', () => {
+  assert.equal(sanitizeCustomFontFamily('LXGW WenKai, "PingFang SC"; color:red'), '"LXGW WenKai", "PingFang SC"');
+  assert.equal(sanitizeCustomFontFamily('Inter'), 'Inter');
+  assert.equal(BACKGROUND_PRESET_LIST.length, 6);
+
+  const claudeCustomIdentity = resolveBrandIdentity({
+    brandPreset: 'claude',
+    fontStyle: 'claude',
+    customFontFamily: 'LXGW WenKai',
+  });
+  const css = buildTypographyCss(claudeCustomIdentity, { baseURI: 'http://127.0.0.1:49999/' });
+  assert.equal(css.includes('"LXGW WenKai"'), true);
+  assert.equal(css.includes('html,body,body #root'), true);
+  assert.equal(css.includes(':not(.katex):not(.katex *):not(.ti-font-sample)'), true);
+  assert.equal(css.includes('body :is(code,pre,pre *,kbd,samp,tt'), true);
+
+  assert.equal(isSafeBackgroundUrl('https://example.com/bg.webp'), true);
+  assert.equal(isSafeBackgroundUrl('/dsh-theme-integration/bg/file/123e4567-e89b-12d3-a456-426614174000.png'), true);
+  assert.equal(isSafeBackgroundUrl('javascript:alert(1)'), false);
+  assert.equal(isSafeBackgroundUrl('/dsh-theme-integration/bg/file/../etc/passwd'), false);
+
+  const presetSpec = resolveBackgroundSpec({
+    backgroundMode: 'preset',
+    backgroundPreset: 'aurora',
+    backgroundOpacity: 75,
+    backgroundBlur: 8,
+  });
+  assert.equal(presetSpec.active, true);
+  const bgCss = buildBackgroundCss(presetSpec);
+  assert.equal(bgCss.includes('blur(8px)'), true);
+  assert.equal(bgCss.includes('--dsw-alias-bg-base:'), true);
+  assert.equal(bgCss.includes('.dshDesktopSidebarSurface'), true);
+
+  const offSpec = resolveBackgroundSpec({ backgroundMode: 'none' });
+  assert.equal(offSpec.active, false);
+  assert.equal(buildBackgroundCss(offSpec), '');
 });

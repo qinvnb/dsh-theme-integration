@@ -218,13 +218,78 @@ function normalizeFontStyleId(raw) {
   return FONT_STYLE_META[raw] ? raw : 'auto';
 }
 
+export const BACKGROUND_PRESET_META = Object.freeze({
+  aurora: {
+    id: 'aurora',
+    label: '极光弥散',
+    labelEn: 'Aurora Glow',
+    light: 'radial-gradient(120% 90% at 12% 10%, rgba(99,102,241,.28) 0%, transparent 56%), radial-gradient(100% 85% at 88% 18%, rgba(20,184,166,.26) 0%, transparent 54%), radial-gradient(95% 85% at 50% 96%, rgba(236,72,153,.18) 0%, transparent 58%), linear-gradient(145deg, #f4f7ff 0%, #eefaf8 52%, #fdf4fa 100%)',
+    dark: 'radial-gradient(115% 88% at 14% 12%, rgba(99,102,241,.36) 0%, transparent 56%), radial-gradient(95% 80% at 86% 20%, rgba(20,184,166,.30) 0%, transparent 54%), radial-gradient(90% 80% at 52% 95%, rgba(217,70,239,.22) 0%, transparent 58%), linear-gradient(150deg, #0b1020 0%, #0d1720 55%, #161124 100%)',
+  },
+  sunset: {
+    id: 'sunset',
+    label: '暖霞微光',
+    labelEn: 'Warm Sunset',
+    light: 'radial-gradient(110% 85% at 15% 15%, rgba(251,146,60,.30) 0%, transparent 56%), radial-gradient(95% 85% at 85% 22%, rgba(244,63,94,.22) 0%, transparent 54%), radial-gradient(95% 80% at 50% 95%, rgba(250,204,21,.22) 0%, transparent 56%), linear-gradient(150deg, #fff7ed 0%, #fff1f2 52%, #fefce8 100%)',
+    dark: 'radial-gradient(110% 85% at 16% 14%, rgba(234,88,12,.34) 0%, transparent 56%), radial-gradient(95% 80% at 84% 22%, rgba(225,29,72,.28) 0%, transparent 54%), radial-gradient(90% 80% at 48% 95%, rgba(217,119,6,.24) 0%, transparent 58%), linear-gradient(150deg, #1b1210 0%, #1d1117 55%, #18130d 100%)',
+  },
+  ocean: {
+    id: 'ocean',
+    label: '深海青岚',
+    labelEn: 'Deep Ocean',
+    light: 'radial-gradient(115% 85% at 14% 12%, rgba(14,165,233,.28) 0%, transparent 56%), radial-gradient(100% 85% at 86% 24%, rgba(59,130,246,.24) 0%, transparent 56%), radial-gradient(95% 80% at 45% 96%, rgba(6,182,212,.22) 0%, transparent 56%), linear-gradient(150deg, #eff8ff 0%, #ecfeff 54%, #eef2ff 100%)',
+    dark: 'radial-gradient(115% 85% at 15% 14%, rgba(14,165,233,.34) 0%, transparent 56%), radial-gradient(100% 82% at 86% 24%, rgba(37,99,235,.30) 0%, transparent 56%), radial-gradient(90% 80% at 48% 96%, rgba(6,182,212,.24) 0%, transparent 56%), linear-gradient(150deg, #08121f 0%, #091926 55%, #0c1224 100%)',
+  },
+  mist: {
+    id: 'mist',
+    label: '清岚薄雾',
+    labelEn: 'Soft Mist',
+    light: 'radial-gradient(110% 85% at 20% 14%, rgba(148,163,184,.28) 0%, transparent 58%), radial-gradient(95% 85% at 82% 82%, rgba(99,102,241,.16) 0%, transparent 56%), linear-gradient(150deg, #f8fafc 0%, #f1f5f9 52%, #eef2f7 100%)',
+    dark: 'radial-gradient(110% 85% at 20% 14%, rgba(148,163,184,.20) 0%, transparent 58%), radial-gradient(95% 85% at 82% 82%, rgba(99,102,241,.22) 0%, transparent 56%), linear-gradient(150deg, #11141a 0%, #151922 55%, #12151e 100%)',
+  },
+  midnight: {
+    id: 'midnight',
+    label: '星夜靛蓝',
+    labelEn: 'Midnight Indigo',
+    light: 'radial-gradient(115% 85% at 18% 12%, rgba(79,70,229,.26) 0%, transparent 56%), radial-gradient(95% 85% at 84% 78%, rgba(139,92,246,.24) 0%, transparent 56%), linear-gradient(150deg, #eef2ff 0%, #f3f0ff 55%, #ede9fe 100%)',
+    dark: 'radial-gradient(115% 85% at 18% 12%, rgba(79,70,229,.40) 0%, transparent 56%), radial-gradient(95% 85% at 84% 78%, rgba(124,58,237,.32) 0%, transparent 56%), linear-gradient(150deg, #090b18 0%, #101124 55%, #140f26 100%)',
+  },
+  paper: {
+    id: 'paper',
+    label: '暖白宣纸',
+    labelEn: 'Warm Paper',
+    light: 'radial-gradient(110% 90% at 18% 14%, rgba(217,119,87,.16) 0%, transparent 56%), radial-gradient(95% 85% at 84% 84%, rgba(180,147,108,.18) 0%, transparent 58%), linear-gradient(150deg, #faf7f2 0%, #f5efe6 55%, #f3ece2 100%)',
+    dark: 'radial-gradient(110% 90% at 18% 14%, rgba(217,119,87,.22) 0%, transparent 56%), radial-gradient(95% 85% at 84% 84%, rgba(180,147,108,.18) 0%, transparent 58%), linear-gradient(150deg, #191614 0%, #1e1a16 55%, #181512 100%)',
+  },
+});
+
+export const BACKGROUND_PRESET_LIST = Object.freeze(Object.values(BACKGROUND_PRESET_META));
+
+export function sanitizeCustomFontFamily(raw) {
+  if (typeof raw !== 'string') return '';
+  const head = raw.split(/[;{}\r\n<>]/)[0] ?? '';
+  const cleaned = head
+    .split(',')
+    .map(part => part.replace(/[\\]/g, '').replace(/^['"]+|['"]+$/g, '').trim())
+    .filter(Boolean)
+    .map(part => (/^[a-zA-Z0-9-]+$/.test(part) ? part : `"${part.replace(/"/g, '')}"`));
+  return cleaned.join(', ');
+}
+
+function prependFontStack(customFont, fallbackStack) {
+  if (!customFont) return fallbackStack;
+  return `${customFont}, ${fallbackStack}`;
+}
+
 export function resolveFontProfile(config, presetId) {
   const styleId = normalizeFontStyleId(config?.fontStyle);
   const preset = BRAND_PRESET_META[presetId] ?? BRAND_PRESET_META.deepseek;
+  const customFont = sanitizeCustomFontFamily(config?.customFontFamily);
 
+  let base;
   if (styleId === 'auto') {
     if (preset.brandFontStyle === 'default') {
-      return {
+      base = {
         styleId,
         effectiveStyle: 'default',
         brandFont: 'var(--dsw-font-family)',
@@ -233,20 +298,19 @@ export function resolveFontProfile(config, presetId) {
         proseFont: null,
         codeFont: null,
       };
+    } else {
+      base = {
+        styleId,
+        effectiveStyle: preset.brandFontStyle,
+        brandFont: preset.brandFont,
+        heroFont: preset.brandFont,
+        uiFont: preset.uiFont,
+        proseFont: preset.proseFont,
+        codeFont: preset.codeFont,
+      };
     }
-    return {
-      styleId,
-      effectiveStyle: preset.brandFontStyle,
-      brandFont: preset.brandFont,
-      heroFont: preset.brandFont,
-      uiFont: preset.uiFont,
-      proseFont: preset.proseFont,
-      codeFont: preset.codeFont,
-    };
-  }
-
-  if (styleId === 'claude') {
-    return {
+  } else if (styleId === 'claude') {
+    base = {
       styleId,
       effectiveStyle: 'claude',
       brandFont: SERIF_FONT_STACK,
@@ -255,9 +319,8 @@ export function resolveFontProfile(config, presetId) {
       proseFont: SERIF_FONT_STACK,
       codeFont: MONO_FONT_STACK,
     };
-  }
-  if (styleId === 'inter') {
-    return {
+  } else if (styleId === 'inter') {
+    base = {
       styleId,
       effectiveStyle: 'inter',
       brandFont: SANS_FONT_STACK,
@@ -266,9 +329,8 @@ export function resolveFontProfile(config, presetId) {
       proseFont: SANS_FONT_STACK,
       codeFont: MONO_FONT_STACK,
     };
-  }
-  if (styleId === 'mono') {
-    return {
+  } else if (styleId === 'mono') {
+    base = {
       styleId,
       effectiveStyle: 'mono',
       brandFont: MONO_FONT_STACK,
@@ -277,15 +339,34 @@ export function resolveFontProfile(config, presetId) {
       proseFont: MONO_FONT_STACK,
       codeFont: MONO_FONT_STACK,
     };
+  } else {
+    base = {
+      styleId: 'default',
+      effectiveStyle: 'default',
+      brandFont: 'var(--dsw-font-family)',
+      heroFont: 'var(--dsw-font-family)',
+      uiFont: null,
+      proseFont: null,
+      codeFont: null,
+    };
   }
+
+  if (!customFont) {
+    return { ...base, customFont: '' };
+  }
+  const fallbackUi = base.uiFont ?? SANS_FONT_STACK;
+  const fallbackProse = base.proseFont ?? fallbackUi;
+  const fallbackBrand = base.effectiveStyle === 'default' ? fallbackUi : base.brandFont;
+  const fallbackCode = base.codeFont ?? MONO_FONT_STACK;
   return {
-    styleId: 'default',
-    effectiveStyle: 'default',
-    brandFont: 'var(--dsw-font-family)',
-    heroFont: 'var(--dsw-font-family)',
-    uiFont: null,
-    proseFont: null,
-    codeFont: null,
+    ...base,
+    effectiveStyle: base.effectiveStyle === 'default' ? 'custom' : base.effectiveStyle,
+    customFont,
+    brandFont: prependFontStack(customFont, fallbackBrand),
+    heroFont: prependFontStack(customFont, fallbackBrand),
+    uiFont: prependFontStack(customFont, fallbackUi),
+    proseFont: prependFontStack(customFont, fallbackProse),
+    codeFont: styleId === 'mono' ? prependFontStack(customFont, fallbackCode) : fallbackCode,
   };
 }
 
@@ -293,6 +374,7 @@ export function resolveBrandIdentity(config) {
   const preset = BRAND_PRESET_META[config?.brandPreset] ?? BRAND_PRESET_META.deepseek;
   const customTitle = typeof config?.customTitle === 'string' ? config.customTitle.trim() : '';
   const customGreeting = typeof config?.customGreeting === 'string' ? config.customGreeting.trim() : '';
+  const customFontFamily = typeof config?.customFontFamily === 'string' ? config.customFontFamily.trim() : '';
   const fontProfile = resolveFontProfile(config, preset.id);
   const active = preset.id !== 'deepseek' || customTitle.length > 0 || customGreeting.length > 0;
   return {
@@ -301,6 +383,7 @@ export function resolveBrandIdentity(config) {
     iconBrand: preset.iconBrand,
     title: customTitle || preset.title,
     customGreeting,
+    customFontFamily,
     fontStyle: fontProfile.styleId,
     fontProfile,
   };

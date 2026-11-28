@@ -1,8 +1,8 @@
 {
   "name": "dsh-theme-integration",
-  "description": "DSH theme integration plugin: brand identity replacement (Claude, ChatGPT, Codex, Antigravity, Cursor), bundled fonts, hero greetings, and Claude-style model picker.",
+  "description": "DSH theme integration plugin: refactored settings & command-style model picker, brand presets, complete global font replacement, and custom backgrounds.",
   "meta": {
     "title": "Theme Integration",
-    "description": "DSH theme integration plugin: brand identity replacement, bundled typography, hero greetings, brand-synced accents, and Claude-style model picker."
+    "description": "DSH theme integration plugin: brand presets, complete global font replacement, curated gradient & custom image backgrounds, and refactored model picker."
   }
 }

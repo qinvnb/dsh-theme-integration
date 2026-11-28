@@ -17,12 +17,41 @@ const MARKDOWN_FONT_VARS = [
   '--dsw-font-markdown-h2-font-family',
   '--dsw-font-markdown-h3-font-family',
   '--dsw-font-markdown-h4-font-family',
+  '--dsw-font-markdown-h5-font-family',
+  '--dsw-font-markdown-h6-font-family',
   '--dsw-font-markdown-base-font-family',
   '--dsw-font-markdown-base-strong-font-family',
   '--dsw-font-markdown-base-italic-font-family',
   '--dsw-font-markdown-base-strong-italic-font-family',
+  '--dsw-font-markdown-blockquote-font-family',
+  '--dsw-font-markdown-list-font-family',
   '--dsw-font-markdown-table-font-family',
 ];
+
+const UI_FONT_VARS = [
+  '--dsh-font-family',
+  '--dsh-font-family-text',
+  '--dsh-font-family-sans',
+  '--dsw-font-family',
+  '--dsw-font-family-sans',
+  '--dsw-font-family-ui',
+  '--ds-font-family',
+  '--ds-font-family-text',
+  '--ds-font-family-sans',
+];
+
+const CODE_FONT_VARS = [
+  '--dsh-font-family-code',
+  '--dsh-font-family-mono',
+  '--dsw-font-family-code',
+  '--dsw-font-family-mono',
+  '--dsw-font-code-font-family',
+  '--dsw-font-markdown-code-font-family',
+  '--ds-font-family-code',
+  '--ds-font-family-mono',
+];
+
+const NON_UI_EXCLUSIONS = ':not(code):not(pre):not(pre *):not(kbd):not(samp):not(tt):not(.katex):not(.katex *):not(.ti-font-sample):not(.cm-editor):not(.cm-editor *):not(.monaco-editor):not(.monaco-editor *):not(svg):not(svg *)';
 
 function resolveFontsBaseUrl(doc) {
   try {
@@ -44,7 +73,7 @@ function buildFontFaceRules(fontsBaseUrl) {
   ].join('\n');
 }
 
-function buildTypographyCss(identity, doc) {
+export function buildTypographyCss(identity, doc) {
   const { preset, fontProfile, active } = identity;
   const fontsBaseUrl = resolveFontsBaseUrl(doc);
   const rules = [buildFontFaceRules(fontsBaseUrl)];
@@ -74,21 +103,54 @@ function buildTypographyCss(identity, doc) {
       rootDecls.push(`--ti-accent:${preset.accent}`);
     }
     if (fontProfile.uiFont) {
-      rootDecls.push(`--dsh-font-family-text:${fontProfile.uiFont}`);
-      rootDecls.push(`--dsw-font-family:${fontProfile.uiFont}`);
-    }
-    if (fontProfile.codeFont) {
-      rootDecls.push(`--dsh-font-family-code:${fontProfile.codeFont}`);
-      rootDecls.push(`--ds-font-family-code:${fontProfile.codeFont}`);
-    }
-    if (fontProfile.proseFont) {
-      rootDecls.push(`--dsw-font-family-brand:${fontProfile.brandFont}`);
-      for (const varName of MARKDOWN_FONT_VARS) {
-        rootDecls.push(`${varName}:${fontProfile.proseFont}`);
+      rootDecls.push(`--ti-font-ui:${fontProfile.uiFont}`);
+      for (const varName of UI_FONT_VARS) {
+        rootDecls.push(`${varName}:${fontProfile.uiFont}!important`);
       }
     }
-    rules.push(`:root,body{${rootDecls.join(';')}}`);
+    if (fontProfile.codeFont) {
+      rootDecls.push(`--ti-font-code:${fontProfile.codeFont}`);
+      for (const varName of CODE_FONT_VARS) {
+        rootDecls.push(`${varName}:${fontProfile.codeFont}!important`);
+      }
+    }
+    if (fontProfile.proseFont) {
+      rootDecls.push(`--ti-font-prose:${fontProfile.proseFont}`);
+      rootDecls.push(`--dsw-font-family-brand:${fontProfile.brandFont}!important`);
+      rootDecls.push(`--dsw-font-family-display:${fontProfile.proseFont}!important`);
+      rootDecls.push(`--dsw-font-family-heading:${fontProfile.proseFont}!important`);
+      rootDecls.push(`--dsw-font-family-serif:${fontProfile.proseFont}!important`);
+      for (const varName of MARKDOWN_FONT_VARS) {
+        rootDecls.push(`${varName}:${fontProfile.proseFont}!important`);
+      }
+    }
+    rules.push(`:root,body,[data-ds-dark-theme],[data-theme]{${rootDecls.join(';')}}`);
   }
+
+  if (hasTypographyOverride) {
+    if (fontProfile.uiFont) {
+      rules.push(
+        `html,body,body #root,body button,body input,body textarea,body select,body summary,body [popover],body [role="dialog"],body [role="menu"],body [role="listbox"]{font-family:var(--ti-font-ui)!important}`,
+        `body *${NON_UI_EXCLUSIONS}{font-family:var(--ti-font-ui)!important}`,
+      );
+    }
+    if (fontProfile.proseFont && fontProfile.proseFont !== fontProfile.uiFont) {
+      const proseContainers = ':is(h1,h2,h3,h4,h5,h6,.markdown-body,[class*="markdown"],[class*="Markdown"],[class*="prose"],[class*="Prose"])';
+      rules.push(
+        `body ${proseContainers},body ${proseContainers} *${NON_UI_EXCLUSIONS}{font-family:var(--ti-font-prose)!important}`,
+      );
+    }
+    if (fontProfile.codeFont) {
+      rules.push(
+        `body :is(code,pre,pre *,kbd,samp,tt,.cm-editor,.cm-editor *,.monaco-editor,.monaco-editor *){font-family:var(--ti-font-code)!important}`,
+      );
+    }
+    rules.push(
+      `body .ti-brand-wordmark{font-family:var(--ti-font-brand)!important}`,
+      `body [data-ti-hero-headline],body [data-ti-hero-headline] *{font-family:var(--ti-font-hero)!important}`,
+    );
+  }
+
   return rules.join('\n');
 }
 
@@ -107,8 +169,12 @@ function createIdentityStore(initial) {
         state.iconBrand === next.iconBrand &&
         state.title === next.title &&
         state.customGreeting === next.customGreeting &&
+        state.customFontFamily === next.customFontFamily &&
         state.fontStyle === next.fontStyle &&
         state.fontProfile?.effectiveStyle === next.fontProfile?.effectiveStyle &&
+        state.fontProfile?.uiFont === next.fontProfile?.uiFont &&
+        state.fontProfile?.proseFont === next.fontProfile?.proseFont &&
+        state.fontProfile?.codeFont === next.fontProfile?.codeFont &&
         state.preset.id === next.preset.id
       ) {
         return;

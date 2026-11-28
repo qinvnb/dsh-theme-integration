@@ -1,54 +1,101 @@
 import React from 'react';
+import { isSafeBackgroundUrl } from './background.js';
 import { BrandIcon } from './brand-icons.js';
 import { Icon } from './icons.js';
 import { resolveUiLocale, t, useUiLocale } from './i18n.js';
 import {
+  BACKGROUND_PRESET_LIST,
+  BACKGROUND_PRESET_META,
   BRAND_PRESET_LIST,
   BRAND_PRESET_META,
   FONT_STYLE_LIST,
   FONT_STYLE_META,
   resolveHeroGreeting,
 } from './model-brands.js';
-import { readService } from './service-utils.js';
+import { DEFAULT_THEME_CONFIG, normalizeThemeConfig, readService } from './service-utils.js';
 import { useManagedStyle } from './style-manager.js';
 
 const h = React.createElement;
 
 const sheet = `
-.ti-settings{display:grid;gap:16px;color:var(--dsw-alias-label-primary);font-size:13px;line-height:22px}
+.ti-settings{display:grid;gap:14px;color:var(--dsw-alias-label-primary);font-size:13px;line-height:20px}
 .ti-settings *{box-sizing:border-box}
 .ti-settings h2,.ti-settings h3,.ti-settings p{margin:0}
-.ti-settings h2{font-size:16px;font-weight:600}
-.ti-settings h3{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500}
-.ti-settings h3 svg{color:var(--dsw-alias-label-secondary);flex:none}
-.ti-settings .ti-section{display:grid;gap:12px;padding:16px;border:.5px solid var(--dsw-alias-settings-card-stroke,var(--dsw-alias-border-l3));border-radius:var(--dsw-radius-xl,12px);background:var(--dsw-alias-settings-card-fill)}
-.ti-settings .ti-presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.ti-settings .ti-fonts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-@media(max-width:620px){.ti-settings .ti-presets,.ti-settings .ti-fonts{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.ti-settings .ti-preset,.ti-settings .ti-font-btn{display:flex;align-items:center;gap:8px;min-height:42px;padding:8px 10px;border:1px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-md,8px);background:var(--dsw-alias-bg-layer-1,transparent);color:inherit;font:inherit;text-align:left;cursor:pointer;transition:background-color 120ms ease,border-color 120ms ease}
-.ti-settings .ti-preset:hover:enabled,.ti-settings .ti-font-btn:hover:enabled{background:var(--dsw-alias-interactive-bg-hover)}
-.ti-settings .ti-preset[aria-pressed=true],.ti-settings .ti-font-btn[aria-pressed=true]{border-color:var(--ti-accent,var(--dsw-alias-state-business-primary));background:var(--dsw-alias-interactive-bg-hover)}
-.ti-settings .ti-preset:focus-visible,.ti-settings .ti-font-btn:focus-visible,.ti-settings input:focus-visible,.ti-settings button:focus-visible{outline:2px solid var(--ti-accent,var(--dsw-alias-state-business-primary));outline-offset:2px}
-.ti-settings .ti-preset-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
-.ti-settings .ti-font-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
-.ti-settings .ti-font-sample{font-size:13px;line-height:18px;font-weight:600;color:var(--dsw-alias-label-primary)}
-.ti-settings .ti-font-label{font-size:11px;line-height:15px;color:var(--dsw-alias-label-secondary)}
-.ti-settings .ti-preset-check{flex:none;color:var(--ti-accent,var(--dsw-alias-state-business-primary))}
-.ti-settings .ti-inline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.ti-settings .ti-inline>label{display:flex;align-items:center;gap:8px;cursor:pointer}
-.ti-settings .ti-title-input{flex:1;min-width:180px;height:32px;padding:0 10px;border:1px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-md,6px);background:var(--dsw-alias-bg-layer-1,transparent);color:inherit;font:inherit}
-.ti-settings .ti-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:32px;padding:6px 12px;border:1px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-md,6px);background:var(--dsw-alias-bg-layer-1,transparent);color:inherit;font:inherit;cursor:pointer}
-.ti-settings .ti-btn:hover:enabled{background:var(--dsw-alias-interactive-bg-hover)}
-.ti-settings .ti-btn:disabled,.ti-settings .ti-preset:disabled,.ti-settings .ti-font-btn:disabled{opacity:.5;cursor:default}
-.ti-settings .ti-primary{background:var(--ti-accent,var(--dsw-alias-state-business-primary));border-color:transparent;color:#fff}
-.ti-settings .ti-primary:hover:enabled{filter:brightness(.95);background:var(--ti-accent,var(--dsw-alias-state-business-primary))}
-.ti-settings input[type=checkbox]{accent-color:var(--ti-accent,var(--dsw-alias-state-business-primary))}
-.ti-settings .ti-note{display:flex;align-items:flex-start;gap:8px;color:var(--dsw-alias-label-tertiary);font-size:12px;line-height:18px}
-.ti-settings .ti-note svg{flex:none;margin-top:2px}
-.ti-settings .ti-notice{padding:10px 12px;border-radius:var(--dsw-radius-md,6px);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-secondary)}
+.ti-settings-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ti-settings-title-wrap{display:grid;gap:4px;min-width:0}
+.ti-settings h2{font-size:17px;line-height:24px;font-weight:600;letter-spacing:-.01em}
+.ti-settings-badges{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px}
+.ti-badge{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:999px;background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.05));color:var(--dsw-alias-label-secondary);font-size:11px;line-height:16px;font-weight:500}
+.ti-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;border:1px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-xl,12px);background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.04))}
+@media(max-width:620px){.ti-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ti-tab{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:6px 10px;border:0;border-radius:var(--dsw-radius-md,8px);background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:12.5px;font-weight:500;cursor:pointer;transition:background-color 120ms ease,color 120ms ease,box-shadow 120ms ease}
+.ti-tab:hover{color:var(--dsw-alias-label-primary)}
+.ti-tab[aria-selected=true]{background:var(--dsw-alias-bg-layer-1,#ffffff);color:var(--dsw-alias-label-primary);box-shadow:0 1px 3px rgba(15,23,42,.08),0 0 0 1px color-mix(in srgb,var(--ti-accent,var(--dsw-alias-state-business-primary,#4d6bfe)) 32%,transparent)}
+body[data-ds-dark-theme] .ti-tab[aria-selected=true],[data-ds-dark-theme] .ti-tab[aria-selected=true]{background:var(--dsw-alias-bg-layer-2,#262628);box-shadow:0 1px 4px rgba(0,0,0,.35),0 0 0 1px color-mix(in srgb,var(--ti-accent,var(--dsw-alias-state-business-primary,#4d6bfe)) 40%,transparent)}
+.ti-tab svg{flex:none}
+.ti-panel{display:grid;gap:14px}
+.ti-section{display:grid;gap:12px;padding:16px;border:1px solid var(--dsw-alias-settings-card-stroke,var(--dsw-alias-border-l3));border-radius:var(--dsw-radius-xl,12px);background:var(--dsw-alias-settings-card-fill,var(--dsw-alias-bg-layer-1))}
+.ti-section h3{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;color:var(--dsw-alias-label-primary)}
+.ti-section h3 svg{color:var(--ti-accent,var(--dsw-alias-state-business-primary));flex:none}
+.ti-preview-card{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;border:1px dashed var(--dsw-alias-border-l3);border-radius:10px;background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.03))}
+.ti-preview-brand{display:flex;align-items:center;gap:9px;min-width:0}
+.ti-preview-title{font-size:17px;line-height:22px;font-weight:600;color:var(--dsw-alias-label-primary)}
+.ti-preview-greeting{font-size:12.5px;color:var(--dsw-alias-label-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.ti-presets,.ti-fonts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ti-bg-presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(max-width:620px){.ti-presets,.ti-fonts,.ti-bg-presets{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ti-preset,.ti-font-btn{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 10px;border:1px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-md,8px);background:var(--dsw-alias-bg-layer-1,transparent);color:inherit;font:inherit;text-align:left;cursor:pointer;transition:background-color 120ms ease,border-color 120ms ease,transform 100ms ease}
+.ti-preset:hover:enabled,.ti-font-btn:hover:enabled{background:var(--dsw-alias-interactive-bg-hover)}
+.ti-preset[aria-pressed=true],.ti-font-btn[aria-pressed=true]{border-color:var(--ti-accent,var(--dsw-alias-state-business-primary));background:color-mix(in srgb,var(--ti-accent,var(--dsw-alias-state-business-primary,#4d6bfe)) 8%,var(--dsw-alias-bg-layer-1,transparent))}
+.ti-preset:focus-visible,.ti-font-btn:focus-visible,.ti-tab:focus-visible,.ti-seg-btn:focus-visible,.ti-bg-card:focus-visible,.ti-settings input:focus-visible,.ti-settings button:focus-visible{outline:2px solid var(--ti-accent,var(--dsw-alias-state-business-primary));outline-offset:2px}
+.ti-preset-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.ti-font-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ti-font-sample{font-size:13.5px;line-height:18px;font-weight:600;color:var(--dsw-alias-label-primary)}
+.ti-font-label{font-size:11px;line-height:15px;color:var(--dsw-alias-label-secondary)}
+.ti-preset-check{flex:none;color:var(--ti-accent,var(--dsw-alias-state-business-primary))}
+.ti-field{display:grid;gap:6px}
+.ti-field-label{font-size:12px;font-weight:500;color:var(--dsw-alias-label-secondary)}
+.ti-inline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ti-title-input{flex:1;min-width:180px;height:34px;padding:0 10px;border:1px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-md,7px);background:var(--dsw-alias-bg-layer-1,transparent);color:inherit;font:inherit}
+.ti-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:6px 12px;border:1px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-md,7px);background:var(--dsw-alias-bg-layer-1,transparent);color:inherit;font:inherit;font-size:12.5px;font-weight:500;cursor:pointer;transition:background-color 120ms ease,filter 120ms ease}
+.ti-btn:hover:enabled{background:var(--dsw-alias-interactive-bg-hover)}
+.ti-btn:disabled,.ti-preset:disabled,.ti-font-btn:disabled,.ti-seg-btn:disabled,.ti-bg-card:disabled{opacity:.5;cursor:default}
+.ti-primary{background:var(--ti-accent,var(--dsw-alias-state-business-primary));border-color:transparent;color:#fff}
+.ti-primary:hover:enabled{filter:brightness(.94);background:var(--ti-accent,var(--dsw-alias-state-business-primary))}
+.ti-seg{display:inline-flex;flex-wrap:wrap;gap:4px;padding:3px;border:1px solid var(--dsw-alias-border-l3);border-radius:9px;background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.04))}
+.ti-seg-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:30px;padding:4px 12px;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:12.5px;font-weight:500;cursor:pointer;transition:background-color 120ms ease,color 120ms ease}
+.ti-seg-btn[aria-pressed=true]{background:var(--dsw-alias-bg-layer-1,#ffffff);color:var(--dsw-alias-label-primary);box-shadow:0 1px 2px rgba(15,23,42,.1)}
+body[data-ds-dark-theme] .ti-seg-btn[aria-pressed=true],[data-ds-dark-theme] .ti-seg-btn[aria-pressed=true]{background:var(--dsw-alias-bg-layer-2,#262628)}
+.ti-bg-card{display:flex;flex-direction:column;gap:6px;padding:6px;border:1px solid var(--dsw-alias-border-l3);border-radius:10px;background:var(--dsw-alias-bg-layer-1,transparent);color:inherit;font:inherit;cursor:pointer;text-align:left;transition:border-color 120ms ease,transform 100ms ease}
+.ti-bg-card[aria-pressed=true]{border-color:var(--ti-accent,var(--dsw-alias-state-business-primary));box-shadow:0 0 0 1px var(--ti-accent,var(--dsw-alias-state-business-primary))}
+.ti-bg-swatch{width:100%;height:56px;border-radius:6px;border:1px solid rgba(128,128,128,.18)}
+.ti-bg-card-foot{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 2px;font-size:12px;font-weight:500}
+.ti-dropzone{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:18px 14px;border:1.5px dashed var(--dsw-alias-border-l3);border-radius:10px;background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.02));text-align:center;transition:border-color 120ms ease,background-color 120ms ease}
+.ti-dropzone[data-drag=true]{border-color:var(--ti-accent,var(--dsw-alias-state-business-primary));background:color-mix(in srgb,var(--ti-accent,var(--dsw-alias-state-business-primary,#4d6bfe)) 8%,transparent)}
+.ti-bg-thumb-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px;border:1px solid var(--dsw-alias-border-l3);border-radius:10px;background:var(--dsw-alias-bg-layer-1,transparent)}
+.ti-bg-thumb{width:96px;height:56px;border-radius:6px;object-fit:cover;border:1px solid rgba(128,128,128,.2);flex:none}
+.ti-slider-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:620px){.ti-slider-grid{grid-template-columns:1fr}}
+.ti-slider-row{display:grid;gap:6px}
+.ti-slider-head{display:flex;align-items:center;justify-content:space-between;font-size:12px}
+.ti-slider-val{font-variant-numeric:tabular-nums;font-weight:600;color:var(--ti-accent,var(--dsw-alias-state-business-primary))}
+.ti-range{width:100%;accent-color:var(--ti-accent,var(--dsw-alias-state-business-primary));cursor:pointer}
+.ti-switch-row{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.ti-switch-copy{display:grid;gap:2px;min-width:0}
+.ti-switch-title{font-size:13.5px;font-weight:600;color:var(--dsw-alias-label-primary)}
+.ti-switch-desc{font-size:12px;color:var(--dsw-alias-label-secondary)}
+.ti-switch{position:relative;flex:none;width:42px;height:24px;padding:0;border:0;border-radius:999px;background:var(--dsw-alias-border-l3,#9ca3af);cursor:pointer;transition:background-color 140ms ease}
+.ti-switch[aria-checked=true]{background:var(--ti-accent,var(--dsw-alias-state-business-primary,#4d6bfe))}
+.ti-switch:disabled{opacity:.5;cursor:default}
+.ti-switch-knob{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#ffffff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform 140ms ease}
+.ti-switch[aria-checked=true] .ti-switch-knob{transform:translateX(18px)}
+.ti-feature-list{display:grid;gap:6px;margin:0;padding-left:18px;font-size:12.5px;color:var(--dsw-alias-label-secondary)}
+.ti-note{display:flex;align-items:flex-start;gap:8px;color:var(--dsw-alias-label-tertiary);font-size:12px;line-height:18px}
+.ti-note svg{flex:none;margin-top:2px}
+.ti-notice{padding:10px 12px;border-radius:var(--dsw-radius-md,8px);border:1px solid var(--dsw-alias-border-l3);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-secondary)}
 `;
 
-const heading = (name, label) => h('h3', null, h(Icon, { name }), label);
+const heading = (name, label) => h('h3', null, h(Icon, { name, size: 15 }), label);
 const note = text => h('p', { className: 'ti-note' }, h(Icon, { name: 'info', size: 14 }), text);
 
 const FONT_I18N_KEYS = Object.freeze({
@@ -64,6 +111,19 @@ function getPresetLabel(preset, locale) {
   return preset.label;
 }
 
+function getFontLabel(item, locale) {
+  const keys = FONT_I18N_KEYS[item.id];
+  return keys ? t(locale, keys.label) : item.label;
+}
+
+function isDarkThemeActive() {
+  if (typeof document === 'undefined') return false;
+  return Boolean(
+    document.body?.hasAttribute?.('data-ds-dark-theme') ||
+    document.documentElement?.hasAttribute?.('data-ds-dark-theme'),
+  );
+}
+
 export function mountSettings(ctx) {
   const sectionId = 'theme-integration';
 
@@ -76,26 +136,41 @@ export function mountSettings(ctx) {
       () => scope.getSnapshot(),
       () => scope.getSnapshot(),
     );
+    const fileInputRef = React.useRef(null);
+    const [activeTab, setActiveTab] = React.useState('brand');
     const [titleDraft, setTitleDraft] = React.useState(null);
     const [greetingDraft, setGreetingDraft] = React.useState(null);
+    const [fontDraft, setFontDraft] = React.useState(null);
+    const [bgUrlDraft, setBgUrlDraft] = React.useState(null);
+    const [opacityDraft, setOpacityDraft] = React.useState(null);
+    const [blurDraft, setBlurDraft] = React.useState(null);
+    const [dragOver, setDragOver] = React.useState(false);
+    const [uploading, setUploading] = React.useState(false);
     const [notice, setNotice] = React.useState(null);
     const [busy, setBusy] = React.useState(false);
 
     if (view === 'summary') return t(locale, 'sectionTitle');
 
-    const value = snapshot.value ?? {};
-    const brandPreset = value.brandPreset && BRAND_PRESET_META[value.brandPreset] ? value.brandPreset : 'deepseek';
-    const customTitle = typeof value.customTitle === 'string' ? value.customTitle : '';
-    const customGreeting = typeof value.customGreeting === 'string' ? value.customGreeting : '';
-    const fontStyle = value.fontStyle && FONT_STYLE_META[value.fontStyle] ? value.fontStyle : 'auto';
-    const enhancedModelPicker = value.enhancedModelPicker !== false;
-    const disabled = busy || snapshot.status !== 'ready' || !snapshot.writable;
-    const draftTitle = titleDraft ?? customTitle;
-    const draftGreeting = greetingDraft ?? customGreeting;
+    const cfg = normalizeThemeConfig(snapshot.value);
+    const brandPreset = BRAND_PRESET_META[cfg.brandPreset] ? cfg.brandPreset : 'deepseek';
+    const fontStyle = FONT_STYLE_META[cfg.fontStyle] ? cfg.fontStyle : 'auto';
+    const bgPreset = BACKGROUND_PRESET_META[cfg.backgroundPreset] ? cfg.backgroundPreset : 'aurora';
+    const disabled = busy || uploading || snapshot.status !== 'ready' || !snapshot.writable;
+    const draftTitle = titleDraft ?? cfg.customTitle;
+    const draftGreeting = greetingDraft ?? cfg.customGreeting;
+    const draftFont = fontDraft ?? cfg.customFontFamily;
+    const draftBgUrl = bgUrlDraft ?? cfg.backgroundUrl;
+    const displayOpacity = opacityDraft ?? cfg.backgroundOpacity;
+    const displayBlur = blurDraft ?? cfg.backgroundBlur;
+
     const presetMeta = BRAND_PRESET_META[brandPreset];
+    const fontMeta = FONT_STYLE_META[fontStyle];
     const presetGreeting =
       resolveHeroGreeting({ preset: presetMeta, customGreeting: '' }, { isZh }) ??
       t(locale, 'defaultGreetingFallback');
+    const previewTitle = draftTitle.trim() || presetMeta.title;
+    const previewGreeting = draftGreeting.trim() || presetGreeting;
+    const dark = isDarkThemeActive();
 
     async function mutate(operations, successNotice) {
       if (disabled) return false;
@@ -104,7 +179,7 @@ export function mountSettings(ctx) {
       try {
         const ok = await scope.mutate(operations, snapshot.revision);
         if (!ok) throw new Error('mutate failed');
-        setNotice({ text: successNotice, error: false });
+        if (successNotice) setNotice({ text: successNotice, error: false });
         return true;
       } catch {
         setNotice({ text: t(locale, 'saveFailed'), error: true });
@@ -134,12 +209,117 @@ export function mountSettings(ctx) {
       return ok;
     };
 
-    return h('div', { className: 'ti-settings' },
-      h('header', null,
-        h('h2', null, t(locale, 'sectionTitle')),
-        h('p', { className: 'ti-note' }, t(locale, 'settingsSubtitle'))),
+    const applyCustomFont = async () => {
+      const next = draftFont.trim();
+      const ok = await mutate(
+        [{ op: 'set', path: ['customFontFamily'], value: next }],
+        next ? t(locale, 'fontCustomSaved', { value: next }) : t(locale, 'fontCustomCleared'),
+      );
+      if (ok) setFontDraft(null);
+      return ok;
+    };
+
+    const applyBgUrl = async () => {
+      const next = draftBgUrl.trim();
+      if (!next || !isSafeBackgroundUrl(next) || !/^https?:\/\//i.test(next)) {
+        setNotice({ text: t(locale, 'bgUrlInvalid'), error: true });
+        return false;
+      }
+      const ok = await mutate([
+        { op: 'set', path: ['backgroundUrl'], value: next },
+        { op: 'set', path: ['backgroundMode'], value: 'url' },
+      ], t(locale, 'bgUrlSaved'));
+      if (ok) setBgUrlDraft(null);
+      return ok;
+    };
+
+    const handleUploadFile = async file => {
+      if (!file || disabled) return;
+      setUploading(true);
+      setNotice(null);
+      try {
+        const res = await fetch('/dsh-theme-integration/bg/upload', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'content-type': file.type || 'application/octet-stream' },
+          body: file,
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data?.url) {
+          throw new Error(data?.error || `HTTP ${res.status}`);
+        }
+        const prevImage = cfg.backgroundImage;
+        const ok = await scope.mutate([
+          { op: 'set', path: ['backgroundImage'], value: data.url },
+          { op: 'set', path: ['backgroundMode'], value: 'image' },
+        ], snapshot.revision);
+        if (!ok) throw new Error('mutate failed');
+        if (prevImage && prevImage !== data.url && prevImage.startsWith('/dsh-theme-integration/bg/file/')) {
+          fetch(prevImage, { method: 'DELETE', credentials: 'same-origin' }).catch(() => {});
+        }
+        setNotice({ text: t(locale, 'bgUploadDone'), error: false });
+      } catch (error) {
+        setNotice({ text: t(locale, 'bgUploadFailed', { reason: error?.message || 'unknown' }), error: true });
+      } finally {
+        setUploading(false);
+        if (fileInputRef.current) fileInputRef.current.value = '';
+      }
+    };
+
+    const removeUploadedImage = async () => {
+      const prevImage = cfg.backgroundImage;
+      const ok = await mutate([
+        { op: 'set', path: ['backgroundImage'], value: '' },
+        { op: 'set', path: ['backgroundMode'], value: 'none' },
+      ], t(locale, 'bgModeSaved'));
+      if (ok && prevImage && prevImage.startsWith('/dsh-theme-integration/bg/file/')) {
+        fetch(prevImage, { method: 'DELETE', credentials: 'same-origin' }).catch(() => {});
+      }
+    };
+
+    const resetAll = async () => {
+      const ok = await mutate(
+        Object.entries(DEFAULT_THEME_CONFIG).map(([key, value]) => ({ op: 'set', path: [key], value })),
+        t(locale, 'resetAllDone'),
+      );
+      if (ok) {
+        setTitleDraft(null);
+        setGreetingDraft(null);
+        setFontDraft(null);
+        setBgUrlDraft(null);
+        setOpacityDraft(null);
+        setBlurDraft(null);
+      }
+    };
+
+    const tabs = [
+      { id: 'brand', icon: 'palette', label: t(locale, 'tabBrand') },
+      { id: 'font', icon: 'type', label: t(locale, 'tabFont') },
+      { id: 'background', icon: 'image', label: t(locale, 'tabBackground') },
+      { id: 'picker', icon: 'sliders', label: t(locale, 'tabPicker') },
+    ];
+
+    const bgModes = [
+      { id: 'none', label: t(locale, 'bgModeNone') },
+      { id: 'preset', label: t(locale, 'bgModePreset') },
+      { id: 'image', label: t(locale, 'bgModeImage') },
+      { id: 'url', label: t(locale, 'bgModeUrl') },
+    ];
+
+    const bgFits = [
+      { id: 'cover', label: t(locale, 'bgFitCover') },
+      { id: 'contain', label: t(locale, 'bgFitContain') },
+      { id: 'tile', label: t(locale, 'bgFitTile') },
+    ];
+
+    const renderBrandTab = () => h('div', { className: 'ti-panel', role: 'tabpanel' },
       h('section', { className: 'ti-section' },
         heading('palette', t(locale, 'brandHeading')),
+        h('div', { className: 'ti-preview-card', 'aria-label': t(locale, 'brandPreviewLabel') },
+          h('div', { className: 'ti-preview-brand' },
+            h(BrandIcon, { brand: presetMeta.iconBrand, size: 26 }),
+            h('span', { className: 'ti-preview-title' }, previewTitle)),
+          h('span', { className: 'ti-preview-greeting' }, previewGreeting)),
         h('div', { className: 'ti-presets', role: 'group', 'aria-label': t(locale, 'brandGroupAria') },
           ...BRAND_PRESET_LIST.map(preset => {
             const selected = brandPreset === preset.id;
@@ -159,73 +339,79 @@ export function mountSettings(ctx) {
             h('span', { className: 'ti-preset-name' }, presetLabel),
             selected ? h(Icon, { name: 'check', size: 14, className: 'ti-preset-check' }) : null);
           })),
-        h('div', { className: 'ti-inline' },
-          h('input', {
-            type: 'text',
-            className: 'ti-title-input',
-            'aria-label': t(locale, 'customTitleAria'),
-            placeholder: t(locale, 'customTitlePlaceholder', { title: presetMeta.title }),
-            disabled,
-            value: draftTitle,
-            onChange: event => {
-              setTitleDraft(event.target.value);
-              setNotice(null);
-            },
-            onKeyDown: event => {
-              if (event.key === 'Enter') {
-                event.preventDefault();
-                applyTitle();
-              }
-            },
-          }),
-          h('button', {
-            type: 'button',
-            className: 'ti-btn ti-primary',
-            disabled,
-            onClick: applyTitle,
-          }, h(Icon, { name: 'check', size: 14 }), t(locale, 'applyTitle'))),
-        h('div', { className: 'ti-inline' },
-          h('input', {
-            type: 'text',
-            className: 'ti-title-input',
-            'aria-label': t(locale, 'customGreetingAria'),
-            placeholder: t(locale, 'customGreetingPlaceholder', { greeting: presetGreeting }),
-            disabled,
-            value: draftGreeting,
-            onChange: event => {
-              setGreetingDraft(event.target.value);
-              setNotice(null);
-            },
-            onKeyDown: event => {
-              if (event.key === 'Enter') {
-                event.preventDefault();
-                applyGreeting();
-              }
-            },
-          }),
-          h('button', {
-            type: 'button',
-            className: 'ti-btn ti-primary',
-            disabled,
-            onClick: applyGreeting,
-          }, h(Icon, { name: 'check', size: 14 }), t(locale, 'applyGreeting')),
-          h('button', {
-            type: 'button',
-            className: 'ti-btn',
-            disabled: disabled || (brandPreset === 'deepseek' && !customTitle && !draftTitle && !customGreeting && !draftGreeting),
-            onClick: async () => {
-              const ok = await mutate([
-                { op: 'set', path: ['brandPreset'], value: 'deepseek' },
-                { op: 'set', path: ['customTitle'], value: '' },
-                { op: 'set', path: ['customGreeting'], value: '' },
-              ], t(locale, 'resetDone'));
-              if (ok) {
-                setTitleDraft(null);
-                setGreetingDraft(null);
-              }
-            },
-          }, h(Icon, { name: 'refresh', size: 14 }), t(locale, 'resetDefault'))),
-        note(t(locale, 'brandNote'))),
+        h('div', { className: 'ti-field' },
+          h('span', { className: 'ti-field-label' }, t(locale, 'customTitleLabel')),
+          h('div', { className: 'ti-inline' },
+            h('input', {
+              type: 'text',
+              className: 'ti-title-input',
+              'aria-label': t(locale, 'customTitleAria'),
+              placeholder: t(locale, 'customTitlePlaceholder', { title: presetMeta.title }),
+              disabled,
+              value: draftTitle,
+              onChange: event => {
+                setTitleDraft(event.target.value);
+                setNotice(null);
+              },
+              onKeyDown: event => {
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  applyTitle();
+                }
+              },
+            }),
+            h('button', {
+              type: 'button',
+              className: 'ti-btn ti-primary',
+              disabled,
+              onClick: applyTitle,
+            }, h(Icon, { name: 'check', size: 14 }), t(locale, 'applyTitle')))),
+        h('div', { className: 'ti-field' },
+          h('span', { className: 'ti-field-label' }, t(locale, 'customGreetingLabel')),
+          h('div', { className: 'ti-inline' },
+            h('input', {
+              type: 'text',
+              className: 'ti-title-input',
+              'aria-label': t(locale, 'customGreetingAria'),
+              placeholder: t(locale, 'customGreetingPlaceholder', { greeting: presetGreeting }),
+              disabled,
+              value: draftGreeting,
+              onChange: event => {
+                setGreetingDraft(event.target.value);
+                setNotice(null);
+              },
+              onKeyDown: event => {
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  applyGreeting();
+                }
+              },
+            }),
+            h('button', {
+              type: 'button',
+              className: 'ti-btn ti-primary',
+              disabled,
+              onClick: applyGreeting,
+            }, h(Icon, { name: 'check', size: 14 }), t(locale, 'applyGreeting')),
+            h('button', {
+              type: 'button',
+              className: 'ti-btn',
+              disabled: disabled || (brandPreset === 'deepseek' && !cfg.customTitle && !draftTitle && !cfg.customGreeting && !draftGreeting),
+              onClick: async () => {
+                const ok = await mutate([
+                  { op: 'set', path: ['brandPreset'], value: 'deepseek' },
+                  { op: 'set', path: ['customTitle'], value: '' },
+                  { op: 'set', path: ['customGreeting'], value: '' },
+                ], t(locale, 'resetDone'));
+                if (ok) {
+                  setTitleDraft(null);
+                  setGreetingDraft(null);
+                }
+              },
+            }, h(Icon, { name: 'refresh', size: 14 }), t(locale, 'resetDefault')))),
+        note(t(locale, 'brandNote'))));
+
+    const renderFontTab = () => h('div', { className: 'ti-panel', role: 'tabpanel' },
       h('section', { className: 'ti-section' },
         heading('type', t(locale, 'fontHeading')),
         h('div', { className: 'ti-fonts', role: 'group', 'aria-label': t(locale, 'fontGroupAria') },
@@ -251,26 +437,288 @@ export function mountSettings(ctx) {
               h('span', { className: 'ti-font-label' }, itemLabel)),
             selected ? h(Icon, { name: 'check', size: 14, className: 'ti-preset-check' }) : null);
           })),
-        note(t(locale, 'fontNote'))),
-      h('section', { className: 'ti-section' },
-        heading('sliders', t(locale, 'pickerHeading')),
-        h('div', { className: 'ti-inline' },
-          h('label', null,
+        h('div', { className: 'ti-field' },
+          h('span', { className: 'ti-field-label' }, t(locale, 'customFontLabel')),
+          h('div', { className: 'ti-inline' },
             h('input', {
-              type: 'checkbox',
-              'aria-label': t(locale, 'pickerToggleAria'),
+              type: 'text',
+              className: 'ti-title-input',
+              'aria-label': t(locale, 'customFontAria'),
+              placeholder: t(locale, 'customFontPlaceholder'),
               disabled,
-              checked: enhancedModelPicker,
+              value: draftFont,
               onChange: event => {
-                const next = event.target.checked;
-                mutate(
-                  [{ op: 'set', path: ['enhancedModelPicker'], value: next }],
-                  t(locale, next ? 'pickerEnabled' : 'pickerDisabled'),
-                );
+                setFontDraft(event.target.value);
+                setNotice(null);
+              },
+              onKeyDown: event => {
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  applyCustomFont();
+                }
               },
             }),
-            h('span', null, t(locale, 'pickerToggleLabel')))),
-        note(t(locale, 'pickerNote'))),
+            h('button', {
+              type: 'button',
+              className: 'ti-btn ti-primary',
+              disabled,
+              onClick: applyCustomFont,
+            }, h(Icon, { name: 'check', size: 14 }), t(locale, 'applyFont')),
+            cfg.customFontFamily || draftFont
+              ? h('button', {
+                type: 'button',
+                className: 'ti-btn',
+                disabled,
+                onClick: async () => {
+                  const ok = await mutate(
+                    [{ op: 'set', path: ['customFontFamily'], value: '' }],
+                    t(locale, 'fontCustomCleared'),
+                  );
+                  if (ok) setFontDraft(null);
+                },
+              }, t(locale, 'clearFont'))
+              : null)),
+        note(t(locale, 'fontNote'))));
+
+    const renderBackgroundTab = () => h('div', { className: 'ti-panel', role: 'tabpanel' },
+      h('section', { className: 'ti-section' },
+        heading('image', t(locale, 'bgHeading')),
+        h('div', { className: 'ti-seg', role: 'group', 'aria-label': t(locale, 'bgModeAria') },
+          ...bgModes.map(mode => h('button', {
+            key: mode.id,
+            type: 'button',
+            className: 'ti-seg-btn',
+            disabled,
+            'aria-pressed': cfg.backgroundMode === mode.id,
+            onClick: () => mutate(
+              [{ op: 'set', path: ['backgroundMode'], value: mode.id }],
+              t(locale, 'bgModeSaved'),
+            ),
+          }, mode.label))),
+
+        cfg.backgroundMode === 'preset' && h('div', { className: 'ti-field' },
+          h('span', { className: 'ti-field-label' }, t(locale, 'bgPresetsHeading')),
+          h('div', { className: 'ti-bg-presets', role: 'group', 'aria-label': t(locale, 'bgPresetsAria') },
+            ...BACKGROUND_PRESET_LIST.map(item => {
+              const selected = bgPreset === item.id;
+              return h('button', {
+                key: item.id,
+                type: 'button',
+                className: 'ti-bg-card',
+                disabled,
+                'aria-pressed': selected,
+                onClick: () => mutate([
+                  { op: 'set', path: ['backgroundMode'], value: 'preset' },
+                  { op: 'set', path: ['backgroundPreset'], value: item.id },
+                ], t(locale, 'bgModeSaved')),
+              },
+              h('span', { className: 'ti-bg-swatch', style: { backgroundImage: dark ? item.dark : item.light } }),
+              h('span', { className: 'ti-bg-card-foot' },
+                h('span', null, isZh ? item.label : item.labelEn),
+                selected ? h(Icon, { name: 'check', size: 13, className: 'ti-preset-check' }) : null));
+            }))),
+
+        cfg.backgroundMode === 'image' && h('div', { className: 'ti-field' },
+          h('input', {
+            ref: fileInputRef,
+            type: 'file',
+            accept: 'image/png,image/jpeg,image/webp,image/gif,image/avif',
+            style: { display: 'none' },
+            onChange: event => handleUploadFile(event.target.files?.[0]),
+          }),
+          h('div', {
+            className: 'ti-dropzone',
+            'data-drag': dragOver ? 'true' : undefined,
+            onDragOver: event => {
+              event.preventDefault();
+              setDragOver(true);
+            },
+            onDragLeave: () => setDragOver(false),
+            onDrop: event => {
+              event.preventDefault();
+              setDragOver(false);
+              handleUploadFile(event.dataTransfer?.files?.[0]);
+            },
+          },
+          h(Icon, { name: 'upload', size: 22 }),
+          h('strong', null, uploading ? t(locale, 'bgUploading') : t(locale, 'bgUploadTitle')),
+          h('p', { className: 'ti-note' }, t(locale, 'bgUploadHint')),
+          h('button', {
+            type: 'button',
+            className: 'ti-btn ti-primary',
+            disabled,
+            onClick: () => fileInputRef.current?.click?.(),
+          }, h(Icon, { name: 'upload', size: 14 }), t(locale, 'bgUploadButton'))),
+          cfg.backgroundImage && h('div', { className: 'ti-bg-thumb-row' },
+            h('img', { className: 'ti-bg-thumb', src: cfg.backgroundImage, alt: '' }),
+            h('button', {
+              type: 'button',
+              className: 'ti-btn',
+              disabled,
+              onClick: removeUploadedImage,
+            }, h(Icon, { name: 'trash', size: 14 }), t(locale, 'bgClearImage')))),
+
+        cfg.backgroundMode === 'url' && h('div', { className: 'ti-field' },
+          h('span', { className: 'ti-field-label' }, t(locale, 'bgUrlLabel')),
+          h('div', { className: 'ti-inline' },
+            h('input', {
+              type: 'url',
+              className: 'ti-title-input',
+              'aria-label': t(locale, 'bgUrlAria'),
+              placeholder: t(locale, 'bgUrlPlaceholder'),
+              disabled,
+              value: draftBgUrl,
+              onChange: event => {
+                setBgUrlDraft(event.target.value);
+                setNotice(null);
+              },
+              onKeyDown: event => {
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  applyBgUrl();
+                }
+              },
+            }),
+            h('button', {
+              type: 'button',
+              className: 'ti-btn ti-primary',
+              disabled,
+              onClick: applyBgUrl,
+            }, h(Icon, { name: 'link', size: 14 }), t(locale, 'bgApplyUrl')))),
+
+        cfg.backgroundMode !== 'none' && h('div', { className: 'ti-field' },
+          h('span', { className: 'ti-field-label' }, t(locale, 'bgStyleHeading')),
+          (cfg.backgroundMode === 'image' || cfg.backgroundMode === 'url') && h('div', { className: 'ti-inline' },
+            h('span', { className: 'ti-field-label' }, t(locale, 'bgFitLabel')),
+            h('div', { className: 'ti-seg', role: 'group', 'aria-label': t(locale, 'bgFitLabel') },
+              ...bgFits.map(fit => h('button', {
+                key: fit.id,
+                type: 'button',
+                className: 'ti-seg-btn',
+                disabled,
+                'aria-pressed': cfg.backgroundFit === fit.id,
+                onClick: () => mutate(
+                  [{ op: 'set', path: ['backgroundFit'], value: fit.id }],
+                  t(locale, 'bgModeSaved'),
+                ),
+              }, fit.label)))),
+          h('div', { className: 'ti-slider-grid' },
+            h('label', { className: 'ti-slider-row' },
+              h('span', { className: 'ti-slider-head' },
+                h('span', null, t(locale, 'bgOpacityLabel')),
+                h('span', { className: 'ti-slider-val' }, `${displayOpacity}%`)),
+              h('input', {
+                type: 'range',
+                className: 'ti-range',
+                min: 0,
+                max: 100,
+                step: 1,
+                disabled,
+                'aria-label': t(locale, 'bgOpacityLabel'),
+                value: displayOpacity,
+                onChange: event => setOpacityDraft(Number(event.target.value)),
+                onPointerUp: event => {
+                  const val = Number(event.currentTarget.value);
+                  mutate([{ op: 'set', path: ['backgroundOpacity'], value: val }]).then(ok => {
+                    if (ok) setOpacityDraft(null);
+                  });
+                },
+                onBlur: event => {
+                  if (opacityDraft === null) return;
+                  const val = Number(event.currentTarget.value);
+                  mutate([{ op: 'set', path: ['backgroundOpacity'], value: val }]).then(ok => {
+                    if (ok) setOpacityDraft(null);
+                  });
+                },
+              })),
+            h('label', { className: 'ti-slider-row' },
+              h('span', { className: 'ti-slider-head' },
+                h('span', null, t(locale, 'bgBlurLabel')),
+                h('span', { className: 'ti-slider-val' }, `${displayBlur}px`)),
+              h('input', {
+                type: 'range',
+                className: 'ti-range',
+                min: 0,
+                max: 24,
+                step: 1,
+                disabled,
+                'aria-label': t(locale, 'bgBlurLabel'),
+                value: displayBlur,
+                onChange: event => setBlurDraft(Number(event.target.value)),
+                onPointerUp: event => {
+                  const val = Number(event.currentTarget.value);
+                  mutate([{ op: 'set', path: ['backgroundBlur'], value: val }]).then(ok => {
+                    if (ok) setBlurDraft(null);
+                  });
+                },
+                onBlur: event => {
+                  if (blurDraft === null) return;
+                  const val = Number(event.currentTarget.value);
+                  mutate([{ op: 'set', path: ['backgroundBlur'], value: val }]).then(ok => {
+                    if (ok) setBlurDraft(null);
+                  });
+                },
+              })))),
+        note(t(locale, 'bgNote'))));
+
+    const renderPickerTab = () => h('div', { className: 'ti-panel', role: 'tabpanel' },
+      h('section', { className: 'ti-section' },
+        heading('sliders', t(locale, 'pickerHeading')),
+        h('div', { className: 'ti-switch-row' },
+          h('div', { className: 'ti-switch-copy' },
+            h('span', { className: 'ti-switch-title' }, t(locale, 'pickerToggleLabel')),
+            h('span', { className: 'ti-switch-desc' }, t(locale, 'pickerToggleDesc'))),
+          h('button', {
+            type: 'button',
+            role: 'switch',
+            className: 'ti-switch',
+            'aria-label': t(locale, 'pickerToggleAria'),
+            'aria-checked': cfg.enhancedModelPicker,
+            disabled,
+            onClick: () => {
+              const next = !cfg.enhancedModelPicker;
+              mutate(
+                [{ op: 'set', path: ['enhancedModelPicker'], value: next }],
+                t(locale, next ? 'pickerEnabled' : 'pickerDisabled'),
+              );
+            },
+          }, h('span', { className: 'ti-switch-knob' }))),
+        h('div', { className: 'ti-field' },
+          h('span', { className: 'ti-field-label' }, t(locale, 'pickerShortcutsHeading')),
+          h('ul', { className: 'ti-feature-list' },
+            h('li', null, t(locale, 'pickerFeature1')),
+            h('li', null, t(locale, 'pickerFeature2')),
+            h('li', null, t(locale, 'pickerFeature3')))),
+        note(t(locale, 'pickerNote'))));
+
+    return h('div', { className: 'ti-settings' },
+      h('header', { className: 'ti-settings-head' },
+        h('div', { className: 'ti-settings-title-wrap' },
+          h('h2', null, t(locale, 'sectionTitle')),
+          h('p', { className: 'ti-note' }, t(locale, 'settingsSubtitle')),
+          h('div', { className: 'ti-settings-badges' },
+            h('span', { className: 'ti-badge' }, h(BrandIcon, { brand: presetMeta.iconBrand, size: 12 }), previewTitle),
+            h('span', { className: 'ti-badge' }, h(Icon, { name: 'type', size: 11 }), cfg.customFontFamily || getFontLabel(fontMeta, locale)),
+            h('span', { className: 'ti-badge' }, h(Icon, { name: 'image', size: 11 }), cfg.backgroundMode === 'none' ? t(locale, 'statusBgOff') : t(locale, 'statusBgOn')))),
+        h('button', {
+          type: 'button',
+          className: 'ti-btn',
+          disabled,
+          onClick: resetAll,
+        }, h(Icon, { name: 'refresh', size: 13 }), t(locale, 'resetAll'))),
+      h('nav', { className: 'ti-tabs', role: 'tablist', 'aria-label': t(locale, 'tabsAria') },
+        ...tabs.map(tab => h('button', {
+          key: tab.id,
+          type: 'button',
+          role: 'tab',
+          className: 'ti-tab',
+          'aria-selected': activeTab === tab.id,
+          onClick: () => setActiveTab(tab.id),
+        }, h(Icon, { name: tab.icon, size: 14 }), tab.label))),
+      activeTab === 'brand' && renderBrandTab(),
+      activeTab === 'font' && renderFontTab(),
+      activeTab === 'background' && renderBackgroundTab(),
+      activeTab === 'picker' && renderPickerTab(),
       notice ? h('p', { className: 'ti-note ti-notice', role: 'status' },
         h(Icon, { name: notice.error ? 'warning' : 'check', size: 14 }),
         notice.text) : null);

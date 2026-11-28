@@ -1,9 +1,9 @@
 {
   "name": "dsh-theme-integration",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "type": "module",
   "license": "MIT",
-  "description": "DSH theme & UI integration plugin: brand identity replacement (Claude, ChatGPT, Codex, Antigravity, Cursor), bundled web fonts, hero greeting customization, and Claude-style model picker.",
+  "description": "DSH theme & UI integration plugin: refactored 4-tab settings & command-style model picker, brand presets, complete global font replacement, and custom backgrounds.",
   "engines": {
     "node": ">=24.9"
   },

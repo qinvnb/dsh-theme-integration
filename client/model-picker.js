@@ -16,6 +16,24 @@ import { useManagedStyle } from './style-manager.js';
 
 const h = React.createElement;
 
+const VENDOR_LABELS = Object.freeze({
+  claude: 'Claude',
+  openai: 'OpenAI',
+  gemini: 'Gemini',
+  deepseek: 'DeepSeek',
+  grok: 'Grok',
+  kimi: 'Kimi',
+  glm: 'GLM',
+  qwen: 'Qwen',
+  llama: 'Llama',
+  mistral: 'Mistral',
+  minimax: 'MiniMax',
+  doubao: 'Doubao',
+  cursor: 'Cursor',
+  antigravity: 'Antigravity',
+  generic: 'Other',
+});
+
 const pickerStyles = `
 .ti-mp-seat{display:inline-flex;align-items:center;gap:2px;height:28px;min-width:0;max-width:100%;font:inherit;color:var(--dsw-alias-label-secondary)}
 .ti-mp-seat .ti-popup>summary{height:28px;min-height:28px;padding:0 8px;gap:6px;border-radius:7px;font-size:13px;line-height:20px;font-weight:500;color:var(--dsw-alias-label-primary);transition:background-color 120ms ease,color 120ms ease}
@@ -25,31 +43,41 @@ const pickerStyles = `
 .ti-mp-effort-trigger[data-effort-accent=medium],.ti-mp-effort-trigger[data-effort-accent=high]{color:var(--ti-accent,var(--dsw-alias-state-business-primary,#d97757))}
 .ti-mp-effort-trigger[data-effort-accent=apex]{color:#8b7ad0}
 .ti-mp-chev{width:13px!important;height:13px!important;color:var(--dsw-alias-label-tertiary);flex:none}
-.ti-mp-model-popup>.ti-popup-panel{width:296px;padding:6px;border:1px solid var(--dsw-alias-border-l1,#e5e7eb);border-radius:12px;background:var(--dsw-alias-bg-layer-1,#ffffff);box-shadow:0 10px 32px rgba(15,23,42,.12),0 2px 8px rgba(15,23,42,.06)}
-.ti-mp-effort-popup>.ti-popup-panel{width:268px;padding:8px 10px 9px;border:1px solid var(--dsw-alias-border-l1,#e5e7eb);border-radius:12px;background:var(--dsw-alias-bg-layer-1,#ffffff);box-shadow:0 10px 32px rgba(15,23,42,.12),0 2px 8px rgba(15,23,42,.06)}
-body[data-ds-dark-theme] .ti-mp-model-popup>.ti-popup-panel,body[data-ds-dark-theme] .ti-mp-effort-popup>.ti-popup-panel,[data-ds-dark-theme] .ti-mp-model-popup>.ti-popup-panel,[data-ds-dark-theme] .ti-mp-effort-popup>.ti-popup-panel{background:var(--dsw-alias-bg-layer-2,#262628);border-color:var(--dsw-alias-border-l2,#3a3a3d);box-shadow:0 8px 28px rgba(0,0,0,.65),0 2px 8px rgba(0,0,0,.45)}
-.ti-mp-menu{display:flex;flex-direction:column;min-width:0}
-.ti-mp-search-wrap{position:relative;display:flex;align-items:center;margin:2px 2px 6px}
-.ti-mp-search-wrap>svg{position:absolute;left:9px;width:13px;height:13px;color:var(--dsw-alias-label-tertiary);pointer-events:none}
-.ti-mp-search{width:100%;height:30px;box-sizing:border-box;padding:0 9px 0 28px;border:1px solid transparent;border-radius:7px;background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.05));color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;outline:none;transition:border-color 120ms ease,background-color 120ms ease}
+.ti-mp-model-popup>.ti-popup-panel{width:324px;padding:0;overflow:hidden;border:1px solid var(--dsw-alias-border-l1,#e5e7eb);border-radius:13px;background:var(--dsw-alias-bg-layer-1,#ffffff);box-shadow:0 12px 34px rgba(15,23,42,.14),0 2px 8px rgba(15,23,42,.06)}
+.ti-mp-effort-popup>.ti-popup-panel{width:272px;padding:10px 12px 11px;border:1px solid var(--dsw-alias-border-l1,#e5e7eb);border-radius:13px;background:var(--dsw-alias-bg-layer-1,#ffffff);box-shadow:0 12px 34px rgba(15,23,42,.14),0 2px 8px rgba(15,23,42,.06)}
+body[data-ds-dark-theme] .ti-mp-model-popup>.ti-popup-panel,body[data-ds-dark-theme] .ti-mp-effort-popup>.ti-popup-panel,[data-ds-dark-theme] .ti-mp-model-popup>.ti-popup-panel,[data-ds-dark-theme] .ti-mp-effort-popup>.ti-popup-panel{background:var(--dsw-alias-bg-layer-2,#262628);border-color:var(--dsw-alias-border-l2,#3a3a3d);box-shadow:0 10px 30px rgba(0,0,0,.68),0 2px 8px rgba(0,0,0,.45)}
+.ti-mp-menu{display:flex;flex-direction:column;min-width:0;max-height:inherit}
+.ti-mp-head{display:flex;flex-direction:column;gap:6px;padding:8px 8px 6px;border-bottom:1px solid var(--dsw-alias-border-l1,rgba(128,128,128,.14))}
+.ti-mp-search-wrap{position:relative;display:flex;align-items:center}
+.ti-mp-search-wrap>.ti-mp-search-icon{position:absolute;left:9px;width:13px;height:13px;color:var(--dsw-alias-label-tertiary);pointer-events:none}
+.ti-mp-search{width:100%;height:32px;box-sizing:border-box;padding:0 28px 0 28px;border:1px solid transparent;border-radius:8px;background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.05));color:var(--dsw-alias-label-primary);font:inherit;font-size:12.5px;outline:none;transition:border-color 120ms ease,background-color 120ms ease}
 .ti-mp-search:focus{border-color:var(--ti-accent,var(--dsw-alias-border-l3));background:var(--dsw-alias-bg-layer-1,#ffffff)}
 body[data-ds-dark-theme] .ti-mp-search:focus{background:var(--dsw-alias-bg-layer-3,#323236)}
-.ti-mp-list{display:flex;flex-direction:column;gap:2px;max-height:336px;overflow-y:auto;padding:1px}
+.ti-mp-clear{position:absolute;right:5px;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;padding:0;border:0;border-radius:5px;background:transparent;color:var(--dsw-alias-label-tertiary);cursor:pointer}
+.ti-mp-clear:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.08));color:var(--dsw-alias-label-primary)}
+.ti-mp-pills{display:flex;align-items:center;gap:4px;overflow-x:auto;scrollbar-width:none;padding-bottom:1px}
+.ti-mp-pills::-webkit-scrollbar{display:none}
+.ti-mp-pill{display:inline-flex;align-items:center;gap:4px;flex:none;height:24px;padding:0 8px;border:1px solid transparent;border-radius:999px;background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.04));color:var(--dsw-alias-label-secondary);font:inherit;font-size:11px;font-weight:500;cursor:pointer;transition:background-color 100ms ease,color 100ms ease,border-color 100ms ease}
+.ti-mp-pill:hover{color:var(--dsw-alias-label-primary)}
+.ti-mp-pill[aria-pressed=true]{border-color:color-mix(in srgb,var(--ti-accent,var(--dsw-alias-state-business-primary,#d97757)) 55%,transparent);background:color-mix(in srgb,var(--ti-accent,var(--dsw-alias-state-business-primary,#d97757)) 12%,transparent);color:var(--dsw-alias-label-primary)}
+.ti-mp-list{display:flex;flex-direction:column;gap:2px;max-height:320px;overflow-y:auto;padding:6px}
 .ti-mp-rule{display:flex;align-items:center;gap:6px;margin:6px 6px 3px;flex:none}
 .ti-mp-rule:first-child{margin-top:2px}
 .ti-mp-rule-name{flex:none;font-size:11px;line-height:14px;font-weight:500;color:var(--dsw-alias-label-tertiary,#91888a);letter-spacing:.02em}
 .ti-mp-rule:after{content:"";flex:1;height:0;border-top:1px solid var(--dsw-alias-border-l1,#e9e9e9)}
-.ti-mp-item{display:flex;align-items:center;gap:9px;width:100%;min-height:32px;padding:5px 8px;border:0;border-radius:7px;background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:13px;line-height:18px;text-align:left;cursor:pointer;box-sizing:border-box;transition:background-color 100ms ease,box-shadow 100ms ease}
+.ti-mp-item{display:flex;align-items:center;gap:9px;width:100%;min-height:34px;padding:6px 8px;border:0;border-radius:8px;background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:13px;line-height:18px;text-align:left;cursor:pointer;box-sizing:border-box;transition:background-color 100ms ease,box-shadow 100ms ease}
 .ti-mp-item:hover,.ti-mp-item[aria-selected=true]{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.06))}
-.ti-mp-item[data-highlighted=true]{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.08));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ti-accent,var(--dsw-alias-state-business-primary,#d97757)) 45%,transparent)}
+.ti-mp-item[data-highlighted=true]{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.08));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ti-accent,var(--dsw-alias-state-business-primary,#d97757)) 48%,transparent)}
 .ti-mp-item:focus-visible{outline:2px solid var(--ti-accent,var(--dsw-alias-state-business-primary,#d97757));outline-offset:-1px}
 .ti-mp-item-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
-.ti-mp-item-line{display:flex;align-items:center;gap:6px;min-width:0}
+.ti-mp-item-line{display:flex;align-items:center;gap:5px;min-width:0}
 .ti-mp-item-name{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
 .ti-mp-item-tag{flex:none;padding:0 5px;border-radius:4px;background:var(--dsw-alias-interactive-bg-hover-solid,rgba(0,0,0,.08));color:var(--dsw-alias-label-secondary);font-size:10px;font-weight:500;line-height:16px}
+.ti-mp-item-tag-reason{background:color-mix(in srgb,var(--ti-accent,var(--dsw-alias-state-business-primary,#d97757)) 14%,transparent);color:var(--ti-accent,var(--dsw-alias-state-business-primary,#d97757))}
 .ti-mp-item-desc{font-size:11px;line-height:14px;color:var(--dsw-alias-label-tertiary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ti-mp-item-check{flex:none;color:var(--ti-accent,var(--dsw-alias-state-business-primary,#d97757))}
-.ti-mp-empty{padding:16px 8px;text-align:center;font-size:12px;color:var(--dsw-alias-label-tertiary)}
+.ti-mp-empty{padding:20px 8px;text-align:center;font-size:12px;color:var(--dsw-alias-label-tertiary)}
+.ti-mp-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-top:1px solid var(--dsw-alias-border-l1,rgba(128,128,128,.14));font-size:10.5px;line-height:14px;color:var(--dsw-alias-label-tertiary)}
 .ti-mp-effort{display:flex;flex-direction:column;gap:4px;min-width:0;user-select:none;-webkit-user-select:none}
 .ti-mp-effort-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-width:0}
 .ti-mp-effort-label{font-size:12.5px;line-height:16px;color:var(--dsw-alias-label-secondary)}
@@ -225,6 +253,7 @@ export function ModelPicker({
   const searchInputRef = React.useRef(null);
   const optionRefs = React.useRef(new Map());
   const [query, setQuery] = React.useState('');
+  const [vendorFilter, setVendorFilter] = React.useState('all');
   const [menuOpen, setMenuOpen] = React.useState(false);
   const [activeIndex, setActiveIndex] = React.useState(0);
   const uiSessionKey = React.useSyncExternalStore(
@@ -265,11 +294,28 @@ export function ModelPicker({
   const effortState = resolveEffortState(snapshot, locale);
   const effortAccent = resolveEffortAccent(effortState);
 
+  const vendorCounts = new Map();
+  for (const group of groups) {
+    for (const model of group.models) {
+      const brand = detectModelBrand(model.id, model.name, group.id);
+      vendorCounts.set(brand, (vendorCounts.get(brand) ?? 0) + 1);
+    }
+  }
+  const vendorPills = [...vendorCounts.entries()].map(([brand, count]) => ({
+    id: brand,
+    label: VENDOR_LABELS[brand] ?? brand,
+    count,
+  }));
+  const showVendorPills = vendorPills.length >= 2;
+  const activeVendorFilter = vendorFilter === 'all' || vendorCounts.has(vendorFilter) ? vendorFilter : 'all';
+
   const keyword = query.trim().toLowerCase();
   const filteredGroups = groups.map(group => {
     const models = group.models.filter(model => {
+      const brand = detectModelBrand(model.id, model.name, group.id);
+      if (activeVendorFilter !== 'all' && brand !== activeVendorFilter) return false;
       if (!keyword) return true;
-      const haystack = `${model.name ?? ''} ${model.id ?? ''} ${group.name ?? ''} ${group.id ?? ''}`.toLowerCase();
+      const haystack = `${model.name ?? ''} ${model.id ?? ''} ${group.name ?? ''} ${group.id ?? ''} ${brand}`.toLowerCase();
       return haystack.includes(keyword);
     });
     return { ...group, models };
@@ -307,6 +353,7 @@ export function ModelPicker({
       ...(defaultEffort === undefined ? {} : { reasoningEffort: defaultEffort }),
     })).catch(() => {});
     setQuery('');
+    setVendorFilter('all');
     close?.();
   };
 
@@ -331,6 +378,7 @@ export function ModelPicker({
       }
     } else {
       setQuery('');
+      setVendorFilter('all');
     }
   };
 
@@ -385,6 +433,7 @@ export function ModelPicker({
       ? t(locale, 'modelLocked')
       : undefined;
   const activeEffortLabel = formatEffortLabel(effortState.activeEffort, locale);
+  const showHeader = showSearch || showVendorPills;
 
   return h('span', { className: 'ti-mp-seat', 'data-ti-enhanced-model-picker': 'true' },
     h(Popup, {
@@ -404,25 +453,58 @@ export function ModelPicker({
       className: 'ti-mp-menu',
       onKeyDown: event => handleMenuKeyDown(event, close),
     },
-      showSearch && h('div', { className: 'ti-mp-search-wrap' },
-        h(Icon, { name: 'search', size: 13 }),
-        h('input', {
-          ref: searchInputRef,
-          type: 'search',
-          role: 'combobox',
-          className: 'ti-mp-search',
-          'aria-label': t(locale, 'searchModelsAria'),
-          'aria-expanded': menuOpen,
-          'aria-controls': listboxId,
-          'aria-activedescendant': highlightedOption?.optionId,
-          placeholder: t(locale, 'searchModelsPlaceholder'),
-          value: query,
-          disabled: isDisabled,
-          onChange: event => {
-            setQuery(event.target.value);
-            setActiveIndex(0);
+      showHeader && h('div', { className: 'ti-mp-head' },
+        showSearch && h('div', { className: 'ti-mp-search-wrap' },
+          h(Icon, { name: 'search', size: 13, className: 'ti-mp-search-icon' }),
+          h('input', {
+            ref: searchInputRef,
+            type: 'search',
+            role: 'combobox',
+            className: 'ti-mp-search',
+            'aria-label': t(locale, 'searchModelsAria'),
+            'aria-expanded': menuOpen,
+            'aria-controls': listboxId,
+            'aria-activedescendant': highlightedOption?.optionId,
+            placeholder: t(locale, 'searchModelsPlaceholder'),
+            value: query,
+            disabled: isDisabled,
+            onChange: event => {
+              setQuery(event.target.value);
+              setActiveIndex(0);
+            },
+          }),
+          query ? h('button', {
+            type: 'button',
+            className: 'ti-mp-clear',
+            'aria-label': t(locale, 'clearSearchAria'),
+            onClick: () => {
+              setQuery('');
+              setActiveIndex(0);
+              searchInputRef.current?.focus?.({ preventScroll: true });
+            },
+          }, h(Icon, { name: 'x', size: 12 })) : null),
+        showVendorPills && h('div', { className: 'ti-mp-pills', role: 'group', 'aria-label': t(locale, 'vendorFilterAria') },
+          h('button', {
+            type: 'button',
+            className: 'ti-mp-pill',
+            'aria-pressed': activeVendorFilter === 'all',
+            onClick: () => {
+              setVendorFilter('all');
+              setActiveIndex(0);
+            },
+          }, t(locale, 'allVendors')),
+          ...vendorPills.map(pill => h('button', {
+            key: pill.id,
+            type: 'button',
+            className: 'ti-mp-pill',
+            'aria-pressed': activeVendorFilter === pill.id,
+            onClick: () => {
+              setVendorFilter(pill.id);
+              setActiveIndex(0);
+            },
           },
-        })),
+          h(BrandIcon, { brand: pill.id, size: 12 }),
+          pill.label)))),
       h('div', { id: listboxId, className: 'ti-mp-list', role: 'listbox', 'aria-label': t(locale, 'modelListAria') },
         !filteredGroups.length
           ? h('div', { className: 'ti-mp-empty' }, groups.length ? t(locale, 'noMatchingModels') : t(locale, 'noAvailableModels'))
@@ -439,6 +521,7 @@ export function ModelPicker({
               const highlighted = flatIdx === highlightedIndex;
               const brand = detectModelBrand(model.id, model.name, group.id);
               const label = formatPickerModelName(model.name || model.id, group.id);
+              const hasReasoning = Array.isArray(model?.reasoning?.efforts) && model.reasoning.efforts.length > 0;
               return h('button', {
                 key,
                 id: option?.optionId,
@@ -462,11 +545,15 @@ export function ModelPicker({
               h('span', { className: 'ti-mp-item-copy' },
                 h('span', { className: 'ti-mp-item-line' },
                   h('span', { className: 'ti-mp-item-name' }, label),
-                  model.fast === true ? h('span', { className: 'ti-mp-item-tag' }, 'Fast') : null),
+                  model.fast === true ? h('span', { className: 'ti-mp-item-tag' }, 'Fast') : null,
+                  hasReasoning ? h('span', { className: 'ti-mp-item-tag ti-mp-item-tag-reason' }, t(locale, 'reasoningTag')) : null),
                 model.description ? h('span', { className: 'ti-mp-item-desc' }, model.description) : null),
               selected ? h(Icon, { name: 'check', size: 14, className: 'ti-mp-item-check' }) : null);
             }),
-          ].filter(Boolean))))),
+          ].filter(Boolean))),
+      h('div', { className: 'ti-mp-foot' },
+        h('span', null, t(locale, 'pickerFooterHint')),
+        h('span', null, t(locale, 'pickerCount', { count: flatOptions.length }))))),
     effortState.efforts.length > 0 && h(Popup, {
       className: 'ti-mp-effort-popup',
       label: disabledReason

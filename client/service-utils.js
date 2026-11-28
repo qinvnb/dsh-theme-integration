@@ -3,8 +3,25 @@ export const DEFAULT_THEME_CONFIG = Object.freeze({
   customTitle: '',
   customGreeting: '',
   fontStyle: 'auto',
+  customFontFamily: '',
+  backgroundMode: 'none',
+  backgroundPreset: 'aurora',
+  backgroundImage: '',
+  backgroundUrl: '',
+  backgroundFit: 'cover',
+  backgroundOpacity: 82,
+  backgroundBlur: 0,
   enhancedModelPicker: true,
 });
+
+const VALID_BG_MODES = new Set(['none', 'preset', 'image', 'url']);
+const VALID_BG_FITS = new Set(['cover', 'contain', 'tile']);
+
+function clampNumber(value, min, max, fallback) {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return fallback;
+  return Math.max(min, Math.min(max, Math.round(num)));
+}
 
 export function readService(scope, name) {
   if (typeof scope?.get === 'function') return scope.get(name);
@@ -29,8 +46,36 @@ export function normalizeThemeConfig(value) {
   const fontStyle = typeof value?.fontStyle === 'string' && value.fontStyle
     ? value.fontStyle
     : DEFAULT_THEME_CONFIG.fontStyle;
+  const customFontFamily = typeof value?.customFontFamily === 'string' ? value.customFontFamily : '';
+  const backgroundMode = VALID_BG_MODES.has(value?.backgroundMode)
+    ? value.backgroundMode
+    : DEFAULT_THEME_CONFIG.backgroundMode;
+  const backgroundPreset = typeof value?.backgroundPreset === 'string' && value.backgroundPreset
+    ? value.backgroundPreset
+    : DEFAULT_THEME_CONFIG.backgroundPreset;
+  const backgroundImage = typeof value?.backgroundImage === 'string' ? value.backgroundImage : '';
+  const backgroundUrl = typeof value?.backgroundUrl === 'string' ? value.backgroundUrl : '';
+  const backgroundFit = VALID_BG_FITS.has(value?.backgroundFit)
+    ? value.backgroundFit
+    : DEFAULT_THEME_CONFIG.backgroundFit;
+  const backgroundOpacity = clampNumber(value?.backgroundOpacity, 0, 100, DEFAULT_THEME_CONFIG.backgroundOpacity);
+  const backgroundBlur = clampNumber(value?.backgroundBlur, 0, 24, DEFAULT_THEME_CONFIG.backgroundBlur);
   const enhancedModelPicker = value?.enhancedModelPicker !== false;
-  return { brandPreset, customTitle, customGreeting, fontStyle, enhancedModelPicker };
+  return {
+    brandPreset,
+    customTitle,
+    customGreeting,
+    fontStyle,
+    customFontFamily,
+    backgroundMode,
+    backgroundPreset,
+    backgroundImage,
+    backgroundUrl,
+    backgroundFit,
+    backgroundOpacity,
+    backgroundBlur,
+    enhancedModelPicker,
+  };
 }
 
 export function watchThemeConfig(child, onChange) {

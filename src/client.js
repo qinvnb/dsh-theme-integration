@@ -36,12 +36,6 @@ __export(index_exports, {
 });
 module.exports = __toCommonJS(index_exports);
 
-// client/brand-identity.js
-var import_react2 = __toESM(require("react"), 1);
-
-// client/brand-icons.js
-var import_react = __toESM(require("react"), 1);
-
 // client/model-brands.js
 var EFFORT_LABELS_ZH = {
   off: "\u5173\u95ED",
@@ -251,12 +245,69 @@ function normalizeFontStyleId(raw) {
   if (raw === "sans") return "inter";
   return FONT_STYLE_META[raw] ? raw : "auto";
 }
+var BACKGROUND_PRESET_META = Object.freeze({
+  aurora: {
+    id: "aurora",
+    label: "\u6781\u5149\u5F25\u6563",
+    labelEn: "Aurora Glow",
+    light: "radial-gradient(120% 90% at 12% 10%, rgba(99,102,241,.28) 0%, transparent 56%), radial-gradient(100% 85% at 88% 18%, rgba(20,184,166,.26) 0%, transparent 54%), radial-gradient(95% 85% at 50% 96%, rgba(236,72,153,.18) 0%, transparent 58%), linear-gradient(145deg, #f4f7ff 0%, #eefaf8 52%, #fdf4fa 100%)",
+    dark: "radial-gradient(115% 88% at 14% 12%, rgba(99,102,241,.36) 0%, transparent 56%), radial-gradient(95% 80% at 86% 20%, rgba(20,184,166,.30) 0%, transparent 54%), radial-gradient(90% 80% at 52% 95%, rgba(217,70,239,.22) 0%, transparent 58%), linear-gradient(150deg, #0b1020 0%, #0d1720 55%, #161124 100%)"
+  },
+  sunset: {
+    id: "sunset",
+    label: "\u6696\u971E\u5FAE\u5149",
+    labelEn: "Warm Sunset",
+    light: "radial-gradient(110% 85% at 15% 15%, rgba(251,146,60,.30) 0%, transparent 56%), radial-gradient(95% 85% at 85% 22%, rgba(244,63,94,.22) 0%, transparent 54%), radial-gradient(95% 80% at 50% 95%, rgba(250,204,21,.22) 0%, transparent 56%), linear-gradient(150deg, #fff7ed 0%, #fff1f2 52%, #fefce8 100%)",
+    dark: "radial-gradient(110% 85% at 16% 14%, rgba(234,88,12,.34) 0%, transparent 56%), radial-gradient(95% 80% at 84% 22%, rgba(225,29,72,.28) 0%, transparent 54%), radial-gradient(90% 80% at 48% 95%, rgba(217,119,6,.24) 0%, transparent 58%), linear-gradient(150deg, #1b1210 0%, #1d1117 55%, #18130d 100%)"
+  },
+  ocean: {
+    id: "ocean",
+    label: "\u6DF1\u6D77\u9752\u5C9A",
+    labelEn: "Deep Ocean",
+    light: "radial-gradient(115% 85% at 14% 12%, rgba(14,165,233,.28) 0%, transparent 56%), radial-gradient(100% 85% at 86% 24%, rgba(59,130,246,.24) 0%, transparent 56%), radial-gradient(95% 80% at 45% 96%, rgba(6,182,212,.22) 0%, transparent 56%), linear-gradient(150deg, #eff8ff 0%, #ecfeff 54%, #eef2ff 100%)",
+    dark: "radial-gradient(115% 85% at 15% 14%, rgba(14,165,233,.34) 0%, transparent 56%), radial-gradient(100% 82% at 86% 24%, rgba(37,99,235,.30) 0%, transparent 56%), radial-gradient(90% 80% at 48% 96%, rgba(6,182,212,.24) 0%, transparent 56%), linear-gradient(150deg, #08121f 0%, #091926 55%, #0c1224 100%)"
+  },
+  mist: {
+    id: "mist",
+    label: "\u6E05\u5C9A\u8584\u96FE",
+    labelEn: "Soft Mist",
+    light: "radial-gradient(110% 85% at 20% 14%, rgba(148,163,184,.28) 0%, transparent 58%), radial-gradient(95% 85% at 82% 82%, rgba(99,102,241,.16) 0%, transparent 56%), linear-gradient(150deg, #f8fafc 0%, #f1f5f9 52%, #eef2f7 100%)",
+    dark: "radial-gradient(110% 85% at 20% 14%, rgba(148,163,184,.20) 0%, transparent 58%), radial-gradient(95% 85% at 82% 82%, rgba(99,102,241,.22) 0%, transparent 56%), linear-gradient(150deg, #11141a 0%, #151922 55%, #12151e 100%)"
+  },
+  midnight: {
+    id: "midnight",
+    label: "\u661F\u591C\u975B\u84DD",
+    labelEn: "Midnight Indigo",
+    light: "radial-gradient(115% 85% at 18% 12%, rgba(79,70,229,.26) 0%, transparent 56%), radial-gradient(95% 85% at 84% 78%, rgba(139,92,246,.24) 0%, transparent 56%), linear-gradient(150deg, #eef2ff 0%, #f3f0ff 55%, #ede9fe 100%)",
+    dark: "radial-gradient(115% 85% at 18% 12%, rgba(79,70,229,.40) 0%, transparent 56%), radial-gradient(95% 85% at 84% 78%, rgba(124,58,237,.32) 0%, transparent 56%), linear-gradient(150deg, #090b18 0%, #101124 55%, #140f26 100%)"
+  },
+  paper: {
+    id: "paper",
+    label: "\u6696\u767D\u5BA3\u7EB8",
+    labelEn: "Warm Paper",
+    light: "radial-gradient(110% 90% at 18% 14%, rgba(217,119,87,.16) 0%, transparent 56%), radial-gradient(95% 85% at 84% 84%, rgba(180,147,108,.18) 0%, transparent 58%), linear-gradient(150deg, #faf7f2 0%, #f5efe6 55%, #f3ece2 100%)",
+    dark: "radial-gradient(110% 90% at 18% 14%, rgba(217,119,87,.22) 0%, transparent 56%), radial-gradient(95% 85% at 84% 84%, rgba(180,147,108,.18) 0%, transparent 58%), linear-gradient(150deg, #191614 0%, #1e1a16 55%, #181512 100%)"
+  }
+});
+var BACKGROUND_PRESET_LIST = Object.freeze(Object.values(BACKGROUND_PRESET_META));
+function sanitizeCustomFontFamily(raw) {
+  if (typeof raw !== "string") return "";
+  const head = raw.split(/[;{}\r\n<>]/)[0] ?? "";
+  const cleaned = head.split(",").map((part) => part.replace(/[\\]/g, "").replace(/^['"]+|['"]+$/g, "").trim()).filter(Boolean).map((part) => /^[a-zA-Z0-9-]+$/.test(part) ? part : `"${part.replace(/"/g, "")}"`);
+  return cleaned.join(", ");
+}
+function prependFontStack(customFont, fallbackStack) {
+  if (!customFont) return fallbackStack;
+  return `${customFont}, ${fallbackStack}`;
+}
 function resolveFontProfile(config, presetId) {
   const styleId = normalizeFontStyleId(config?.fontStyle);
   const preset = BRAND_PRESET_META[presetId] ?? BRAND_PRESET_META.deepseek;
+  const customFont = sanitizeCustomFontFamily(config?.customFontFamily);
+  let base;
   if (styleId === "auto") {
     if (preset.brandFontStyle === "default") {
-      return {
+      base = {
         styleId,
         effectiveStyle: "default",
         brandFont: "var(--dsw-font-family)",
@@ -265,19 +316,19 @@ function resolveFontProfile(config, presetId) {
         proseFont: null,
         codeFont: null
       };
+    } else {
+      base = {
+        styleId,
+        effectiveStyle: preset.brandFontStyle,
+        brandFont: preset.brandFont,
+        heroFont: preset.brandFont,
+        uiFont: preset.uiFont,
+        proseFont: preset.proseFont,
+        codeFont: preset.codeFont
+      };
     }
-    return {
-      styleId,
-      effectiveStyle: preset.brandFontStyle,
-      brandFont: preset.brandFont,
-      heroFont: preset.brandFont,
-      uiFont: preset.uiFont,
-      proseFont: preset.proseFont,
-      codeFont: preset.codeFont
-    };
-  }
-  if (styleId === "claude") {
-    return {
+  } else if (styleId === "claude") {
+    base = {
       styleId,
       effectiveStyle: "claude",
       brandFont: SERIF_FONT_STACK,
@@ -286,9 +337,8 @@ function resolveFontProfile(config, presetId) {
       proseFont: SERIF_FONT_STACK,
       codeFont: MONO_FONT_STACK
     };
-  }
-  if (styleId === "inter") {
-    return {
+  } else if (styleId === "inter") {
+    base = {
       styleId,
       effectiveStyle: "inter",
       brandFont: SANS_FONT_STACK,
@@ -297,9 +347,8 @@ function resolveFontProfile(config, presetId) {
       proseFont: SANS_FONT_STACK,
       codeFont: MONO_FONT_STACK
     };
-  }
-  if (styleId === "mono") {
-    return {
+  } else if (styleId === "mono") {
+    base = {
       styleId,
       effectiveStyle: "mono",
       brandFont: MONO_FONT_STACK,
@@ -308,21 +357,40 @@ function resolveFontProfile(config, presetId) {
       proseFont: MONO_FONT_STACK,
       codeFont: MONO_FONT_STACK
     };
+  } else {
+    base = {
+      styleId: "default",
+      effectiveStyle: "default",
+      brandFont: "var(--dsw-font-family)",
+      heroFont: "var(--dsw-font-family)",
+      uiFont: null,
+      proseFont: null,
+      codeFont: null
+    };
   }
+  if (!customFont) {
+    return { ...base, customFont: "" };
+  }
+  const fallbackUi = base.uiFont ?? SANS_FONT_STACK;
+  const fallbackProse = base.proseFont ?? fallbackUi;
+  const fallbackBrand = base.effectiveStyle === "default" ? fallbackUi : base.brandFont;
+  const fallbackCode = base.codeFont ?? MONO_FONT_STACK;
   return {
-    styleId: "default",
-    effectiveStyle: "default",
-    brandFont: "var(--dsw-font-family)",
-    heroFont: "var(--dsw-font-family)",
-    uiFont: null,
-    proseFont: null,
-    codeFont: null
+    ...base,
+    effectiveStyle: base.effectiveStyle === "default" ? "custom" : base.effectiveStyle,
+    customFont,
+    brandFont: prependFontStack(customFont, fallbackBrand),
+    heroFont: prependFontStack(customFont, fallbackBrand),
+    uiFont: prependFontStack(customFont, fallbackUi),
+    proseFont: prependFontStack(customFont, fallbackProse),
+    codeFont: styleId === "mono" ? prependFontStack(customFont, fallbackCode) : fallbackCode
   };
 }
 function resolveBrandIdentity(config) {
   const preset = BRAND_PRESET_META[config?.brandPreset] ?? BRAND_PRESET_META.deepseek;
   const customTitle = typeof config?.customTitle === "string" ? config.customTitle.trim() : "";
   const customGreeting = typeof config?.customGreeting === "string" ? config.customGreeting.trim() : "";
+  const customFontFamily = typeof config?.customFontFamily === "string" ? config.customFontFamily.trim() : "";
   const fontProfile = resolveFontProfile(config, preset.id);
   const active = preset.id !== "deepseek" || customTitle.length > 0 || customGreeting.length > 0;
   return {
@@ -331,6 +399,7 @@ function resolveBrandIdentity(config) {
     iconBrand: preset.iconBrand,
     title: customTitle || preset.title,
     customGreeting,
+    customFontFamily,
     fontStyle: fontProfile.styleId,
     fontProfile
   };
@@ -429,7 +498,261 @@ function resolveEffortAccent(effortState) {
   return "medium";
 }
 
+// client/service-utils.js
+var DEFAULT_THEME_CONFIG = Object.freeze({
+  brandPreset: "deepseek",
+  customTitle: "",
+  customGreeting: "",
+  fontStyle: "auto",
+  customFontFamily: "",
+  backgroundMode: "none",
+  backgroundPreset: "aurora",
+  backgroundImage: "",
+  backgroundUrl: "",
+  backgroundFit: "cover",
+  backgroundOpacity: 82,
+  backgroundBlur: 0,
+  enhancedModelPicker: true
+});
+var VALID_BG_MODES = /* @__PURE__ */ new Set(["none", "preset", "image", "url"]);
+var VALID_BG_FITS = /* @__PURE__ */ new Set(["cover", "contain", "tile"]);
+function clampNumber(value, min, max, fallback) {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return fallback;
+  return Math.max(min, Math.min(max, Math.round(num)));
+}
+function readService(scope, name) {
+  if (typeof scope?.get === "function") return scope.get(name);
+  return scope?.[name];
+}
+function pickSlotPriority(slots, slotName) {
+  const existing = typeof slots?.entries === "function" ? slots.entries(slotName) ?? [] : [];
+  const taken = new Set(existing.map((entry) => entry?.options?.priority ?? 0));
+  for (const candidate of [-5, -4, -3, -2, -1, -6, -7, -8, -9]) {
+    if (!taken.has(candidate)) return candidate;
+  }
+  return -5;
+}
+function normalizeThemeConfig(value) {
+  const brandPreset = typeof value?.brandPreset === "string" && value.brandPreset ? value.brandPreset : DEFAULT_THEME_CONFIG.brandPreset;
+  const customTitle = typeof value?.customTitle === "string" ? value.customTitle : "";
+  const customGreeting = typeof value?.customGreeting === "string" ? value.customGreeting : "";
+  const fontStyle = typeof value?.fontStyle === "string" && value.fontStyle ? value.fontStyle : DEFAULT_THEME_CONFIG.fontStyle;
+  const customFontFamily = typeof value?.customFontFamily === "string" ? value.customFontFamily : "";
+  const backgroundMode = VALID_BG_MODES.has(value?.backgroundMode) ? value.backgroundMode : DEFAULT_THEME_CONFIG.backgroundMode;
+  const backgroundPreset = typeof value?.backgroundPreset === "string" && value.backgroundPreset ? value.backgroundPreset : DEFAULT_THEME_CONFIG.backgroundPreset;
+  const backgroundImage = typeof value?.backgroundImage === "string" ? value.backgroundImage : "";
+  const backgroundUrl = typeof value?.backgroundUrl === "string" ? value.backgroundUrl : "";
+  const backgroundFit = VALID_BG_FITS.has(value?.backgroundFit) ? value.backgroundFit : DEFAULT_THEME_CONFIG.backgroundFit;
+  const backgroundOpacity = clampNumber(value?.backgroundOpacity, 0, 100, DEFAULT_THEME_CONFIG.backgroundOpacity);
+  const backgroundBlur = clampNumber(value?.backgroundBlur, 0, 24, DEFAULT_THEME_CONFIG.backgroundBlur);
+  const enhancedModelPicker = value?.enhancedModelPicker !== false;
+  return {
+    brandPreset,
+    customTitle,
+    customGreeting,
+    fontStyle,
+    customFontFamily,
+    backgroundMode,
+    backgroundPreset,
+    backgroundImage,
+    backgroundUrl,
+    backgroundFit,
+    backgroundOpacity,
+    backgroundBlur,
+    enhancedModelPicker
+  };
+}
+function watchThemeConfig(child, onChange) {
+  let stopped = false;
+  let unregisterConfigWatcher = null;
+  const emit = (value) => {
+    if (!stopped) onChange(normalizeThemeConfig(value));
+  };
+  const attachForms = (forms) => {
+    if (stopped) return;
+    if (unregisterConfigWatcher) {
+      unregisterConfigWatcher();
+      unregisterConfigWatcher = null;
+    }
+    unregisterConfigWatcher = forms.whileServed(["theme-integration"], () => {
+      const scope = forms.get?.("theme-integration");
+      const read = () => scope?.getSnapshot?.()?.value;
+      emit(read());
+      const unsub = typeof scope?.subscribe === "function" ? scope.subscribe(() => emit(read())) : null;
+      return () => {
+        unsub?.();
+        emit(DEFAULT_THEME_CONFIG);
+      };
+    });
+  };
+  const directForms = readService(child, "configForms");
+  if (directForms && typeof directForms.whileServed === "function") {
+    attachForms(directForms);
+  } else if (typeof child?.inject === "function") {
+    let attached = false;
+    child.inject(["configForms"], (formsChild) => {
+      const forms = readService(formsChild, "configForms");
+      if (!forms || typeof forms.whileServed !== "function") return;
+      attached = true;
+      attachForms(forms);
+    });
+    if (!attached) emit(DEFAULT_THEME_CONFIG);
+  } else {
+    emit(DEFAULT_THEME_CONFIG);
+  }
+  return () => {
+    stopped = true;
+    unregisterConfigWatcher?.();
+    unregisterConfigWatcher = null;
+  };
+}
+
+// client/background.js
+var BG_LAYER_ATTR = "data-ti-bg-layer";
+var BG_ACTIVE_ATTR = "data-ti-bg-active";
+var BG_STYLE_ATTR = "data-ti-bg-style";
+var HOST_BG_PREFIX = "/dsh-theme-integration/bg/file/";
+function isSafeBackgroundUrl(raw) {
+  if (typeof raw !== "string") return false;
+  const trimmed = raw.trim();
+  if (!trimmed || /[\r\n"'()\\<>]/.test(trimmed)) return false;
+  if (trimmed.startsWith(HOST_BG_PREFIX)) {
+    const fileName = trimmed.slice(HOST_BG_PREFIX.length);
+    return /^[a-f0-9-]{36}\.(png|jpe?g|webp|gif|avif)$/.test(fileName);
+  }
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+function escapeCssUrl(url) {
+  return String(url).replace(/["\\]/g, "\\$&");
+}
+function resolveHostedUrl(pathOrUrl, doc) {
+  const trimmed = String(pathOrUrl ?? "").trim();
+  if (trimmed.startsWith(HOST_BG_PREFIX)) {
+    try {
+      if (doc?.baseURI) {
+        return new URL(trimmed.replace(/^\/+/, ""), doc.baseURI).href;
+      }
+    } catch {
+    }
+  }
+  return trimmed;
+}
+function resolveBackgroundSpec(config, doc) {
+  const mode = config?.backgroundMode ?? "none";
+  const fit = config?.backgroundFit ?? "cover";
+  const opacity = Number.isFinite(Number(config?.backgroundOpacity)) ? Math.max(0, Math.min(100, Math.round(Number(config.backgroundOpacity)))) : 82;
+  const blur = Number.isFinite(Number(config?.backgroundBlur)) ? Math.max(0, Math.min(24, Math.round(Number(config.backgroundBlur)))) : 0;
+  if (mode === "none") {
+    return { active: false, mode, fit, opacity, blur, lightCss: null, darkCss: null };
+  }
+  if (mode === "preset") {
+    const preset = BACKGROUND_PRESET_META[config?.backgroundPreset] ?? BACKGROUND_PRESET_META.aurora;
+    return {
+      active: true,
+      mode,
+      presetId: preset.id,
+      fit: "cover",
+      opacity,
+      blur,
+      lightCss: preset.light,
+      darkCss: preset.dark
+    };
+  }
+  const source = mode === "image" ? config?.backgroundImage : config?.backgroundUrl;
+  if (!isSafeBackgroundUrl(source)) {
+    return { active: false, mode, fit, opacity, blur, lightCss: null, darkCss: null };
+  }
+  const resolved = resolveHostedUrl(source, doc);
+  const bgUrl = `url("${escapeCssUrl(resolved)}")`;
+  return {
+    active: true,
+    mode,
+    source: resolved,
+    fit,
+    opacity,
+    blur,
+    lightCss: bgUrl,
+    darkCss: bgUrl
+  };
+}
+function buildBackgroundCss(spec) {
+  if (!spec?.active) return "";
+  const strength = spec.opacity / 100;
+  const canvasAlphaLight = Number((0.96 - strength * 0.68).toFixed(3));
+  const canvasAlphaDark = Number((0.95 - strength * 0.68).toFixed(3));
+  const sidebarAlphaLight = Number((0.94 - strength * 0.56).toFixed(3));
+  const sidebarAlphaDark = Number((0.94 - strength * 0.56).toFixed(3));
+  const layer1AlphaLight = Number((0.96 - strength * 0.24).toFixed(3));
+  const layer1AlphaDark = Number((0.94 - strength * 0.24).toFixed(3));
+  const cardAlphaLight = Number((0.92 - strength * 0.22).toFixed(3));
+  const cardAlphaDark = Number((0.9 - strength * 0.22).toFixed(3));
+  const bgSize = spec.fit === "tile" ? "auto" : spec.fit === "contain" ? "contain" : "cover";
+  const bgRepeat = spec.fit === "tile" ? "repeat" : "no-repeat";
+  const blurFilter = spec.blur > 0 ? `blur(${spec.blur}px)` : "none";
+  const blurScale = spec.blur > 0 ? "scale(1.06)" : "none";
+  return [
+    `html[${BG_ACTIVE_ATTR}="true"],html[${BG_ACTIVE_ATTR}="true"] body{background:transparent!important}`,
+    `[${BG_LAYER_ATTR}="true"]{position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:${spec.lightCss};background-size:${bgSize};background-position:center;background-repeat:${bgRepeat};filter:${blurFilter};transform:${blurScale};transition:opacity 180ms ease,filter 180ms ease}`,
+    `body[data-ds-dark-theme] [${BG_LAYER_ATTR}="true"],[data-ds-dark-theme] [${BG_LAYER_ATTR}="true"]{background-image:${spec.darkCss}}`,
+    `html[${BG_ACTIVE_ATTR}="true"],html[${BG_ACTIVE_ATTR}="true"] body{--dsw-alias-bg-base:rgba(255,255,255,${canvasAlphaLight})!important;--dsw-specific-sidebar-fill:rgba(247,248,250,${sidebarAlphaLight})!important;--dsw-alias-bg-layer-1:rgba(255,255,255,${layer1AlphaLight});--dsw-alias-settings-card-fill:rgba(255,255,255,${cardAlphaLight})}`,
+    `html[${BG_ACTIVE_ATTR}="true"] body[data-ds-dark-theme],html[${BG_ACTIVE_ATTR}="true"] [data-ds-dark-theme]{--dsw-alias-bg-base:rgba(18,20,24,${canvasAlphaDark})!important;--dsw-specific-sidebar-fill:rgba(15,17,21,${sidebarAlphaDark})!important;--dsw-alias-bg-layer-1:rgba(28,30,36,${layer1AlphaDark});--dsw-alias-settings-card-fill:rgba(28,30,36,${cardAlphaDark})}`,
+    `html[${BG_ACTIVE_ATTR}="true"] .dshDesktopSidebarSurface{--dsw-specific-sidebar-fill:inherit!important;background-color:transparent!important}`
+  ].join("\n");
+}
+function mountBackground(ctx, docOverride) {
+  const doc = docOverride ?? (typeof document !== "undefined" ? document : null);
+  let layerEl = null;
+  let styleEl = null;
+  const teardown = () => {
+    layerEl?.remove?.();
+    layerEl = null;
+    styleEl?.remove?.();
+    styleEl = null;
+    doc?.documentElement?.removeAttribute?.(BG_ACTIVE_ATTR);
+  };
+  const applyConfig = (cfg) => {
+    if (!doc?.head || !doc?.body || typeof doc.createElement !== "function") return;
+    const spec = resolveBackgroundSpec(cfg, doc);
+    if (!spec.active) {
+      teardown();
+      return;
+    }
+    if (!layerEl) {
+      layerEl = doc.createElement("div");
+      layerEl.setAttribute?.(BG_LAYER_ATTR, "true");
+      layerEl.setAttribute?.("aria-hidden", "true");
+      if (typeof doc.body.prepend === "function") {
+        doc.body.prepend(layerEl);
+      } else {
+        doc.body.appendChild?.(layerEl);
+      }
+    }
+    if (!styleEl) {
+      styleEl = doc.createElement("style");
+      styleEl.setAttribute?.(BG_STYLE_ATTR, "true");
+      doc.head.appendChild?.(styleEl);
+    }
+    styleEl.textContent = buildBackgroundCss(spec);
+    doc.documentElement?.setAttribute?.(BG_ACTIVE_ATTR, "true");
+  };
+  const stopWatch = watchThemeConfig(ctx, applyConfig);
+  ctx.effect?.(() => () => {
+    stopWatch();
+    teardown();
+  });
+}
+
+// client/brand-identity.js
+var import_react2 = __toESM(require("react"), 1);
+
 // client/brand-icons.js
+var import_react = __toESM(require("react"), 1);
 var h = import_react.default.createElement;
 var BRAND_PATHS = {
   claude: "M4.709 15.955l4.72-2.647.08-.23-.08-.128H9.2l-.79-.048-2.698-.073-2.339-.097-2.266-.122-.571-.121L0 11.784l.055-.352.48-.321.686.06 1.52.103 2.278.158 1.652.097 2.449.255h.389l.055-.157-.134-.098-.103-.097-2.358-1.596-2.552-1.688-1.336-.972-.724-.491-.364-.462-.158-1.008.656-.722.881.06.225.061.893.686 1.908 1.476 2.491 1.833.365.304.145-.103.019-.073-.164-.274-1.355-2.446-1.446-2.49-.644-1.032-.17-.619a2.97 2.97 0 01-.104-.729L6.283.134 6.696 0l.996.134.42.364.62 1.414 1.002 2.229 1.555 3.03.456.898.243.832.091.255h.158V9.01l.128-1.706.237-2.095.23-2.695.08-.76.376-.91.747-.492.584.28.48.685-.067.444-.286 1.851-.559 2.903-.364 1.942h.212l.243-.242.985-1.306 1.652-2.064.73-.82.85-.904.547-.431h1.033l.76 1.129-.34 1.166-1.064 1.347-.881 1.142-1.264 1.7-.79 1.36.073.11.188-.02 2.856-.606 1.543-.28 1.841-.315.833.388.091.395-.328.807-1.969.486-2.309.462-3.439.813-.042.03.049.061 1.549.146.662.036h1.622l3.02.225.79.522.474.638-.079.485-1.215.62-1.64-.389-3.829-.91-1.312-.329h-.182v.11l1.093 1.068 2.006 1.81 2.509 2.33.127.578-.322.455-.34-.049-2.205-1.657-.851-.747-1.926-1.62h-.128v.17l.444.649 2.345 3.521.122 1.08-.17.353-.608.213-.668-.122-1.374-1.925-1.415-2.167-1.143-1.943-.14.08-.674 7.254-.316.37-.729.28-.607-.461-.322-.747.322-1.476.389-1.924.315-1.53.286-1.9.17-.632-.012-.042-.14.018-1.434 1.967-2.18 2.945-1.726 1.845-.414.164-.717-.37.067-.662.401-.589 2.388-3.036 1.44-1.882.93-1.086-.006-.158h-.055L4.132 18.56l-1.13.146-.487-.456.061-.746.231-.243 1.908-1.312-.006.006z",
@@ -679,79 +1002,6 @@ function BrandIcon({ brand = "generic", size = 15 }) {
   );
 }
 
-// client/service-utils.js
-var DEFAULT_THEME_CONFIG = Object.freeze({
-  brandPreset: "deepseek",
-  customTitle: "",
-  customGreeting: "",
-  fontStyle: "auto",
-  enhancedModelPicker: true
-});
-function readService(scope, name) {
-  if (typeof scope?.get === "function") return scope.get(name);
-  return scope?.[name];
-}
-function pickSlotPriority(slots, slotName) {
-  const existing = typeof slots?.entries === "function" ? slots.entries(slotName) ?? [] : [];
-  const taken = new Set(existing.map((entry) => entry?.options?.priority ?? 0));
-  for (const candidate of [-5, -4, -3, -2, -1, -6, -7, -8, -9]) {
-    if (!taken.has(candidate)) return candidate;
-  }
-  return -5;
-}
-function normalizeThemeConfig(value) {
-  const brandPreset = typeof value?.brandPreset === "string" && value.brandPreset ? value.brandPreset : DEFAULT_THEME_CONFIG.brandPreset;
-  const customTitle = typeof value?.customTitle === "string" ? value.customTitle : "";
-  const customGreeting = typeof value?.customGreeting === "string" ? value.customGreeting : "";
-  const fontStyle = typeof value?.fontStyle === "string" && value.fontStyle ? value.fontStyle : DEFAULT_THEME_CONFIG.fontStyle;
-  const enhancedModelPicker = value?.enhancedModelPicker !== false;
-  return { brandPreset, customTitle, customGreeting, fontStyle, enhancedModelPicker };
-}
-function watchThemeConfig(child, onChange) {
-  let stopped = false;
-  let unregisterConfigWatcher = null;
-  const emit = (value) => {
-    if (!stopped) onChange(normalizeThemeConfig(value));
-  };
-  const attachForms = (forms) => {
-    if (stopped) return;
-    if (unregisterConfigWatcher) {
-      unregisterConfigWatcher();
-      unregisterConfigWatcher = null;
-    }
-    unregisterConfigWatcher = forms.whileServed(["theme-integration"], () => {
-      const scope = forms.get?.("theme-integration");
-      const read = () => scope?.getSnapshot?.()?.value;
-      emit(read());
-      const unsub = typeof scope?.subscribe === "function" ? scope.subscribe(() => emit(read())) : null;
-      return () => {
-        unsub?.();
-        emit(DEFAULT_THEME_CONFIG);
-      };
-    });
-  };
-  const directForms = readService(child, "configForms");
-  if (directForms && typeof directForms.whileServed === "function") {
-    attachForms(directForms);
-  } else if (typeof child?.inject === "function") {
-    let attached = false;
-    child.inject(["configForms"], (formsChild) => {
-      const forms = readService(formsChild, "configForms");
-      if (!forms || typeof forms.whileServed !== "function") return;
-      attached = true;
-      attachForms(forms);
-    });
-    if (!attached) emit(DEFAULT_THEME_CONFIG);
-  } else {
-    emit(DEFAULT_THEME_CONFIG);
-  }
-  return () => {
-    stopped = true;
-    unregisterConfigWatcher?.();
-    unregisterConfigWatcher = null;
-  };
-}
-
 // client/brand-identity.js
 var h2 = import_react2.default.createElement;
 var DEFAULT_PRODUCT_TITLE = "DeepSeek Harness";
@@ -765,12 +1015,38 @@ var MARKDOWN_FONT_VARS = [
   "--dsw-font-markdown-h2-font-family",
   "--dsw-font-markdown-h3-font-family",
   "--dsw-font-markdown-h4-font-family",
+  "--dsw-font-markdown-h5-font-family",
+  "--dsw-font-markdown-h6-font-family",
   "--dsw-font-markdown-base-font-family",
   "--dsw-font-markdown-base-strong-font-family",
   "--dsw-font-markdown-base-italic-font-family",
   "--dsw-font-markdown-base-strong-italic-font-family",
+  "--dsw-font-markdown-blockquote-font-family",
+  "--dsw-font-markdown-list-font-family",
   "--dsw-font-markdown-table-font-family"
 ];
+var UI_FONT_VARS = [
+  "--dsh-font-family",
+  "--dsh-font-family-text",
+  "--dsh-font-family-sans",
+  "--dsw-font-family",
+  "--dsw-font-family-sans",
+  "--dsw-font-family-ui",
+  "--ds-font-family",
+  "--ds-font-family-text",
+  "--ds-font-family-sans"
+];
+var CODE_FONT_VARS = [
+  "--dsh-font-family-code",
+  "--dsh-font-family-mono",
+  "--dsw-font-family-code",
+  "--dsw-font-family-mono",
+  "--dsw-font-code-font-family",
+  "--dsw-font-markdown-code-font-family",
+  "--ds-font-family-code",
+  "--ds-font-family-mono"
+];
+var NON_UI_EXCLUSIONS = ":not(code):not(pre):not(pre *):not(kbd):not(samp):not(tt):not(.katex):not(.katex *):not(.ti-font-sample):not(.cm-editor):not(.cm-editor *):not(.monaco-editor):not(.monaco-editor *):not(svg):not(svg *)";
 function resolveFontsBaseUrl(doc) {
   try {
     if (doc?.baseURI) {
@@ -816,20 +1092,51 @@ function buildTypographyCss(identity, doc) {
       rootDecls.push(`--ti-accent:${preset.accent}`);
     }
     if (fontProfile.uiFont) {
-      rootDecls.push(`--dsh-font-family-text:${fontProfile.uiFont}`);
-      rootDecls.push(`--dsw-font-family:${fontProfile.uiFont}`);
-    }
-    if (fontProfile.codeFont) {
-      rootDecls.push(`--dsh-font-family-code:${fontProfile.codeFont}`);
-      rootDecls.push(`--ds-font-family-code:${fontProfile.codeFont}`);
-    }
-    if (fontProfile.proseFont) {
-      rootDecls.push(`--dsw-font-family-brand:${fontProfile.brandFont}`);
-      for (const varName of MARKDOWN_FONT_VARS) {
-        rootDecls.push(`${varName}:${fontProfile.proseFont}`);
+      rootDecls.push(`--ti-font-ui:${fontProfile.uiFont}`);
+      for (const varName of UI_FONT_VARS) {
+        rootDecls.push(`${varName}:${fontProfile.uiFont}!important`);
       }
     }
-    rules.push(`:root,body{${rootDecls.join(";")}}`);
+    if (fontProfile.codeFont) {
+      rootDecls.push(`--ti-font-code:${fontProfile.codeFont}`);
+      for (const varName of CODE_FONT_VARS) {
+        rootDecls.push(`${varName}:${fontProfile.codeFont}!important`);
+      }
+    }
+    if (fontProfile.proseFont) {
+      rootDecls.push(`--ti-font-prose:${fontProfile.proseFont}`);
+      rootDecls.push(`--dsw-font-family-brand:${fontProfile.brandFont}!important`);
+      rootDecls.push(`--dsw-font-family-display:${fontProfile.proseFont}!important`);
+      rootDecls.push(`--dsw-font-family-heading:${fontProfile.proseFont}!important`);
+      rootDecls.push(`--dsw-font-family-serif:${fontProfile.proseFont}!important`);
+      for (const varName of MARKDOWN_FONT_VARS) {
+        rootDecls.push(`${varName}:${fontProfile.proseFont}!important`);
+      }
+    }
+    rules.push(`:root,body,[data-ds-dark-theme],[data-theme]{${rootDecls.join(";")}}`);
+  }
+  if (hasTypographyOverride) {
+    if (fontProfile.uiFont) {
+      rules.push(
+        `html,body,body #root,body button,body input,body textarea,body select,body summary,body [popover],body [role="dialog"],body [role="menu"],body [role="listbox"]{font-family:var(--ti-font-ui)!important}`,
+        `body *${NON_UI_EXCLUSIONS}{font-family:var(--ti-font-ui)!important}`
+      );
+    }
+    if (fontProfile.proseFont && fontProfile.proseFont !== fontProfile.uiFont) {
+      const proseContainers = ':is(h1,h2,h3,h4,h5,h6,.markdown-body,[class*="markdown"],[class*="Markdown"],[class*="prose"],[class*="Prose"])';
+      rules.push(
+        `body ${proseContainers},body ${proseContainers} *${NON_UI_EXCLUSIONS}{font-family:var(--ti-font-prose)!important}`
+      );
+    }
+    if (fontProfile.codeFont) {
+      rules.push(
+        `body :is(code,pre,pre *,kbd,samp,tt,.cm-editor,.cm-editor *,.monaco-editor,.monaco-editor *){font-family:var(--ti-font-code)!important}`
+      );
+    }
+    rules.push(
+      `body .ti-brand-wordmark{font-family:var(--ti-font-brand)!important}`,
+      `body [data-ti-hero-headline],body [data-ti-hero-headline] *{font-family:var(--ti-font-hero)!important}`
+    );
   }
   return rules.join("\n");
 }
@@ -843,7 +1150,7 @@ function createIdentityStore(initial) {
       return () => listeners.delete(fn);
     },
     set(next) {
-      if (state.active === next.active && state.iconBrand === next.iconBrand && state.title === next.title && state.customGreeting === next.customGreeting && state.fontStyle === next.fontStyle && state.fontProfile?.effectiveStyle === next.fontProfile?.effectiveStyle && state.preset.id === next.preset.id) {
+      if (state.active === next.active && state.iconBrand === next.iconBrand && state.title === next.title && state.customGreeting === next.customGreeting && state.customFontFamily === next.customFontFamily && state.fontStyle === next.fontStyle && state.fontProfile?.effectiveStyle === next.fontProfile?.effectiveStyle && state.fontProfile?.uiFont === next.fontProfile?.uiFont && state.fontProfile?.proseFont === next.fontProfile?.proseFont && state.fontProfile?.codeFont === next.fontProfile?.codeFont && state.preset.id === next.preset.id) {
         return;
       }
       state = next;
@@ -1112,6 +1419,7 @@ var import_react3 = __toESM(require("react"), 1);
 var paths = {
   check: ["m5 12 4 4L19 6"],
   search: ["M10.5 3a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15", "m16 16 5 5"],
+  x: ["M18 6 6 18", "m6 6 12 12"],
   palette: [
     "M12 2a10 10 0 0 0 0 20c1.4 0 2.5-1.1 2.5-2.5 0-.6-.2-1.2-.6-1.6-.4-.4-.6-.9-.6-1.5 0-1.4 1.1-2.4 2.5-2.4H18a4 4 0 0 0 4-4c0-4.4-4.5-8-10-8Z",
     "M7.5 10.5h.01",
@@ -1124,6 +1432,17 @@ var paths = {
   ],
   sliders: ["M4 21v-7", "M4 10V3", "M12 21v-9", "M12 8V3", "M20 21v-5", "M20 12V3", "M2 14h4", "M10 8h4", "M18 16h4"],
   type: ["M4 7V4h16v3", "M9 20h6", "M12 4v16"],
+  image: [
+    "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z",
+    "M8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z",
+    "m21 15-5-5L5 21"
+  ],
+  upload: ["M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4", "m17 8-5-5-5 5", "M12 3v12"],
+  trash: ["M3 6h18", "M8 6V4h8v2", "M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6", "M10 11v6", "M14 11v6"],
+  link: [
+    "M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71",
+    "M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"
+  ],
   info: ["M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18", "M12 11v6", "M12 7h.01"],
   refresh: ["M20 10a8 8 0 0 0-14-5L3 8", "M3 3v5h5", "M4 14a8 8 0 0 0 14 5l3-3", "M21 21v-5h-5"],
   warning: ["m12 3 10 18H2L12 3Z", "M12 9v5", "M12 17h.01"]
@@ -1195,25 +1514,77 @@ function useUiLocale(ctx) {
 var MESSAGES = Object.freeze({
   zh: {
     sectionTitle: "\u4E3B\u9898\u96C6\u6210",
-    settingsSubtitle: "\u54C1\u724C\u6807\u8BC6\u3001\u5185\u7F6E\u5B98\u65B9\u5B57\u4F53\u3001\u65B0\u5BF9\u8BDD\u6B22\u8FCE\u8BED\u4E0E Claude \u98CE\u683C\u6A21\u578B\u9009\u62E9\u5668\u589E\u5F3A\uFF0C\u65E0\u6574\u9875\u6EE4\u955C\u4E0E\u52A8\u753B\u8D1F\u62C5\u3002",
-    brandHeading: "\u54C1\u724C\u6807\u9898\u4E0E\u56FE\u6807",
+    settingsSubtitle: "\u54C1\u724C\u6807\u8BC6\u3001\u5168\u5C40\u5B57\u4F53\u66FF\u6362\u3001\u81EA\u5B9A\u4E49\u80CC\u666F\u4E0E\u6A21\u578B\u9009\u62E9\u5668\uFF0C\u6240\u6709\u66F4\u6539\u5747\u5B9E\u65F6\u751F\u6548\u3002",
+    tabBrand: "\u54C1\u724C\u4E0E\u6B22\u8FCE\u8BED",
+    tabFont: "\u5168\u5C40\u5B57\u4F53",
+    tabBackground: "\u81EA\u5B9A\u4E49\u80CC\u666F",
+    tabPicker: "\u6A21\u578B\u9009\u62E9\u5668",
+    tabsAria: "\u4E3B\u9898\u8BBE\u7F6E\u5206\u533A",
+    resetAll: "\u6062\u590D\u5168\u90E8\u9ED8\u8BA4",
+    resetAllDone: "\u5DF2\u6062\u590D\u5168\u90E8\u4E3B\u9898\u3001\u5B57\u4F53\u3001\u80CC\u666F\u4E0E\u6A21\u578B\u9009\u62E9\u5668\u9ED8\u8BA4\u8BBE\u7F6E\u3002",
+    brandHeading: "\u54C1\u724C\u9884\u8BBE",
     brandGroupAria: "\u54C1\u724C\u9884\u8BBE",
+    brandPreviewLabel: "\u5B9E\u65F6\u9884\u89C8",
+    customTitleLabel: "\u81EA\u5B9A\u4E49\u6807\u9898",
     customTitleAria: "\u81EA\u5B9A\u4E49\u6807\u9898",
-    customTitlePlaceholder: "\u81EA\u5B9A\u4E49\u6807\u9898\uFF08\u7559\u7A7A\u5219\u4F7F\u7528\u5F53\u524D\u9884\u8BBE\u300C{title}\u300D\uFF09",
+    customTitlePlaceholder: "\u7559\u7A7A\u5219\u4F7F\u7528\u5F53\u524D\u9884\u8BBE\u300C{title}\u300D",
     applyTitle: "\u5E94\u7528\u6807\u9898",
+    customGreetingLabel: "\u65B0\u5BF9\u8BDD\u6B22\u8FCE\u8BED",
     customGreetingAria: "\u65B0\u5BF9\u8BDD\u6B22\u8FCE\u8BED",
-    customGreetingPlaceholder: "\u65B0\u5BF9\u8BDD\u6B22\u8FCE\u8BED\uFF08\u7559\u7A7A\u5219\u4F7F\u7528\u300C{greeting}\u300D\uFF09",
+    customGreetingPlaceholder: "\u7559\u7A7A\u5219\u4F7F\u7528\u300C{greeting}\u300D",
     applyGreeting: "\u5E94\u7528\u6B22\u8FCE\u8BED",
-    resetDefault: "\u6062\u590D\u9ED8\u8BA4",
-    brandNote: "\u653E\u5927\u66FF\u6362\u5DE6\u4E0A\u89D2\u4FA7\u8FB9\u680F\u56FE\u6807\u4E0E\u54C1\u724C\u6807\u9898\u3001\u65B0\u5EFA\u5BF9\u8BDD\u5C45\u4E2D\u5927\u56FE\u6807\u4E0E\u6B22\u8FCE\u8BED\uFF08\u66FF\u6362\u201C\u63A2\u7D22\u672A\u81F3\u4E4B\u5883\u201D\uFF09\uFF0C\u5E76\u540C\u6B65\u7A97\u53E3\u6807\u9898\u680F\u3002",
-    fontHeading: "\u5B57\u4F53\u98CE\u683C\uFF08\u5185\u7F6E\u5BF9\u5E94\u5DE5\u5177\u5B57\u4F53\uFF09",
+    resetDefault: "\u6062\u590D\u9ED8\u8BA4\u54C1\u724C",
+    brandNote: "\u540C\u6B65\u66FF\u6362\u5DE6\u4E0A\u89D2\u4FA7\u8FB9\u680F\u56FE\u6807\u4E0E\u54C1\u724C\u540D\u3001\u65B0\u5EFA\u5BF9\u8BDD\u9875\u5C45\u4E2D\u5927\u56FE\u6807\u4E0E\u6B22\u8FCE\u8BED\uFF0C\u5E76\u540C\u6B65\u66F4\u65B0\u7A97\u53E3\u6807\u9898\u680F\u4E0E\u4E13\u5C5E\u5F3A\u8C03\u8272\u3002",
+    fontHeading: "\u5168\u5C40\u5B57\u4F53\u65B9\u6848",
     fontGroupAria: "\u5B57\u4F53\u98CE\u683C",
-    fontSample: "Aa \u63A2\u7D22",
-    fontNote: "\u5185\u7F6E\u79BB\u7EBF Noto Serif\u3001Inter \u4E0E JetBrains Mono \u5B57\u4F53\uFF1B\u9009\u300C\u8DDF\u968F\u54C1\u724C\u5DE5\u5177\u300D\u65F6\u5C06\u6309 Claude / ChatGPT / Codex / Antigravity / Cursor \u81EA\u52A8\u5339\u914D\u5BF9\u5E94\u5B57\u4F53\u3002",
-    pickerHeading: "\u6A21\u578B\u9009\u62E9\u4F53\u9A8C",
+    fontSample: "Aa \u63A2\u7D22\u4EE3\u7801 123",
+    customFontLabel: "\u81EA\u5B9A\u4E49\u7CFB\u7EDF\u5B57\u4F53\uFF08\u53EF\u9009\uFF09",
+    customFontAria: "\u81EA\u5B9A\u4E49\u7CFB\u7EDF\u5B57\u4F53",
+    customFontPlaceholder: "\u8F93\u5165\u672C\u673A\u5DF2\u5B89\u88C5\u5B57\u4F53\uFF0C\u5982 LXGW WenKai, PingFang SC, Microsoft YaHei UI",
+    applyFont: "\u5E94\u7528\u5B57\u4F53",
+    clearFont: "\u6E05\u9664",
+    fontCustomSaved: "\u5DF2\u5E94\u7528\u81EA\u5B9A\u4E49\u5B57\u4F53\u300C{value}\u300D\uFF0C\u5168\u754C\u9762\u5DF2\u7ACB\u5373\u66FF\u6362\u3002",
+    fontCustomCleared: "\u5DF2\u6E05\u9664\u81EA\u5B9A\u4E49\u5B57\u4F53\u540D\u79F0\u3002",
+    fontNote: "\u5F00\u542F\u540E\u5C06\u5B8C\u6574\u8986\u76D6 DSH \u5168\u90E8\u754C\u9762\u63A7\u4EF6\u3001\u4FA7\u8FB9\u680F\u3001\u5F39\u7A97\u3001\u5BF9\u8BDD\u6B63\u6587\u4E0E\u4EE3\u7801\u5757\u5B57\u4F53\uFF08\u4FDD\u7559\u516C\u5F0F\u4E0E SVG \u56FE\u6807\uFF09\uFF1B\u5207\u56DE\u300CDSH \u539F\u751F\u300D\u5E76\u6E05\u7A7A\u81EA\u5B9A\u4E49\u5B57\u4F53\u5373\u53EF\u5B8C\u5168\u8FD8\u539F\u3002",
+    bgHeading: "\u80CC\u666F\u6765\u6E90",
+    bgModeNone: "\u5173\u95ED\u80CC\u666F",
+    bgModePreset: "\u5185\u7F6E\u6E10\u53D8",
+    bgModeImage: "\u672C\u5730\u56FE\u7247",
+    bgModeUrl: "\u56FE\u7247\u94FE\u63A5",
+    bgModeAria: "\u80CC\u666F\u6A21\u5F0F",
+    bgPresetsHeading: "\u7CBE\u9009\u5F25\u6563\u80CC\u666F",
+    bgPresetsAria: "\u5185\u7F6E\u80CC\u666F\u9884\u8BBE",
+    bgUploadTitle: "\u70B9\u51FB\u9009\u62E9\u6216\u62D6\u5165\u80CC\u666F\u56FE\u7247",
+    bgUploadHint: "\u652F\u6301 PNG / JPEG / WebP / GIF / AVIF\uFF0C\u6700\u5927 20 MB\uFF0C\u81EA\u52A8\u4FDD\u5B58\u5230\u672C\u673A DSH \u6570\u636E\u76EE\u5F55",
+    bgUploadButton: "\u9009\u62E9\u672C\u5730\u56FE\u7247",
+    bgUploading: "\u6B63\u5728\u4E0A\u4F20\u56FE\u7247\u2026",
+    bgUploadDone: "\u5DF2\u5BFC\u5165\u5E76\u542F\u7528\u81EA\u5B9A\u4E49\u80CC\u666F\u56FE\u7247\u3002",
+    bgUploadFailed: "\u56FE\u7247\u4E0A\u4F20\u5931\u8D25\uFF1A{reason}",
+    bgClearImage: "\u79FB\u9664\u56FE\u7247",
+    bgUrlLabel: "\u80CC\u666F\u56FE\u7247\u94FE\u63A5",
+    bgUrlAria: "\u80CC\u666F\u56FE\u7247\u94FE\u63A5",
+    bgUrlPlaceholder: "\u8F93\u5165 https:// \u5F00\u5934\u7684\u56FE\u7247\u76F4\u94FE",
+    bgApplyUrl: "\u5E94\u7528\u94FE\u63A5",
+    bgUrlInvalid: "\u8BF7\u8F93\u5165\u6709\u6548\u7684 http:// \u6216 https:// \u56FE\u7247\u94FE\u63A5\u3002",
+    bgUrlSaved: "\u5DF2\u5E94\u7528\u7F51\u7EDC\u80CC\u666F\u56FE\u7247\u3002",
+    bgStyleHeading: "\u663E\u793A\u6548\u679C\u8C03\u8282",
+    bgFitLabel: "\u586B\u5145\u65B9\u5F0F",
+    bgFitCover: "\u94FA\u6EE1\u88C1\u5207",
+    bgFitContain: "\u5B8C\u6574\u663E\u793A",
+    bgFitTile: "\u5E73\u94FA",
+    bgOpacityLabel: "\u80CC\u666F\u5F3A\u5EA6\uFF08\u900F\u51FA\u5EA6\uFF09",
+    bgBlurLabel: "\u80CC\u666F\u6A21\u7CCA\u5EA6",
+    bgModeSaved: "\u80CC\u666F\u8BBE\u7F6E\u5DF2\u66F4\u65B0\u3002",
+    bgNote: "\u5F00\u542F\u80CC\u666F\u540E\u4F1A\u81EA\u52A8\u5C06\u4E3B\u753B\u5E03\u4E0E\u4FA7\u8FB9\u680F\u8C03\u6574\u4E3A\u67D4\u548C\u534A\u900F\u660E\u5C42\uFF0C\u540C\u65F6\u4FDD\u6301\u5361\u7247\u3001\u8F93\u5165\u6846\u4E0E\u5F39\u7A97\u6587\u5B57\u6E05\u6670\u53EF\u8BFB\u3002",
+    pickerHeading: "Claude \u98CE\u683C\u6A21\u578B\u9009\u62E9\u5668",
     pickerToggleAria: "\u542F\u7528\u4F18\u5316\u6A21\u578B\u9009\u62E9\u5668",
-    pickerToggleLabel: "\u542F\u7528 Claude \u98CE\u683C\u6A21\u578B\u9009\u62E9\u5668\uFF08\u5404\u5BB6\u54C1\u724C\u56FE\u6807 + \u63A8\u7406\u7B49\u7EA7\u6ED1\u5757\uFF09",
-    pickerNote: "\u4FDD\u6301 DSH \u539F\u751F\u7EAF\u51C0\u767D / \u6DF1\u8272\u5F39\u7A97\u80CC\u666F\uFF0C\u652F\u6301\u952E\u76D8\u5BFC\u822A\u4E0E\u54C1\u724C\u5F3A\u8C03\u8272\u8054\u52A8\uFF1B\u5173\u95ED\u5373\u53EF\u7ACB\u5373\u6062\u590D\u539F\u751F\u6A21\u578B\u83DC\u5355\u3002",
+    pickerToggleLabel: "\u542F\u7528\u589E\u5F3A\u578B\u6A21\u578B\u9009\u62E9\u5668",
+    pickerToggleDesc: "\u5728\u8F93\u5165\u6846\u5DE5\u5177\u680F\u63D0\u4F9B\u5E26\u5382\u5546\u56FE\u6807\u3001\u5FEB\u6377\u7B5B\u9009\u80F6\u56CA\u3001\u641C\u7D22\u4E0E\u63A8\u7406\u7B49\u7EA7\u6ED1\u5757\u7684\u547D\u4EE4\u5F0F\u4E0B\u62C9\u83DC\u5355\u3002",
+    pickerShortcutsHeading: "\u652F\u6301\u7279\u6027\u4E0E\u5FEB\u6377\u952E",
+    pickerFeature1: "\u652F\u6301\u6309\u5382\u5546\u80F6\u56CA\u4E00\u952E\u7B5B\u9009\u4E0E\u5173\u952E\u5B57\u5B9E\u65F6\u641C\u7D22",
+    pickerFeature2: "\u6253\u5F00\u81EA\u52A8\u805A\u7126\u641C\u7D22\u6846\uFF0C\u652F\u6301 \u2191 / \u2193 / Enter / Esc \u5168\u952E\u76D8\u64CD\u4F5C",
+    pickerFeature3: "\u5F3A\u8C03\u8272\u4E0E\u5F53\u524D\u6240\u9009\u54C1\u724C\u81EA\u52A8\u8054\u52A8\uFF0C\u5B50\u4EE3\u7406\u4F1A\u8BDD\u81EA\u52A8\u7981\u7528\u5E76\u63D0\u793A",
+    pickerNote: "\u5173\u95ED\u540E\u7ACB\u5373\u6062\u590D DSH \u539F\u751F\u6A21\u578B\u9009\u62E9\u5668\uFF0C\u65E0\u9700\u91CD\u542F\u3002",
     saveFailed: "\u4FDD\u5B58\u5931\u8D25\uFF0C\u8BF7\u5237\u65B0\u914D\u7F6E\u540E\u91CD\u8BD5\u3002",
     titleSaved: "\u5DF2\u5C06\u6807\u9898\u8BBE\u4E3A\u300C{value}\u300D\u3002",
     titleCleared: "\u5DF2\u6062\u590D\u9884\u8BBE\u9ED8\u8BA4\u6807\u9898\u3002",
@@ -1221,29 +1592,35 @@ var MESSAGES = Object.freeze({
     greetingCleared: "\u5DF2\u6062\u590D\u9884\u8BBE\u9ED8\u8BA4\u6B22\u8FCE\u8BED\u3002",
     presetSwitched: "\u5DF2\u5207\u6362\u4E3A\u300C{label}\u300D\uFF0C\u7ACB\u5373\u751F\u6548\u3002",
     resetDone: "\u5DF2\u6062\u590D DeepSeek \u539F\u751F\u6807\u9898\u3001\u6B22\u8FCE\u8BED\u4E0E\u56FE\u6807\u3002",
-    fontSwitched: "\u5B57\u4F53\u98CE\u683C\u5DF2\u5207\u6362\u4E3A\u300C{label}\u300D\u3002",
-    pickerEnabled: "\u5DF2\u542F\u7528 Claude \u98CE\u683C\u4F18\u5316\u6A21\u578B\u9009\u62E9\u5668\u3002",
-    pickerDisabled: "\u5DF2\u5173\u95ED\u4F18\u5316\u6A21\u578B\u9009\u62E9\u5668\uFF0C\u5DF2\u6062\u590D DSH \u539F\u751F\u9009\u62E9\u5668\u3002",
+    fontSwitched: "\u5168\u5C40\u5B57\u4F53\u5DF2\u5207\u6362\u4E3A\u300C{label}\u300D\u3002",
+    pickerEnabled: "\u5DF2\u542F\u7528\u589E\u5F3A\u578B\u6A21\u578B\u9009\u62E9\u5668\u3002",
+    pickerDisabled: "\u5DF2\u5173\u95ED\u589E\u5F3A\u578B\u6A21\u578B\u9009\u62E9\u5668\uFF0C\u5DF2\u6062\u590D DSH \u539F\u751F\u9009\u62E9\u5668\u3002",
     defaultGreetingFallback: "\u63A2\u7D22\u672A\u81F3\u4E4B\u5883",
     presetDeepSeekLabel: "DeepSeek\uFF08\u9ED8\u8BA4\uFF09",
     fontAutoLabel: "\u8DDF\u968F\u54C1\u724C\u5DE5\u5177",
     fontAutoDesc: "\u81EA\u52A8\u5339\u914D\u6240\u9009\u54C1\u724C\u5B98\u65B9\u6392\u7248\uFF08Claude \u886C\u7EBF + Inter / ChatGPT\u30FBCursor\u30FBAntigravity \u65E0\u886C\u7EBF / Codex \u4EE3\u7801\u98CE\uFF09",
     fontClaudeLabel: "Claude \u886C\u7EBF\u4F53",
-    fontClaudeDesc: "\u4F7F\u7528\u5185\u7F6E Noto Serif \u6807\u9898/\u6B63\u6587 + Inter \u754C\u9762 + JetBrains Mono \u4EE3\u7801\u5B57\u4F53",
+    fontClaudeDesc: "\u5185\u7F6E Noto Serif \u6807\u9898/\u6B63\u6587 + Inter \u5168\u754C\u9762 + JetBrains Mono \u4EE3\u7801\u5757",
     fontInterLabel: "\u73B0\u4EE3\u65E0\u886C\u7EBF (Inter)",
-    fontInterDesc: "\u5168\u754C\u9762\u4E0E\u6B63\u6587\u4F7F\u7528\u5185\u7F6E Inter Variable \u65E0\u886C\u7EBF\u5B57\u4F53\uFF0C\u8D34\u8FD1 ChatGPT / Cursor / Antigravity",
+    fontInterDesc: "\u5168\u754C\u9762\u4E0E\u6B63\u6587\u4F7F\u7528\u5185\u7F6E Inter Variable\uFF0C\u4EE3\u7801\u5757\u4F7F\u7528 JetBrains Mono",
     fontMonoLabel: "\u5F00\u53D1\u8005\u7B49\u5BBD (Mono)",
-    fontMonoDesc: "\u4F7F\u7528\u5185\u7F6E JetBrains Mono \u53EF\u53D8\u7B49\u5BBD\u5B57\u4F53\u7EDF\u4E00\u754C\u9762\u3001\u6807\u9898\u4E0E\u6B63\u6587",
+    fontMonoDesc: "\u5168\u754C\u9762\u3001\u6807\u9898\u3001\u6B63\u6587\u4E0E\u4EE3\u7801\u5757\u7EDF\u4E00\u4F7F\u7528\u5185\u7F6E JetBrains Mono \u53EF\u53D8\u7B49\u5BBD\u5B57\u4F53",
     fontDefaultLabel: "DSH \u539F\u751F",
     fontDefaultDesc: "\u4FDD\u7559 DeepSeek Harness \u9ED8\u8BA4\u7CFB\u7EDF\u5B57\u4F53",
     loadingModels: "\u8BFB\u53D6\u6A21\u578B\u2026",
     selectModel: "\u9009\u62E9\u6A21\u578B",
     selectModelAria: "\u9009\u62E9\u6A21\u578B\uFF1A{name}",
     searchModelsAria: "\u641C\u7D22\u6A21\u578B",
-    searchModelsPlaceholder: "\u641C\u7D22\u6A21\u578B\u2026",
+    searchModelsPlaceholder: "\u641C\u7D22\u6A21\u578B\u6216\u5382\u5546\u2026",
+    clearSearchAria: "\u6E05\u7A7A\u641C\u7D22",
+    allVendors: "\u5168\u90E8",
+    vendorFilterAria: "\u6309\u5382\u5546\u7B5B\u9009",
     modelListAria: "\u6A21\u578B\u5217\u8868",
     noMatchingModels: "\u672A\u627E\u5230\u5339\u914D\u7684\u6A21\u578B",
     noAvailableModels: "\u6682\u65E0\u53EF\u7528\u6A21\u578B",
+    pickerFooterHint: "\u2191\u2193 \u9009\u62E9 \xB7 Enter \u786E\u8BA4 \xB7 Esc \u5173\u95ED",
+    pickerCount: "{count} \u4E2A\u6A21\u578B",
+    reasoningTag: "\u63A8\u7406",
     effortLabel: "\u63A8\u7406\u7B49\u7EA7",
     effortSliderAria: "\u63A8\u7406\u7B49\u7EA7\u6ED1\u5757",
     effortScaleAria: "\u63A8\u7406\u6863\u4F4D",
@@ -1251,29 +1628,83 @@ var MESSAGES = Object.freeze({
     modelUnavailable: "\u5F53\u524D\u4F1A\u8BDD\u4E0D\u652F\u6301\u5207\u6362\u6A21\u578B",
     modelLocked: "\u5F53\u524D\u4F1A\u8BDD\u5DF2\u9501\u5B9A\u6A21\u578B",
     disabledModelAria: "{reason}\uFF08\u5F53\u524D\uFF1A{name}\uFF09",
-    disabledEffortAria: "{reason}\uFF08\u63A8\u7406\u7B49\u7EA7\uFF1A{label}\uFF09"
+    disabledEffortAria: "{reason}\uFF08\u63A8\u7406\u7B49\u7EA7\uFF1A{label}\uFF09",
+    statusBgOff: "\u65E0\u80CC\u666F",
+    statusBgOn: "\u5DF2\u5F00\u542F\u80CC\u666F"
   },
   en: {
     sectionTitle: "Theme Integration",
-    settingsSubtitle: "Brand identity presets, bundled offline webfonts, custom hero greetings, and a Claude-style model picker with zero page-wide filter overhead.",
-    brandHeading: "Brand Title & Icons",
+    settingsSubtitle: "Brand identity, complete global font replacement, custom backgrounds, and an enhanced model picker \u2014 all applied live.",
+    tabBrand: "Brand & Greeting",
+    tabFont: "Global Fonts",
+    tabBackground: "Background",
+    tabPicker: "Model Picker",
+    tabsAria: "Theme settings sections",
+    resetAll: "Reset All",
+    resetAllDone: "Restored all brand, font, background, and model picker defaults.",
+    brandHeading: "Brand Presets",
     brandGroupAria: "Brand presets",
+    brandPreviewLabel: "Live Preview",
+    customTitleLabel: "Custom Title",
     customTitleAria: "Custom title",
-    customTitlePlaceholder: 'Custom title (blank uses preset "{title}")',
+    customTitlePlaceholder: 'Blank uses preset "{title}"',
     applyTitle: "Apply Title",
+    customGreetingLabel: "New Chat Greeting",
     customGreetingAria: "New chat greeting",
-    customGreetingPlaceholder: 'New chat greeting (blank uses "{greeting}")',
+    customGreetingPlaceholder: 'Blank uses "{greeting}"',
     applyGreeting: "Apply Greeting",
-    resetDefault: "Reset Default",
-    brandNote: "Replaces the sidebar brand mark/wordmark, empty-chat hero icon and greeting, and syncs the window title bar.",
-    fontHeading: "Typography (Bundled Offline Fonts)",
+    resetDefault: "Reset Brand",
+    brandNote: "Replaces the sidebar brand mark/wordmark, empty-chat hero icon and greeting, window title bar, and active brand accent.",
+    fontHeading: "Global Typography",
     fontGroupAria: "Font styles",
-    fontSample: "Aa Type",
-    fontNote: 'Includes offline Noto Serif, Inter, and JetBrains Mono fonts; "Match Brand" automatically pairs typography with Claude, ChatGPT, Codex, Antigravity, or Cursor.',
-    pickerHeading: "Model Picker",
+    fontSample: "Aa Code 123",
+    customFontLabel: "Custom System Font (Optional)",
+    customFontAria: "Custom system font",
+    customFontPlaceholder: "Installed font name, e.g. LXGW WenKai, SF Pro Text, Segoe UI",
+    applyFont: "Apply Font",
+    clearFont: "Clear",
+    fontCustomSaved: 'Applied custom font "{value}" across the entire UI.',
+    fontCustomCleared: "Cleared custom font family.",
+    fontNote: 'Replaces fonts across all DSH UI controls, sidebars, dialogs, chat prose, headings, and code blocks (while preserving math & SVG icons). Choose "DSH Native" with no custom font to revert.',
+    bgHeading: "Background Source",
+    bgModeNone: "Off",
+    bgModePreset: "Gradients",
+    bgModeImage: "Local Image",
+    bgModeUrl: "Image URL",
+    bgModeAria: "Background mode",
+    bgPresetsHeading: "Curated Ambient Backgrounds",
+    bgPresetsAria: "Built-in background presets",
+    bgUploadTitle: "Click or drop a background image here",
+    bgUploadHint: "Supports PNG / JPEG / WebP / GIF / AVIF up to 20 MB, saved locally in DSH storage",
+    bgUploadButton: "Choose Image",
+    bgUploading: "Uploading image\u2026",
+    bgUploadDone: "Imported and enabled custom background image.",
+    bgUploadFailed: "Upload failed: {reason}",
+    bgClearImage: "Remove Image",
+    bgUrlLabel: "Background Image URL",
+    bgUrlAria: "Background image URL",
+    bgUrlPlaceholder: "Enter an https:// image URL",
+    bgApplyUrl: "Apply URL",
+    bgUrlInvalid: "Please enter a valid http:// or https:// image URL.",
+    bgUrlSaved: "Applied remote background image.",
+    bgStyleHeading: "Appearance Controls",
+    bgFitLabel: "Image Fit",
+    bgFitCover: "Cover",
+    bgFitContain: "Contain",
+    bgFitTile: "Tile",
+    bgOpacityLabel: "Background Intensity",
+    bgBlurLabel: "Background Blur",
+    bgModeSaved: "Background settings updated.",
+    bgNote: "Makes the main canvas and sidebar softly translucent while keeping cards, dialogs, and text crisp and readable.",
+    pickerHeading: "Claude-Style Model Picker",
     pickerToggleAria: "Enable enhanced model picker",
-    pickerToggleLabel: "Enable Claude-style model picker (vendor icons + reasoning effort slider)",
-    pickerNote: "Uses native DSH light/dark surfaces with keyboard navigation and brand-synced accent colors; turn off anytime to restore the built-in picker.",
+    pickerToggleLabel: "Enable Enhanced Model Picker",
+    pickerToggleDesc: "Replaces the composer model menu with vendor icons, quick filter pills, search, and a segmented reasoning effort slider.",
+    pickerShortcutsHeading: "Features & Shortcuts",
+    pickerFeature1: "Quick vendor filter pills and instant search with clear button",
+    pickerFeature2: "Auto-focus search with full \u2191 / \u2193 / Enter / Esc keyboard navigation",
+    pickerFeature3: "Syncs accent colors with the active brand and disables cleanly on locked sessions",
+    pickerNote: "Turn off anytime to immediately restore the built-in DSH model picker.",
     saveFailed: "Failed to save changes. Please refresh settings and try again.",
     titleSaved: 'Title set to "{value}".',
     titleCleared: "Restored preset default title.",
@@ -1281,8 +1712,8 @@ var MESSAGES = Object.freeze({
     greetingCleared: "Restored preset default greeting.",
     presetSwitched: 'Switched to "{label}" immediately.',
     resetDone: "Restored default DeepSeek branding, greeting, and icon.",
-    fontSwitched: 'Font style switched to "{label}".',
-    pickerEnabled: "Enabled the enhanced Claude-style model picker.",
+    fontSwitched: 'Global font switched to "{label}".',
+    pickerEnabled: "Enabled the enhanced model picker.",
     pickerDisabled: "Disabled the enhanced model picker; native DSH picker restored.",
     defaultGreetingFallback: "Explore the Unknown",
     presetDeepSeekLabel: "DeepSeek (Default)",
@@ -1291,19 +1722,25 @@ var MESSAGES = Object.freeze({
     fontClaudeLabel: "Claude Serif",
     fontClaudeDesc: "Bundled Noto Serif headings/prose + Inter UI + JetBrains Mono code",
     fontInterLabel: "Modern Sans (Inter)",
-    fontInterDesc: "Bundled Inter Variable sans-serif across UI and prose",
+    fontInterDesc: "Bundled Inter Variable across UI & prose + JetBrains Mono code",
     fontMonoLabel: "Developer Mono",
-    fontMonoDesc: "Bundled JetBrains Mono variable font across UI, headings, and prose",
+    fontMonoDesc: "Bundled JetBrains Mono variable font across UI, headings, prose, and code",
     fontDefaultLabel: "DSH Native",
     fontDefaultDesc: "Keep the default DeepSeek Harness system typography",
     loadingModels: "Loading models\u2026",
     selectModel: "Select model",
     selectModelAria: "Select model: {name}",
     searchModelsAria: "Search models",
-    searchModelsPlaceholder: "Search models\u2026",
+    searchModelsPlaceholder: "Search models or providers\u2026",
+    clearSearchAria: "Clear search",
+    allVendors: "All",
+    vendorFilterAria: "Filter by vendor",
     modelListAria: "Model list",
     noMatchingModels: "No matching models",
     noAvailableModels: "No models available",
+    pickerFooterHint: "\u2191\u2193 Navigate \xB7 Enter Select \xB7 Esc Close",
+    pickerCount: "{count} models",
+    reasoningTag: "Reason",
     effortLabel: "Reasoning effort",
     effortSliderAria: "Reasoning effort slider",
     effortScaleAria: "Reasoning effort levels",
@@ -1311,7 +1748,9 @@ var MESSAGES = Object.freeze({
     modelUnavailable: "Model switching is unavailable in this session",
     modelLocked: "Model is locked for this session",
     disabledModelAria: "{reason} (current: {name})",
-    disabledEffortAria: "{reason} (effort: {label})"
+    disabledEffortAria: "{reason} (effort: {label})",
+    statusBgOff: "No background",
+    statusBgOn: "Background on"
   }
 });
 function t(locale, key, params) {
@@ -1521,6 +1960,23 @@ function Popup({ label, title, trigger, children, className, disabled = false, o
 
 // client/model-picker.js
 var h4 = import_react7.default.createElement;
+var VENDOR_LABELS = Object.freeze({
+  claude: "Claude",
+  openai: "OpenAI",
+  gemini: "Gemini",
+  deepseek: "DeepSeek",
+  grok: "Grok",
+  kimi: "Kimi",
+  glm: "GLM",
+  qwen: "Qwen",
+  llama: "Llama",
+  mistral: "Mistral",
+  minimax: "MiniMax",
+  doubao: "Doubao",
+  cursor: "Cursor",
+  antigravity: "Antigravity",
+  generic: "Other"
+});
 var pickerStyles = `
 .ti-mp-seat{display:inline-flex;align-items:center;gap:2px;height:28px;min-width:0;max-width:100%;font:inherit;color:var(--dsw-alias-label-secondary)}
 .ti-mp-seat .ti-popup>summary{height:28px;min-height:28px;padding:0 8px;gap:6px;border-radius:7px;font-size:13px;line-height:20px;font-weight:500;color:var(--dsw-alias-label-primary);transition:background-color 120ms ease,color 120ms ease}
@@ -1530,31 +1986,41 @@ var pickerStyles = `
 .ti-mp-effort-trigger[data-effort-accent=medium],.ti-mp-effort-trigger[data-effort-accent=high]{color:var(--ti-accent,var(--dsw-alias-state-business-primary,#d97757))}
 .ti-mp-effort-trigger[data-effort-accent=apex]{color:#8b7ad0}
 .ti-mp-chev{width:13px!important;height:13px!important;color:var(--dsw-alias-label-tertiary);flex:none}
-.ti-mp-model-popup>.ti-popup-panel{width:296px;padding:6px;border:1px solid var(--dsw-alias-border-l1,#e5e7eb);border-radius:12px;background:var(--dsw-alias-bg-layer-1,#ffffff);box-shadow:0 10px 32px rgba(15,23,42,.12),0 2px 8px rgba(15,23,42,.06)}
-.ti-mp-effort-popup>.ti-popup-panel{width:268px;padding:8px 10px 9px;border:1px solid var(--dsw-alias-border-l1,#e5e7eb);border-radius:12px;background:var(--dsw-alias-bg-layer-1,#ffffff);box-shadow:0 10px 32px rgba(15,23,42,.12),0 2px 8px rgba(15,23,42,.06)}
-body[data-ds-dark-theme] .ti-mp-model-popup>.ti-popup-panel,body[data-ds-dark-theme] .ti-mp-effort-popup>.ti-popup-panel,[data-ds-dark-theme] .ti-mp-model-popup>.ti-popup-panel,[data-ds-dark-theme] .ti-mp-effort-popup>.ti-popup-panel{background:var(--dsw-alias-bg-layer-2,#262628);border-color:var(--dsw-alias-border-l2,#3a3a3d);box-shadow:0 8px 28px rgba(0,0,0,.65),0 2px 8px rgba(0,0,0,.45)}
-.ti-mp-menu{display:flex;flex-direction:column;min-width:0}
-.ti-mp-search-wrap{position:relative;display:flex;align-items:center;margin:2px 2px 6px}
-.ti-mp-search-wrap>svg{position:absolute;left:9px;width:13px;height:13px;color:var(--dsw-alias-label-tertiary);pointer-events:none}
-.ti-mp-search{width:100%;height:30px;box-sizing:border-box;padding:0 9px 0 28px;border:1px solid transparent;border-radius:7px;background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.05));color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;outline:none;transition:border-color 120ms ease,background-color 120ms ease}
+.ti-mp-model-popup>.ti-popup-panel{width:324px;padding:0;overflow:hidden;border:1px solid var(--dsw-alias-border-l1,#e5e7eb);border-radius:13px;background:var(--dsw-alias-bg-layer-1,#ffffff);box-shadow:0 12px 34px rgba(15,23,42,.14),0 2px 8px rgba(15,23,42,.06)}
+.ti-mp-effort-popup>.ti-popup-panel{width:272px;padding:10px 12px 11px;border:1px solid var(--dsw-alias-border-l1,#e5e7eb);border-radius:13px;background:var(--dsw-alias-bg-layer-1,#ffffff);box-shadow:0 12px 34px rgba(15,23,42,.14),0 2px 8px rgba(15,23,42,.06)}
+body[data-ds-dark-theme] .ti-mp-model-popup>.ti-popup-panel,body[data-ds-dark-theme] .ti-mp-effort-popup>.ti-popup-panel,[data-ds-dark-theme] .ti-mp-model-popup>.ti-popup-panel,[data-ds-dark-theme] .ti-mp-effort-popup>.ti-popup-panel{background:var(--dsw-alias-bg-layer-2,#262628);border-color:var(--dsw-alias-border-l2,#3a3a3d);box-shadow:0 10px 30px rgba(0,0,0,.68),0 2px 8px rgba(0,0,0,.45)}
+.ti-mp-menu{display:flex;flex-direction:column;min-width:0;max-height:inherit}
+.ti-mp-head{display:flex;flex-direction:column;gap:6px;padding:8px 8px 6px;border-bottom:1px solid var(--dsw-alias-border-l1,rgba(128,128,128,.14))}
+.ti-mp-search-wrap{position:relative;display:flex;align-items:center}
+.ti-mp-search-wrap>.ti-mp-search-icon{position:absolute;left:9px;width:13px;height:13px;color:var(--dsw-alias-label-tertiary);pointer-events:none}
+.ti-mp-search{width:100%;height:32px;box-sizing:border-box;padding:0 28px 0 28px;border:1px solid transparent;border-radius:8px;background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.05));color:var(--dsw-alias-label-primary);font:inherit;font-size:12.5px;outline:none;transition:border-color 120ms ease,background-color 120ms ease}
 .ti-mp-search:focus{border-color:var(--ti-accent,var(--dsw-alias-border-l3));background:var(--dsw-alias-bg-layer-1,#ffffff)}
 body[data-ds-dark-theme] .ti-mp-search:focus{background:var(--dsw-alias-bg-layer-3,#323236)}
-.ti-mp-list{display:flex;flex-direction:column;gap:2px;max-height:336px;overflow-y:auto;padding:1px}
+.ti-mp-clear{position:absolute;right:5px;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;padding:0;border:0;border-radius:5px;background:transparent;color:var(--dsw-alias-label-tertiary);cursor:pointer}
+.ti-mp-clear:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.08));color:var(--dsw-alias-label-primary)}
+.ti-mp-pills{display:flex;align-items:center;gap:4px;overflow-x:auto;scrollbar-width:none;padding-bottom:1px}
+.ti-mp-pills::-webkit-scrollbar{display:none}
+.ti-mp-pill{display:inline-flex;align-items:center;gap:4px;flex:none;height:24px;padding:0 8px;border:1px solid transparent;border-radius:999px;background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.04));color:var(--dsw-alias-label-secondary);font:inherit;font-size:11px;font-weight:500;cursor:pointer;transition:background-color 100ms ease,color 100ms ease,border-color 100ms ease}
+.ti-mp-pill:hover{color:var(--dsw-alias-label-primary)}
+.ti-mp-pill[aria-pressed=true]{border-color:color-mix(in srgb,var(--ti-accent,var(--dsw-alias-state-business-primary,#d97757)) 55%,transparent);background:color-mix(in srgb,var(--ti-accent,var(--dsw-alias-state-business-primary,#d97757)) 12%,transparent);color:var(--dsw-alias-label-primary)}
+.ti-mp-list{display:flex;flex-direction:column;gap:2px;max-height:320px;overflow-y:auto;padding:6px}
 .ti-mp-rule{display:flex;align-items:center;gap:6px;margin:6px 6px 3px;flex:none}
 .ti-mp-rule:first-child{margin-top:2px}
 .ti-mp-rule-name{flex:none;font-size:11px;line-height:14px;font-weight:500;color:var(--dsw-alias-label-tertiary,#91888a);letter-spacing:.02em}
 .ti-mp-rule:after{content:"";flex:1;height:0;border-top:1px solid var(--dsw-alias-border-l1,#e9e9e9)}
-.ti-mp-item{display:flex;align-items:center;gap:9px;width:100%;min-height:32px;padding:5px 8px;border:0;border-radius:7px;background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:13px;line-height:18px;text-align:left;cursor:pointer;box-sizing:border-box;transition:background-color 100ms ease,box-shadow 100ms ease}
+.ti-mp-item{display:flex;align-items:center;gap:9px;width:100%;min-height:34px;padding:6px 8px;border:0;border-radius:8px;background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:13px;line-height:18px;text-align:left;cursor:pointer;box-sizing:border-box;transition:background-color 100ms ease,box-shadow 100ms ease}
 .ti-mp-item:hover,.ti-mp-item[aria-selected=true]{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.06))}
-.ti-mp-item[data-highlighted=true]{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.08));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ti-accent,var(--dsw-alias-state-business-primary,#d97757)) 45%,transparent)}
+.ti-mp-item[data-highlighted=true]{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.08));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ti-accent,var(--dsw-alias-state-business-primary,#d97757)) 48%,transparent)}
 .ti-mp-item:focus-visible{outline:2px solid var(--ti-accent,var(--dsw-alias-state-business-primary,#d97757));outline-offset:-1px}
 .ti-mp-item-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
-.ti-mp-item-line{display:flex;align-items:center;gap:6px;min-width:0}
+.ti-mp-item-line{display:flex;align-items:center;gap:5px;min-width:0}
 .ti-mp-item-name{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
 .ti-mp-item-tag{flex:none;padding:0 5px;border-radius:4px;background:var(--dsw-alias-interactive-bg-hover-solid,rgba(0,0,0,.08));color:var(--dsw-alias-label-secondary);font-size:10px;font-weight:500;line-height:16px}
+.ti-mp-item-tag-reason{background:color-mix(in srgb,var(--ti-accent,var(--dsw-alias-state-business-primary,#d97757)) 14%,transparent);color:var(--ti-accent,var(--dsw-alias-state-business-primary,#d97757))}
 .ti-mp-item-desc{font-size:11px;line-height:14px;color:var(--dsw-alias-label-tertiary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ti-mp-item-check{flex:none;color:var(--ti-accent,var(--dsw-alias-state-business-primary,#d97757))}
-.ti-mp-empty{padding:16px 8px;text-align:center;font-size:12px;color:var(--dsw-alias-label-tertiary)}
+.ti-mp-empty{padding:20px 8px;text-align:center;font-size:12px;color:var(--dsw-alias-label-tertiary)}
+.ti-mp-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-top:1px solid var(--dsw-alias-border-l1,rgba(128,128,128,.14));font-size:10.5px;line-height:14px;color:var(--dsw-alias-label-tertiary)}
 .ti-mp-effort{display:flex;flex-direction:column;gap:4px;min-width:0;user-select:none;-webkit-user-select:none}
 .ti-mp-effort-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-width:0}
 .ti-mp-effort-label{font-size:12.5px;line-height:16px;color:var(--dsw-alias-label-secondary)}
@@ -1739,6 +2205,7 @@ function ModelPicker({
   const searchInputRef = import_react7.default.useRef(null);
   const optionRefs = import_react7.default.useRef(/* @__PURE__ */ new Map());
   const [query, setQuery] = import_react7.default.useState("");
+  const [vendorFilter, setVendorFilter] = import_react7.default.useState("all");
   const [menuOpen, setMenuOpen] = import_react7.default.useState(false);
   const [activeIndex, setActiveIndex] = import_react7.default.useState(0);
   const uiSessionKey = import_react7.default.useSyncExternalStore(
@@ -1780,11 +2247,27 @@ function ModelPicker({
   const displayName = formatPickerModelName(rawName, current?.provider) || t(locale, "selectModel");
   const effortState = resolveEffortState(snapshot, locale);
   const effortAccent = resolveEffortAccent(effortState);
+  const vendorCounts = /* @__PURE__ */ new Map();
+  for (const group of groups) {
+    for (const model of group.models) {
+      const brand = detectModelBrand(model.id, model.name, group.id);
+      vendorCounts.set(brand, (vendorCounts.get(brand) ?? 0) + 1);
+    }
+  }
+  const vendorPills = [...vendorCounts.entries()].map(([brand, count]) => ({
+    id: brand,
+    label: VENDOR_LABELS[brand] ?? brand,
+    count
+  }));
+  const showVendorPills = vendorPills.length >= 2;
+  const activeVendorFilter = vendorFilter === "all" || vendorCounts.has(vendorFilter) ? vendorFilter : "all";
   const keyword = query.trim().toLowerCase();
   const filteredGroups = groups.map((group) => {
     const models = group.models.filter((model) => {
+      const brand = detectModelBrand(model.id, model.name, group.id);
+      if (activeVendorFilter !== "all" && brand !== activeVendorFilter) return false;
       if (!keyword) return true;
-      const haystack = `${model.name ?? ""} ${model.id ?? ""} ${group.name ?? ""} ${group.id ?? ""}`.toLowerCase();
+      const haystack = `${model.name ?? ""} ${model.id ?? ""} ${group.name ?? ""} ${group.id ?? ""} ${brand}`.toLowerCase();
       return haystack.includes(keyword);
     });
     return { ...group, models };
@@ -1818,6 +2301,7 @@ function ModelPicker({
     })).catch(() => {
     });
     setQuery("");
+    setVendorFilter("all");
     close?.();
   };
   const handleModelOpenChange = (open) => {
@@ -1841,6 +2325,7 @@ function ModelPicker({
       }
     } else {
       setQuery("");
+      setVendorFilter("all");
     }
   };
   const handleMenuKeyDown = (event, close) => {
@@ -1889,6 +2374,7 @@ function ModelPicker({
   };
   const disabledReason = available === false ? t(locale, "modelUnavailable") : locked ? t(locale, "modelLocked") : void 0;
   const activeEffortLabel = formatEffortLabel(effortState.activeEffort, locale);
+  const showHeader = showSearch || showVendorPills;
   return h4(
     "span",
     { className: "ti-mp-seat", "data-ti-enhanced-model-picker": "true" },
@@ -1909,27 +2395,69 @@ function ModelPicker({
         className: "ti-mp-menu",
         onKeyDown: (event) => handleMenuKeyDown(event, close)
       },
-      showSearch && h4(
+      showHeader && h4(
         "div",
-        { className: "ti-mp-search-wrap" },
-        h4(Icon, { name: "search", size: 13 }),
-        h4("input", {
-          ref: searchInputRef,
-          type: "search",
-          role: "combobox",
-          className: "ti-mp-search",
-          "aria-label": t(locale, "searchModelsAria"),
-          "aria-expanded": menuOpen,
-          "aria-controls": listboxId,
-          "aria-activedescendant": highlightedOption?.optionId,
-          placeholder: t(locale, "searchModelsPlaceholder"),
-          value: query,
-          disabled: isDisabled,
-          onChange: (event) => {
-            setQuery(event.target.value);
-            setActiveIndex(0);
-          }
-        })
+        { className: "ti-mp-head" },
+        showSearch && h4(
+          "div",
+          { className: "ti-mp-search-wrap" },
+          h4(Icon, { name: "search", size: 13, className: "ti-mp-search-icon" }),
+          h4("input", {
+            ref: searchInputRef,
+            type: "search",
+            role: "combobox",
+            className: "ti-mp-search",
+            "aria-label": t(locale, "searchModelsAria"),
+            "aria-expanded": menuOpen,
+            "aria-controls": listboxId,
+            "aria-activedescendant": highlightedOption?.optionId,
+            placeholder: t(locale, "searchModelsPlaceholder"),
+            value: query,
+            disabled: isDisabled,
+            onChange: (event) => {
+              setQuery(event.target.value);
+              setActiveIndex(0);
+            }
+          }),
+          query ? h4("button", {
+            type: "button",
+            className: "ti-mp-clear",
+            "aria-label": t(locale, "clearSearchAria"),
+            onClick: () => {
+              setQuery("");
+              setActiveIndex(0);
+              searchInputRef.current?.focus?.({ preventScroll: true });
+            }
+          }, h4(Icon, { name: "x", size: 12 })) : null
+        ),
+        showVendorPills && h4(
+          "div",
+          { className: "ti-mp-pills", role: "group", "aria-label": t(locale, "vendorFilterAria") },
+          h4("button", {
+            type: "button",
+            className: "ti-mp-pill",
+            "aria-pressed": activeVendorFilter === "all",
+            onClick: () => {
+              setVendorFilter("all");
+              setActiveIndex(0);
+            }
+          }, t(locale, "allVendors")),
+          ...vendorPills.map((pill) => h4(
+            "button",
+            {
+              key: pill.id,
+              type: "button",
+              className: "ti-mp-pill",
+              "aria-pressed": activeVendorFilter === pill.id,
+              onClick: () => {
+                setVendorFilter(pill.id);
+                setActiveIndex(0);
+              }
+            },
+            h4(BrandIcon, { brand: pill.id, size: 12 }),
+            pill.label
+          ))
+        )
       ),
       h4(
         "div",
@@ -1948,6 +2476,7 @@ function ModelPicker({
             const highlighted = flatIdx === highlightedIndex;
             const brand = detectModelBrand(model.id, model.name, group.id);
             const label = formatPickerModelName(model.name || model.id, group.id);
+            const hasReasoning = Array.isArray(model?.reasoning?.efforts) && model.reasoning.efforts.length > 0;
             return h4(
               "button",
               {
@@ -1977,7 +2506,8 @@ function ModelPicker({
                   "span",
                   { className: "ti-mp-item-line" },
                   h4("span", { className: "ti-mp-item-name" }, label),
-                  model.fast === true ? h4("span", { className: "ti-mp-item-tag" }, "Fast") : null
+                  model.fast === true ? h4("span", { className: "ti-mp-item-tag" }, "Fast") : null,
+                  hasReasoning ? h4("span", { className: "ti-mp-item-tag ti-mp-item-tag-reason" }, t(locale, "reasoningTag")) : null
                 ),
                 model.description ? h4("span", { className: "ti-mp-item-desc" }, model.description) : null
               ),
@@ -1985,6 +2515,12 @@ function ModelPicker({
             );
           })
         ].filter(Boolean))
+      ),
+      h4(
+        "div",
+        { className: "ti-mp-foot" },
+        h4("span", null, t(locale, "pickerFooterHint")),
+        h4("span", null, t(locale, "pickerCount", { count: flatOptions.length }))
       )
     )),
     effortState.efforts.length > 0 && h4(Popup, {
@@ -2056,39 +2592,83 @@ function mountModelPicker(ctx) {
 var import_react8 = __toESM(require("react"), 1);
 var h5 = import_react8.default.createElement;
 var sheet = `
-.ti-settings{display:grid;gap:16px;color:var(--dsw-alias-label-primary);font-size:13px;line-height:22px}
+.ti-settings{display:grid;gap:14px;color:var(--dsw-alias-label-primary);font-size:13px;line-height:20px}
 .ti-settings *{box-sizing:border-box}
 .ti-settings h2,.ti-settings h3,.ti-settings p{margin:0}
-.ti-settings h2{font-size:16px;font-weight:600}
-.ti-settings h3{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500}
-.ti-settings h3 svg{color:var(--dsw-alias-label-secondary);flex:none}
-.ti-settings .ti-section{display:grid;gap:12px;padding:16px;border:.5px solid var(--dsw-alias-settings-card-stroke,var(--dsw-alias-border-l3));border-radius:var(--dsw-radius-xl,12px);background:var(--dsw-alias-settings-card-fill)}
-.ti-settings .ti-presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.ti-settings .ti-fonts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-@media(max-width:620px){.ti-settings .ti-presets,.ti-settings .ti-fonts{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.ti-settings .ti-preset,.ti-settings .ti-font-btn{display:flex;align-items:center;gap:8px;min-height:42px;padding:8px 10px;border:1px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-md,8px);background:var(--dsw-alias-bg-layer-1,transparent);color:inherit;font:inherit;text-align:left;cursor:pointer;transition:background-color 120ms ease,border-color 120ms ease}
-.ti-settings .ti-preset:hover:enabled,.ti-settings .ti-font-btn:hover:enabled{background:var(--dsw-alias-interactive-bg-hover)}
-.ti-settings .ti-preset[aria-pressed=true],.ti-settings .ti-font-btn[aria-pressed=true]{border-color:var(--ti-accent,var(--dsw-alias-state-business-primary));background:var(--dsw-alias-interactive-bg-hover)}
-.ti-settings .ti-preset:focus-visible,.ti-settings .ti-font-btn:focus-visible,.ti-settings input:focus-visible,.ti-settings button:focus-visible{outline:2px solid var(--ti-accent,var(--dsw-alias-state-business-primary));outline-offset:2px}
-.ti-settings .ti-preset-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
-.ti-settings .ti-font-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
-.ti-settings .ti-font-sample{font-size:13px;line-height:18px;font-weight:600;color:var(--dsw-alias-label-primary)}
-.ti-settings .ti-font-label{font-size:11px;line-height:15px;color:var(--dsw-alias-label-secondary)}
-.ti-settings .ti-preset-check{flex:none;color:var(--ti-accent,var(--dsw-alias-state-business-primary))}
-.ti-settings .ti-inline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.ti-settings .ti-inline>label{display:flex;align-items:center;gap:8px;cursor:pointer}
-.ti-settings .ti-title-input{flex:1;min-width:180px;height:32px;padding:0 10px;border:1px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-md,6px);background:var(--dsw-alias-bg-layer-1,transparent);color:inherit;font:inherit}
-.ti-settings .ti-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:32px;padding:6px 12px;border:1px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-md,6px);background:var(--dsw-alias-bg-layer-1,transparent);color:inherit;font:inherit;cursor:pointer}
-.ti-settings .ti-btn:hover:enabled{background:var(--dsw-alias-interactive-bg-hover)}
-.ti-settings .ti-btn:disabled,.ti-settings .ti-preset:disabled,.ti-settings .ti-font-btn:disabled{opacity:.5;cursor:default}
-.ti-settings .ti-primary{background:var(--ti-accent,var(--dsw-alias-state-business-primary));border-color:transparent;color:#fff}
-.ti-settings .ti-primary:hover:enabled{filter:brightness(.95);background:var(--ti-accent,var(--dsw-alias-state-business-primary))}
-.ti-settings input[type=checkbox]{accent-color:var(--ti-accent,var(--dsw-alias-state-business-primary))}
-.ti-settings .ti-note{display:flex;align-items:flex-start;gap:8px;color:var(--dsw-alias-label-tertiary);font-size:12px;line-height:18px}
-.ti-settings .ti-note svg{flex:none;margin-top:2px}
-.ti-settings .ti-notice{padding:10px 12px;border-radius:var(--dsw-radius-md,6px);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-secondary)}
+.ti-settings-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ti-settings-title-wrap{display:grid;gap:4px;min-width:0}
+.ti-settings h2{font-size:17px;line-height:24px;font-weight:600;letter-spacing:-.01em}
+.ti-settings-badges{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px}
+.ti-badge{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:999px;background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.05));color:var(--dsw-alias-label-secondary);font-size:11px;line-height:16px;font-weight:500}
+.ti-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;border:1px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-xl,12px);background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.04))}
+@media(max-width:620px){.ti-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ti-tab{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:6px 10px;border:0;border-radius:var(--dsw-radius-md,8px);background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:12.5px;font-weight:500;cursor:pointer;transition:background-color 120ms ease,color 120ms ease,box-shadow 120ms ease}
+.ti-tab:hover{color:var(--dsw-alias-label-primary)}
+.ti-tab[aria-selected=true]{background:var(--dsw-alias-bg-layer-1,#ffffff);color:var(--dsw-alias-label-primary);box-shadow:0 1px 3px rgba(15,23,42,.08),0 0 0 1px color-mix(in srgb,var(--ti-accent,var(--dsw-alias-state-business-primary,#4d6bfe)) 32%,transparent)}
+body[data-ds-dark-theme] .ti-tab[aria-selected=true],[data-ds-dark-theme] .ti-tab[aria-selected=true]{background:var(--dsw-alias-bg-layer-2,#262628);box-shadow:0 1px 4px rgba(0,0,0,.35),0 0 0 1px color-mix(in srgb,var(--ti-accent,var(--dsw-alias-state-business-primary,#4d6bfe)) 40%,transparent)}
+.ti-tab svg{flex:none}
+.ti-panel{display:grid;gap:14px}
+.ti-section{display:grid;gap:12px;padding:16px;border:1px solid var(--dsw-alias-settings-card-stroke,var(--dsw-alias-border-l3));border-radius:var(--dsw-radius-xl,12px);background:var(--dsw-alias-settings-card-fill,var(--dsw-alias-bg-layer-1))}
+.ti-section h3{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;color:var(--dsw-alias-label-primary)}
+.ti-section h3 svg{color:var(--ti-accent,var(--dsw-alias-state-business-primary));flex:none}
+.ti-preview-card{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;border:1px dashed var(--dsw-alias-border-l3);border-radius:10px;background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.03))}
+.ti-preview-brand{display:flex;align-items:center;gap:9px;min-width:0}
+.ti-preview-title{font-size:17px;line-height:22px;font-weight:600;color:var(--dsw-alias-label-primary)}
+.ti-preview-greeting{font-size:12.5px;color:var(--dsw-alias-label-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.ti-presets,.ti-fonts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ti-bg-presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(max-width:620px){.ti-presets,.ti-fonts,.ti-bg-presets{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ti-preset,.ti-font-btn{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 10px;border:1px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-md,8px);background:var(--dsw-alias-bg-layer-1,transparent);color:inherit;font:inherit;text-align:left;cursor:pointer;transition:background-color 120ms ease,border-color 120ms ease,transform 100ms ease}
+.ti-preset:hover:enabled,.ti-font-btn:hover:enabled{background:var(--dsw-alias-interactive-bg-hover)}
+.ti-preset[aria-pressed=true],.ti-font-btn[aria-pressed=true]{border-color:var(--ti-accent,var(--dsw-alias-state-business-primary));background:color-mix(in srgb,var(--ti-accent,var(--dsw-alias-state-business-primary,#4d6bfe)) 8%,var(--dsw-alias-bg-layer-1,transparent))}
+.ti-preset:focus-visible,.ti-font-btn:focus-visible,.ti-tab:focus-visible,.ti-seg-btn:focus-visible,.ti-bg-card:focus-visible,.ti-settings input:focus-visible,.ti-settings button:focus-visible{outline:2px solid var(--ti-accent,var(--dsw-alias-state-business-primary));outline-offset:2px}
+.ti-preset-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.ti-font-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ti-font-sample{font-size:13.5px;line-height:18px;font-weight:600;color:var(--dsw-alias-label-primary)}
+.ti-font-label{font-size:11px;line-height:15px;color:var(--dsw-alias-label-secondary)}
+.ti-preset-check{flex:none;color:var(--ti-accent,var(--dsw-alias-state-business-primary))}
+.ti-field{display:grid;gap:6px}
+.ti-field-label{font-size:12px;font-weight:500;color:var(--dsw-alias-label-secondary)}
+.ti-inline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ti-title-input{flex:1;min-width:180px;height:34px;padding:0 10px;border:1px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-md,7px);background:var(--dsw-alias-bg-layer-1,transparent);color:inherit;font:inherit}
+.ti-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:6px 12px;border:1px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-md,7px);background:var(--dsw-alias-bg-layer-1,transparent);color:inherit;font:inherit;font-size:12.5px;font-weight:500;cursor:pointer;transition:background-color 120ms ease,filter 120ms ease}
+.ti-btn:hover:enabled{background:var(--dsw-alias-interactive-bg-hover)}
+.ti-btn:disabled,.ti-preset:disabled,.ti-font-btn:disabled,.ti-seg-btn:disabled,.ti-bg-card:disabled{opacity:.5;cursor:default}
+.ti-primary{background:var(--ti-accent,var(--dsw-alias-state-business-primary));border-color:transparent;color:#fff}
+.ti-primary:hover:enabled{filter:brightness(.94);background:var(--ti-accent,var(--dsw-alias-state-business-primary))}
+.ti-seg{display:inline-flex;flex-wrap:wrap;gap:4px;padding:3px;border:1px solid var(--dsw-alias-border-l3);border-radius:9px;background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.04))}
+.ti-seg-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:30px;padding:4px 12px;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:12.5px;font-weight:500;cursor:pointer;transition:background-color 120ms ease,color 120ms ease}
+.ti-seg-btn[aria-pressed=true]{background:var(--dsw-alias-bg-layer-1,#ffffff);color:var(--dsw-alias-label-primary);box-shadow:0 1px 2px rgba(15,23,42,.1)}
+body[data-ds-dark-theme] .ti-seg-btn[aria-pressed=true],[data-ds-dark-theme] .ti-seg-btn[aria-pressed=true]{background:var(--dsw-alias-bg-layer-2,#262628)}
+.ti-bg-card{display:flex;flex-direction:column;gap:6px;padding:6px;border:1px solid var(--dsw-alias-border-l3);border-radius:10px;background:var(--dsw-alias-bg-layer-1,transparent);color:inherit;font:inherit;cursor:pointer;text-align:left;transition:border-color 120ms ease,transform 100ms ease}
+.ti-bg-card[aria-pressed=true]{border-color:var(--ti-accent,var(--dsw-alias-state-business-primary));box-shadow:0 0 0 1px var(--ti-accent,var(--dsw-alias-state-business-primary))}
+.ti-bg-swatch{width:100%;height:56px;border-radius:6px;border:1px solid rgba(128,128,128,.18)}
+.ti-bg-card-foot{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 2px;font-size:12px;font-weight:500}
+.ti-dropzone{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:18px 14px;border:1.5px dashed var(--dsw-alias-border-l3);border-radius:10px;background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.02));text-align:center;transition:border-color 120ms ease,background-color 120ms ease}
+.ti-dropzone[data-drag=true]{border-color:var(--ti-accent,var(--dsw-alias-state-business-primary));background:color-mix(in srgb,var(--ti-accent,var(--dsw-alias-state-business-primary,#4d6bfe)) 8%,transparent)}
+.ti-bg-thumb-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px;border:1px solid var(--dsw-alias-border-l3);border-radius:10px;background:var(--dsw-alias-bg-layer-1,transparent)}
+.ti-bg-thumb{width:96px;height:56px;border-radius:6px;object-fit:cover;border:1px solid rgba(128,128,128,.2);flex:none}
+.ti-slider-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:620px){.ti-slider-grid{grid-template-columns:1fr}}
+.ti-slider-row{display:grid;gap:6px}
+.ti-slider-head{display:flex;align-items:center;justify-content:space-between;font-size:12px}
+.ti-slider-val{font-variant-numeric:tabular-nums;font-weight:600;color:var(--ti-accent,var(--dsw-alias-state-business-primary))}
+.ti-range{width:100%;accent-color:var(--ti-accent,var(--dsw-alias-state-business-primary));cursor:pointer}
+.ti-switch-row{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.ti-switch-copy{display:grid;gap:2px;min-width:0}
+.ti-switch-title{font-size:13.5px;font-weight:600;color:var(--dsw-alias-label-primary)}
+.ti-switch-desc{font-size:12px;color:var(--dsw-alias-label-secondary)}
+.ti-switch{position:relative;flex:none;width:42px;height:24px;padding:0;border:0;border-radius:999px;background:var(--dsw-alias-border-l3,#9ca3af);cursor:pointer;transition:background-color 140ms ease}
+.ti-switch[aria-checked=true]{background:var(--ti-accent,var(--dsw-alias-state-business-primary,#4d6bfe))}
+.ti-switch:disabled{opacity:.5;cursor:default}
+.ti-switch-knob{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#ffffff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform 140ms ease}
+.ti-switch[aria-checked=true] .ti-switch-knob{transform:translateX(18px)}
+.ti-feature-list{display:grid;gap:6px;margin:0;padding-left:18px;font-size:12.5px;color:var(--dsw-alias-label-secondary)}
+.ti-note{display:flex;align-items:flex-start;gap:8px;color:var(--dsw-alias-label-tertiary);font-size:12px;line-height:18px}
+.ti-note svg{flex:none;margin-top:2px}
+.ti-notice{padding:10px 12px;border-radius:var(--dsw-radius-md,8px);border:1px solid var(--dsw-alias-border-l3);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-secondary)}
 `;
-var heading = (name, label) => h5("h3", null, h5(Icon, { name }), label);
+var heading = (name, label) => h5("h3", null, h5(Icon, { name, size: 15 }), label);
 var note = (text) => h5("p", { className: "ti-note" }, h5(Icon, { name: "info", size: 14 }), text);
 var FONT_I18N_KEYS = Object.freeze({
   auto: { label: "fontAutoLabel", desc: "fontAutoDesc" },
@@ -2101,6 +2681,16 @@ function getPresetLabel(preset, locale) {
   if (preset.id === "deepseek") return t(locale, "presetDeepSeekLabel");
   return preset.label;
 }
+function getFontLabel(item, locale) {
+  const keys = FONT_I18N_KEYS[item.id];
+  return keys ? t(locale, keys.label) : item.label;
+}
+function isDarkThemeActive() {
+  if (typeof document === "undefined") return false;
+  return Boolean(
+    document.body?.hasAttribute?.("data-ds-dark-theme") || document.documentElement?.hasAttribute?.("data-ds-dark-theme")
+  );
+}
 function mountSettings(ctx) {
   const sectionId = "theme-integration";
   function Panel({ scope, view, ctx: panelCtx }) {
@@ -2112,22 +2702,36 @@ function mountSettings(ctx) {
       () => scope.getSnapshot(),
       () => scope.getSnapshot()
     );
+    const fileInputRef = import_react8.default.useRef(null);
+    const [activeTab, setActiveTab] = import_react8.default.useState("brand");
     const [titleDraft, setTitleDraft] = import_react8.default.useState(null);
     const [greetingDraft, setGreetingDraft] = import_react8.default.useState(null);
+    const [fontDraft, setFontDraft] = import_react8.default.useState(null);
+    const [bgUrlDraft, setBgUrlDraft] = import_react8.default.useState(null);
+    const [opacityDraft, setOpacityDraft] = import_react8.default.useState(null);
+    const [blurDraft, setBlurDraft] = import_react8.default.useState(null);
+    const [dragOver, setDragOver] = import_react8.default.useState(false);
+    const [uploading, setUploading] = import_react8.default.useState(false);
     const [notice, setNotice] = import_react8.default.useState(null);
     const [busy, setBusy] = import_react8.default.useState(false);
     if (view === "summary") return t(locale, "sectionTitle");
-    const value = snapshot.value ?? {};
-    const brandPreset = value.brandPreset && BRAND_PRESET_META[value.brandPreset] ? value.brandPreset : "deepseek";
-    const customTitle = typeof value.customTitle === "string" ? value.customTitle : "";
-    const customGreeting = typeof value.customGreeting === "string" ? value.customGreeting : "";
-    const fontStyle = value.fontStyle && FONT_STYLE_META[value.fontStyle] ? value.fontStyle : "auto";
-    const enhancedModelPicker = value.enhancedModelPicker !== false;
-    const disabled = busy || snapshot.status !== "ready" || !snapshot.writable;
-    const draftTitle = titleDraft ?? customTitle;
-    const draftGreeting = greetingDraft ?? customGreeting;
+    const cfg = normalizeThemeConfig(snapshot.value);
+    const brandPreset = BRAND_PRESET_META[cfg.brandPreset] ? cfg.brandPreset : "deepseek";
+    const fontStyle = FONT_STYLE_META[cfg.fontStyle] ? cfg.fontStyle : "auto";
+    const bgPreset = BACKGROUND_PRESET_META[cfg.backgroundPreset] ? cfg.backgroundPreset : "aurora";
+    const disabled = busy || uploading || snapshot.status !== "ready" || !snapshot.writable;
+    const draftTitle = titleDraft ?? cfg.customTitle;
+    const draftGreeting = greetingDraft ?? cfg.customGreeting;
+    const draftFont = fontDraft ?? cfg.customFontFamily;
+    const draftBgUrl = bgUrlDraft ?? cfg.backgroundUrl;
+    const displayOpacity = opacityDraft ?? cfg.backgroundOpacity;
+    const displayBlur = blurDraft ?? cfg.backgroundBlur;
     const presetMeta = BRAND_PRESET_META[brandPreset];
+    const fontMeta = FONT_STYLE_META[fontStyle];
     const presetGreeting = resolveHeroGreeting({ preset: presetMeta, customGreeting: "" }, { isZh }) ?? t(locale, "defaultGreetingFallback");
+    const previewTitle = draftTitle.trim() || presetMeta.title;
+    const previewGreeting = draftGreeting.trim() || presetGreeting;
+    const dark = isDarkThemeActive();
     async function mutate(operations, successNotice) {
       if (disabled) return false;
       setBusy(true);
@@ -2135,7 +2739,7 @@ function mountSettings(ctx) {
       try {
         const ok = await scope.mutate(operations, snapshot.revision);
         if (!ok) throw new Error("mutate failed");
-        setNotice({ text: successNotice, error: false });
+        if (successNotice) setNotice({ text: successNotice, error: false });
         return true;
       } catch {
         setNotice({ text: t(locale, "saveFailed"), error: true });
@@ -2162,19 +2766,121 @@ function mountSettings(ctx) {
       if (ok) setGreetingDraft(null);
       return ok;
     };
-    return h5(
+    const applyCustomFont = async () => {
+      const next = draftFont.trim();
+      const ok = await mutate(
+        [{ op: "set", path: ["customFontFamily"], value: next }],
+        next ? t(locale, "fontCustomSaved", { value: next }) : t(locale, "fontCustomCleared")
+      );
+      if (ok) setFontDraft(null);
+      return ok;
+    };
+    const applyBgUrl = async () => {
+      const next = draftBgUrl.trim();
+      if (!next || !isSafeBackgroundUrl(next) || !/^https?:\/\//i.test(next)) {
+        setNotice({ text: t(locale, "bgUrlInvalid"), error: true });
+        return false;
+      }
+      const ok = await mutate([
+        { op: "set", path: ["backgroundUrl"], value: next },
+        { op: "set", path: ["backgroundMode"], value: "url" }
+      ], t(locale, "bgUrlSaved"));
+      if (ok) setBgUrlDraft(null);
+      return ok;
+    };
+    const handleUploadFile = async (file) => {
+      if (!file || disabled) return;
+      setUploading(true);
+      setNotice(null);
+      try {
+        const res = await fetch("/dsh-theme-integration/bg/upload", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "content-type": file.type || "application/octet-stream" },
+          body: file
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data?.url) {
+          throw new Error(data?.error || `HTTP ${res.status}`);
+        }
+        const prevImage = cfg.backgroundImage;
+        const ok = await scope.mutate([
+          { op: "set", path: ["backgroundImage"], value: data.url },
+          { op: "set", path: ["backgroundMode"], value: "image" }
+        ], snapshot.revision);
+        if (!ok) throw new Error("mutate failed");
+        if (prevImage && prevImage !== data.url && prevImage.startsWith("/dsh-theme-integration/bg/file/")) {
+          fetch(prevImage, { method: "DELETE", credentials: "same-origin" }).catch(() => {
+          });
+        }
+        setNotice({ text: t(locale, "bgUploadDone"), error: false });
+      } catch (error) {
+        setNotice({ text: t(locale, "bgUploadFailed", { reason: error?.message || "unknown" }), error: true });
+      } finally {
+        setUploading(false);
+        if (fileInputRef.current) fileInputRef.current.value = "";
+      }
+    };
+    const removeUploadedImage = async () => {
+      const prevImage = cfg.backgroundImage;
+      const ok = await mutate([
+        { op: "set", path: ["backgroundImage"], value: "" },
+        { op: "set", path: ["backgroundMode"], value: "none" }
+      ], t(locale, "bgModeSaved"));
+      if (ok && prevImage && prevImage.startsWith("/dsh-theme-integration/bg/file/")) {
+        fetch(prevImage, { method: "DELETE", credentials: "same-origin" }).catch(() => {
+        });
+      }
+    };
+    const resetAll = async () => {
+      const ok = await mutate(
+        Object.entries(DEFAULT_THEME_CONFIG).map(([key, value]) => ({ op: "set", path: [key], value })),
+        t(locale, "resetAllDone")
+      );
+      if (ok) {
+        setTitleDraft(null);
+        setGreetingDraft(null);
+        setFontDraft(null);
+        setBgUrlDraft(null);
+        setOpacityDraft(null);
+        setBlurDraft(null);
+      }
+    };
+    const tabs = [
+      { id: "brand", icon: "palette", label: t(locale, "tabBrand") },
+      { id: "font", icon: "type", label: t(locale, "tabFont") },
+      { id: "background", icon: "image", label: t(locale, "tabBackground") },
+      { id: "picker", icon: "sliders", label: t(locale, "tabPicker") }
+    ];
+    const bgModes = [
+      { id: "none", label: t(locale, "bgModeNone") },
+      { id: "preset", label: t(locale, "bgModePreset") },
+      { id: "image", label: t(locale, "bgModeImage") },
+      { id: "url", label: t(locale, "bgModeUrl") }
+    ];
+    const bgFits = [
+      { id: "cover", label: t(locale, "bgFitCover") },
+      { id: "contain", label: t(locale, "bgFitContain") },
+      { id: "tile", label: t(locale, "bgFitTile") }
+    ];
+    const renderBrandTab = () => h5(
       "div",
-      { className: "ti-settings" },
-      h5(
-        "header",
-        null,
-        h5("h2", null, t(locale, "sectionTitle")),
-        h5("p", { className: "ti-note" }, t(locale, "settingsSubtitle"))
-      ),
+      { className: "ti-panel", role: "tabpanel" },
       h5(
         "section",
         { className: "ti-section" },
         heading("palette", t(locale, "brandHeading")),
+        h5(
+          "div",
+          { className: "ti-preview-card", "aria-label": t(locale, "brandPreviewLabel") },
+          h5(
+            "div",
+            { className: "ti-preview-brand" },
+            h5(BrandIcon, { brand: presetMeta.iconBrand, size: 26 }),
+            h5("span", { className: "ti-preview-title" }, previewTitle)
+          ),
+          h5("span", { className: "ti-preview-greeting" }, previewGreeting)
+        ),
         h5(
           "div",
           { className: "ti-presets", role: "group", "aria-label": t(locale, "brandGroupAria") },
@@ -2202,78 +2908,92 @@ function mountSettings(ctx) {
         ),
         h5(
           "div",
-          { className: "ti-inline" },
-          h5("input", {
-            type: "text",
-            className: "ti-title-input",
-            "aria-label": t(locale, "customTitleAria"),
-            placeholder: t(locale, "customTitlePlaceholder", { title: presetMeta.title }),
-            disabled,
-            value: draftTitle,
-            onChange: (event) => {
-              setTitleDraft(event.target.value);
-              setNotice(null);
-            },
-            onKeyDown: (event) => {
-              if (event.key === "Enter") {
-                event.preventDefault();
-                applyTitle();
+          { className: "ti-field" },
+          h5("span", { className: "ti-field-label" }, t(locale, "customTitleLabel")),
+          h5(
+            "div",
+            { className: "ti-inline" },
+            h5("input", {
+              type: "text",
+              className: "ti-title-input",
+              "aria-label": t(locale, "customTitleAria"),
+              placeholder: t(locale, "customTitlePlaceholder", { title: presetMeta.title }),
+              disabled,
+              value: draftTitle,
+              onChange: (event) => {
+                setTitleDraft(event.target.value);
+                setNotice(null);
+              },
+              onKeyDown: (event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  applyTitle();
+                }
               }
-            }
-          }),
-          h5("button", {
-            type: "button",
-            className: "ti-btn ti-primary",
-            disabled,
-            onClick: applyTitle
-          }, h5(Icon, { name: "check", size: 14 }), t(locale, "applyTitle"))
+            }),
+            h5("button", {
+              type: "button",
+              className: "ti-btn ti-primary",
+              disabled,
+              onClick: applyTitle
+            }, h5(Icon, { name: "check", size: 14 }), t(locale, "applyTitle"))
+          )
         ),
         h5(
           "div",
-          { className: "ti-inline" },
-          h5("input", {
-            type: "text",
-            className: "ti-title-input",
-            "aria-label": t(locale, "customGreetingAria"),
-            placeholder: t(locale, "customGreetingPlaceholder", { greeting: presetGreeting }),
-            disabled,
-            value: draftGreeting,
-            onChange: (event) => {
-              setGreetingDraft(event.target.value);
-              setNotice(null);
-            },
-            onKeyDown: (event) => {
-              if (event.key === "Enter") {
-                event.preventDefault();
-                applyGreeting();
+          { className: "ti-field" },
+          h5("span", { className: "ti-field-label" }, t(locale, "customGreetingLabel")),
+          h5(
+            "div",
+            { className: "ti-inline" },
+            h5("input", {
+              type: "text",
+              className: "ti-title-input",
+              "aria-label": t(locale, "customGreetingAria"),
+              placeholder: t(locale, "customGreetingPlaceholder", { greeting: presetGreeting }),
+              disabled,
+              value: draftGreeting,
+              onChange: (event) => {
+                setGreetingDraft(event.target.value);
+                setNotice(null);
+              },
+              onKeyDown: (event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  applyGreeting();
+                }
               }
-            }
-          }),
-          h5("button", {
-            type: "button",
-            className: "ti-btn ti-primary",
-            disabled,
-            onClick: applyGreeting
-          }, h5(Icon, { name: "check", size: 14 }), t(locale, "applyGreeting")),
-          h5("button", {
-            type: "button",
-            className: "ti-btn",
-            disabled: disabled || brandPreset === "deepseek" && !customTitle && !draftTitle && !customGreeting && !draftGreeting,
-            onClick: async () => {
-              const ok = await mutate([
-                { op: "set", path: ["brandPreset"], value: "deepseek" },
-                { op: "set", path: ["customTitle"], value: "" },
-                { op: "set", path: ["customGreeting"], value: "" }
-              ], t(locale, "resetDone"));
-              if (ok) {
-                setTitleDraft(null);
-                setGreetingDraft(null);
+            }),
+            h5("button", {
+              type: "button",
+              className: "ti-btn ti-primary",
+              disabled,
+              onClick: applyGreeting
+            }, h5(Icon, { name: "check", size: 14 }), t(locale, "applyGreeting")),
+            h5("button", {
+              type: "button",
+              className: "ti-btn",
+              disabled: disabled || brandPreset === "deepseek" && !cfg.customTitle && !draftTitle && !cfg.customGreeting && !draftGreeting,
+              onClick: async () => {
+                const ok = await mutate([
+                  { op: "set", path: ["brandPreset"], value: "deepseek" },
+                  { op: "set", path: ["customTitle"], value: "" },
+                  { op: "set", path: ["customGreeting"], value: "" }
+                ], t(locale, "resetDone"));
+                if (ok) {
+                  setTitleDraft(null);
+                  setGreetingDraft(null);
+                }
               }
-            }
-          }, h5(Icon, { name: "refresh", size: 14 }), t(locale, "resetDefault"))
+            }, h5(Icon, { name: "refresh", size: 14 }), t(locale, "resetDefault"))
+          )
         ),
         note(t(locale, "brandNote"))
-      ),
+      )
+    );
+    const renderFontTab = () => h5(
+      "div",
+      { className: "ti-panel", role: "tabpanel" },
       h5(
         "section",
         { className: "ti-section" },
@@ -2310,36 +3030,379 @@ function mountSettings(ctx) {
             );
           })
         ),
+        h5(
+          "div",
+          { className: "ti-field" },
+          h5("span", { className: "ti-field-label" }, t(locale, "customFontLabel")),
+          h5(
+            "div",
+            { className: "ti-inline" },
+            h5("input", {
+              type: "text",
+              className: "ti-title-input",
+              "aria-label": t(locale, "customFontAria"),
+              placeholder: t(locale, "customFontPlaceholder"),
+              disabled,
+              value: draftFont,
+              onChange: (event) => {
+                setFontDraft(event.target.value);
+                setNotice(null);
+              },
+              onKeyDown: (event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  applyCustomFont();
+                }
+              }
+            }),
+            h5("button", {
+              type: "button",
+              className: "ti-btn ti-primary",
+              disabled,
+              onClick: applyCustomFont
+            }, h5(Icon, { name: "check", size: 14 }), t(locale, "applyFont")),
+            cfg.customFontFamily || draftFont ? h5("button", {
+              type: "button",
+              className: "ti-btn",
+              disabled,
+              onClick: async () => {
+                const ok = await mutate(
+                  [{ op: "set", path: ["customFontFamily"], value: "" }],
+                  t(locale, "fontCustomCleared")
+                );
+                if (ok) setFontDraft(null);
+              }
+            }, t(locale, "clearFont")) : null
+          )
+        ),
         note(t(locale, "fontNote"))
-      ),
+      )
+    );
+    const renderBackgroundTab = () => h5(
+      "div",
+      { className: "ti-panel", role: "tabpanel" },
+      h5(
+        "section",
+        { className: "ti-section" },
+        heading("image", t(locale, "bgHeading")),
+        h5(
+          "div",
+          { className: "ti-seg", role: "group", "aria-label": t(locale, "bgModeAria") },
+          ...bgModes.map((mode) => h5("button", {
+            key: mode.id,
+            type: "button",
+            className: "ti-seg-btn",
+            disabled,
+            "aria-pressed": cfg.backgroundMode === mode.id,
+            onClick: () => mutate(
+              [{ op: "set", path: ["backgroundMode"], value: mode.id }],
+              t(locale, "bgModeSaved")
+            )
+          }, mode.label))
+        ),
+        cfg.backgroundMode === "preset" && h5(
+          "div",
+          { className: "ti-field" },
+          h5("span", { className: "ti-field-label" }, t(locale, "bgPresetsHeading")),
+          h5(
+            "div",
+            { className: "ti-bg-presets", role: "group", "aria-label": t(locale, "bgPresetsAria") },
+            ...BACKGROUND_PRESET_LIST.map((item) => {
+              const selected = bgPreset === item.id;
+              return h5(
+                "button",
+                {
+                  key: item.id,
+                  type: "button",
+                  className: "ti-bg-card",
+                  disabled,
+                  "aria-pressed": selected,
+                  onClick: () => mutate([
+                    { op: "set", path: ["backgroundMode"], value: "preset" },
+                    { op: "set", path: ["backgroundPreset"], value: item.id }
+                  ], t(locale, "bgModeSaved"))
+                },
+                h5("span", { className: "ti-bg-swatch", style: { backgroundImage: dark ? item.dark : item.light } }),
+                h5(
+                  "span",
+                  { className: "ti-bg-card-foot" },
+                  h5("span", null, isZh ? item.label : item.labelEn),
+                  selected ? h5(Icon, { name: "check", size: 13, className: "ti-preset-check" }) : null
+                )
+              );
+            })
+          )
+        ),
+        cfg.backgroundMode === "image" && h5(
+          "div",
+          { className: "ti-field" },
+          h5("input", {
+            ref: fileInputRef,
+            type: "file",
+            accept: "image/png,image/jpeg,image/webp,image/gif,image/avif",
+            style: { display: "none" },
+            onChange: (event) => handleUploadFile(event.target.files?.[0])
+          }),
+          h5(
+            "div",
+            {
+              className: "ti-dropzone",
+              "data-drag": dragOver ? "true" : void 0,
+              onDragOver: (event) => {
+                event.preventDefault();
+                setDragOver(true);
+              },
+              onDragLeave: () => setDragOver(false),
+              onDrop: (event) => {
+                event.preventDefault();
+                setDragOver(false);
+                handleUploadFile(event.dataTransfer?.files?.[0]);
+              }
+            },
+            h5(Icon, { name: "upload", size: 22 }),
+            h5("strong", null, uploading ? t(locale, "bgUploading") : t(locale, "bgUploadTitle")),
+            h5("p", { className: "ti-note" }, t(locale, "bgUploadHint")),
+            h5("button", {
+              type: "button",
+              className: "ti-btn ti-primary",
+              disabled,
+              onClick: () => fileInputRef.current?.click?.()
+            }, h5(Icon, { name: "upload", size: 14 }), t(locale, "bgUploadButton"))
+          ),
+          cfg.backgroundImage && h5(
+            "div",
+            { className: "ti-bg-thumb-row" },
+            h5("img", { className: "ti-bg-thumb", src: cfg.backgroundImage, alt: "" }),
+            h5("button", {
+              type: "button",
+              className: "ti-btn",
+              disabled,
+              onClick: removeUploadedImage
+            }, h5(Icon, { name: "trash", size: 14 }), t(locale, "bgClearImage"))
+          )
+        ),
+        cfg.backgroundMode === "url" && h5(
+          "div",
+          { className: "ti-field" },
+          h5("span", { className: "ti-field-label" }, t(locale, "bgUrlLabel")),
+          h5(
+            "div",
+            { className: "ti-inline" },
+            h5("input", {
+              type: "url",
+              className: "ti-title-input",
+              "aria-label": t(locale, "bgUrlAria"),
+              placeholder: t(locale, "bgUrlPlaceholder"),
+              disabled,
+              value: draftBgUrl,
+              onChange: (event) => {
+                setBgUrlDraft(event.target.value);
+                setNotice(null);
+              },
+              onKeyDown: (event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  applyBgUrl();
+                }
+              }
+            }),
+            h5("button", {
+              type: "button",
+              className: "ti-btn ti-primary",
+              disabled,
+              onClick: applyBgUrl
+            }, h5(Icon, { name: "link", size: 14 }), t(locale, "bgApplyUrl"))
+          )
+        ),
+        cfg.backgroundMode !== "none" && h5(
+          "div",
+          { className: "ti-field" },
+          h5("span", { className: "ti-field-label" }, t(locale, "bgStyleHeading")),
+          (cfg.backgroundMode === "image" || cfg.backgroundMode === "url") && h5(
+            "div",
+            { className: "ti-inline" },
+            h5("span", { className: "ti-field-label" }, t(locale, "bgFitLabel")),
+            h5(
+              "div",
+              { className: "ti-seg", role: "group", "aria-label": t(locale, "bgFitLabel") },
+              ...bgFits.map((fit) => h5("button", {
+                key: fit.id,
+                type: "button",
+                className: "ti-seg-btn",
+                disabled,
+                "aria-pressed": cfg.backgroundFit === fit.id,
+                onClick: () => mutate(
+                  [{ op: "set", path: ["backgroundFit"], value: fit.id }],
+                  t(locale, "bgModeSaved")
+                )
+              }, fit.label))
+            )
+          ),
+          h5(
+            "div",
+            { className: "ti-slider-grid" },
+            h5(
+              "label",
+              { className: "ti-slider-row" },
+              h5(
+                "span",
+                { className: "ti-slider-head" },
+                h5("span", null, t(locale, "bgOpacityLabel")),
+                h5("span", { className: "ti-slider-val" }, `${displayOpacity}%`)
+              ),
+              h5("input", {
+                type: "range",
+                className: "ti-range",
+                min: 0,
+                max: 100,
+                step: 1,
+                disabled,
+                "aria-label": t(locale, "bgOpacityLabel"),
+                value: displayOpacity,
+                onChange: (event) => setOpacityDraft(Number(event.target.value)),
+                onPointerUp: (event) => {
+                  const val = Number(event.currentTarget.value);
+                  mutate([{ op: "set", path: ["backgroundOpacity"], value: val }]).then((ok) => {
+                    if (ok) setOpacityDraft(null);
+                  });
+                },
+                onBlur: (event) => {
+                  if (opacityDraft === null) return;
+                  const val = Number(event.currentTarget.value);
+                  mutate([{ op: "set", path: ["backgroundOpacity"], value: val }]).then((ok) => {
+                    if (ok) setOpacityDraft(null);
+                  });
+                }
+              })
+            ),
+            h5(
+              "label",
+              { className: "ti-slider-row" },
+              h5(
+                "span",
+                { className: "ti-slider-head" },
+                h5("span", null, t(locale, "bgBlurLabel")),
+                h5("span", { className: "ti-slider-val" }, `${displayBlur}px`)
+              ),
+              h5("input", {
+                type: "range",
+                className: "ti-range",
+                min: 0,
+                max: 24,
+                step: 1,
+                disabled,
+                "aria-label": t(locale, "bgBlurLabel"),
+                value: displayBlur,
+                onChange: (event) => setBlurDraft(Number(event.target.value)),
+                onPointerUp: (event) => {
+                  const val = Number(event.currentTarget.value);
+                  mutate([{ op: "set", path: ["backgroundBlur"], value: val }]).then((ok) => {
+                    if (ok) setBlurDraft(null);
+                  });
+                },
+                onBlur: (event) => {
+                  if (blurDraft === null) return;
+                  const val = Number(event.currentTarget.value);
+                  mutate([{ op: "set", path: ["backgroundBlur"], value: val }]).then((ok) => {
+                    if (ok) setBlurDraft(null);
+                  });
+                }
+              })
+            )
+          )
+        ),
+        note(t(locale, "bgNote"))
+      )
+    );
+    const renderPickerTab = () => h5(
+      "div",
+      { className: "ti-panel", role: "tabpanel" },
       h5(
         "section",
         { className: "ti-section" },
         heading("sliders", t(locale, "pickerHeading")),
         h5(
           "div",
-          { className: "ti-inline" },
+          { className: "ti-switch-row" },
           h5(
-            "label",
-            null,
-            h5("input", {
-              type: "checkbox",
-              "aria-label": t(locale, "pickerToggleAria"),
-              disabled,
-              checked: enhancedModelPicker,
-              onChange: (event) => {
-                const next = event.target.checked;
-                mutate(
-                  [{ op: "set", path: ["enhancedModelPicker"], value: next }],
-                  t(locale, next ? "pickerEnabled" : "pickerDisabled")
-                );
-              }
-            }),
-            h5("span", null, t(locale, "pickerToggleLabel"))
+            "div",
+            { className: "ti-switch-copy" },
+            h5("span", { className: "ti-switch-title" }, t(locale, "pickerToggleLabel")),
+            h5("span", { className: "ti-switch-desc" }, t(locale, "pickerToggleDesc"))
+          ),
+          h5("button", {
+            type: "button",
+            role: "switch",
+            className: "ti-switch",
+            "aria-label": t(locale, "pickerToggleAria"),
+            "aria-checked": cfg.enhancedModelPicker,
+            disabled,
+            onClick: () => {
+              const next = !cfg.enhancedModelPicker;
+              mutate(
+                [{ op: "set", path: ["enhancedModelPicker"], value: next }],
+                t(locale, next ? "pickerEnabled" : "pickerDisabled")
+              );
+            }
+          }, h5("span", { className: "ti-switch-knob" }))
+        ),
+        h5(
+          "div",
+          { className: "ti-field" },
+          h5("span", { className: "ti-field-label" }, t(locale, "pickerShortcutsHeading")),
+          h5(
+            "ul",
+            { className: "ti-feature-list" },
+            h5("li", null, t(locale, "pickerFeature1")),
+            h5("li", null, t(locale, "pickerFeature2")),
+            h5("li", null, t(locale, "pickerFeature3"))
           )
         ),
         note(t(locale, "pickerNote"))
+      )
+    );
+    return h5(
+      "div",
+      { className: "ti-settings" },
+      h5(
+        "header",
+        { className: "ti-settings-head" },
+        h5(
+          "div",
+          { className: "ti-settings-title-wrap" },
+          h5("h2", null, t(locale, "sectionTitle")),
+          h5("p", { className: "ti-note" }, t(locale, "settingsSubtitle")),
+          h5(
+            "div",
+            { className: "ti-settings-badges" },
+            h5("span", { className: "ti-badge" }, h5(BrandIcon, { brand: presetMeta.iconBrand, size: 12 }), previewTitle),
+            h5("span", { className: "ti-badge" }, h5(Icon, { name: "type", size: 11 }), cfg.customFontFamily || getFontLabel(fontMeta, locale)),
+            h5("span", { className: "ti-badge" }, h5(Icon, { name: "image", size: 11 }), cfg.backgroundMode === "none" ? t(locale, "statusBgOff") : t(locale, "statusBgOn"))
+          )
+        ),
+        h5("button", {
+          type: "button",
+          className: "ti-btn",
+          disabled,
+          onClick: resetAll
+        }, h5(Icon, { name: "refresh", size: 13 }), t(locale, "resetAll"))
       ),
+      h5(
+        "nav",
+        { className: "ti-tabs", role: "tablist", "aria-label": t(locale, "tabsAria") },
+        ...tabs.map((tab) => h5("button", {
+          key: tab.id,
+          type: "button",
+          role: "tab",
+          className: "ti-tab",
+          "aria-selected": activeTab === tab.id,
+          onClick: () => setActiveTab(tab.id)
+        }, h5(Icon, { name: tab.icon, size: 14 }), tab.label))
+      ),
+      activeTab === "brand" && renderBrandTab(),
+      activeTab === "font" && renderFontTab(),
+      activeTab === "background" && renderBackgroundTab(),
+      activeTab === "picker" && renderPickerTab(),
       notice ? h5(
         "p",
         { className: "ti-note ti-notice", role: "status" },
@@ -2390,6 +3453,7 @@ var inject = ["slots"];
 function apply(ctx) {
   mountSettings(ctx);
   mountBrandIdentity(ctx);
+  mountBackground(ctx);
   mountModelPicker(ctx);
 }
 
