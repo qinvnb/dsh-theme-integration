@@ -1088,12 +1088,23 @@ test('global typography CSS, custom font sanitizer, and custom background mask/r
   assert.equal(presetSpec.active, true);
   assert.deepEqual(presetSpec.regions, ['main', 'rightPanel']);
   const bgCss = buildBackgroundCss(presetSpec);
+  assert.equal(bgCss.includes('div:has(> [data-shell-overlay])'), true, 'clears Windows DSH Desktop AppFrame opaque layer');
   assert.equal(bgCss.includes('blur(8px)'), true);
   assert.equal(bgCss.includes('opacity:0.75'), true);
   assert.equal(bgCss.includes('rgba(30,41,59,0.45)'), true);
   assert.equal(bgCss.includes('--dsw-alias-bg-base:transparent!important'), true);
   assert.equal(bgCss.includes('[data-sidebar-right-panel]'), true);
   assert.equal(bgCss.includes('.dshDesktopSidebarSurface,aside:not([data-sidebar-right-panel]),[data-sidebar-collapsed]){--dsw-specific-sidebar-fill:transparent!important'), false);
+
+  // Legacy saved backgroundOpacity: 0 must not hide an active background image
+  const zeroOpacitySpec = resolveBackgroundSpec({
+    backgroundMode: 'image',
+    backgroundImage: '/dsh-theme-integration/bg/file/123e4567-e89b-12d3-a456-426614174000.jpg',
+    backgroundOpacity: 0,
+    backgroundMaskOpacity: 0,
+  });
+  assert.equal(zeroOpacitySpec.active, true);
+  assert.equal(zeroOpacitySpec.opacity, 82);
 
   // Empty regions disables active background cleanly
   const emptyRegionsSpec = resolveBackgroundSpec({

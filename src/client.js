@@ -674,7 +674,8 @@ function normalizeThemeConfig(value) {
   const backgroundImage = typeof value?.backgroundImage === "string" ? value.backgroundImage : "";
   const backgroundUrl = typeof value?.backgroundUrl === "string" ? value.backgroundUrl : "";
   const backgroundFit = VALID_BG_FITS.has(value?.backgroundFit) ? value.backgroundFit : DEFAULT_THEME_CONFIG.backgroundFit;
-  const backgroundOpacity = clampNumber(value?.backgroundOpacity, 0, 100, DEFAULT_THEME_CONFIG.backgroundOpacity);
+  const rawBgOpacity = Number(value?.backgroundOpacity);
+  const backgroundOpacity = Number.isFinite(rawBgOpacity) && rawBgOpacity > 0 ? Math.max(10, Math.min(100, Math.round(rawBgOpacity))) : DEFAULT_THEME_CONFIG.backgroundOpacity;
   const backgroundBlur = clampNumber(value?.backgroundBlur, 0, 24, DEFAULT_THEME_CONFIG.backgroundBlur);
   const backgroundMaskColor = normalizeMaskColor(value?.backgroundMaskColor);
   const backgroundMaskOpacity = clampNumber(value?.backgroundMaskOpacity, 0, 95, DEFAULT_THEME_CONFIG.backgroundMaskOpacity);
@@ -822,7 +823,8 @@ function resolveMaskColors(maskColor, maskOpacity) {
 function resolveBackgroundSpec(config, doc) {
   const mode = config?.backgroundMode ?? "none";
   const fit = config?.backgroundFit ?? "cover";
-  const opacity = Number.isFinite(Number(config?.backgroundOpacity)) ? Math.max(0, Math.min(100, Math.round(Number(config.backgroundOpacity)))) : 82;
+  const rawOpacity = Number(config?.backgroundOpacity);
+  const opacity = Number.isFinite(rawOpacity) && rawOpacity > 0 ? Math.max(10, Math.min(100, Math.round(rawOpacity))) : 82;
   const blur = Number.isFinite(Number(config?.backgroundBlur)) ? Math.max(0, Math.min(24, Math.round(Number(config.backgroundBlur)))) : 0;
   const maskColor = normalizeMaskColor(config?.backgroundMaskColor);
   const maskOpacity = Number.isFinite(Number(config?.backgroundMaskOpacity)) ? Math.max(0, Math.min(95, Math.round(Number(config.backgroundMaskOpacity)))) : 32;
@@ -880,7 +882,10 @@ function buildBackgroundCss(spec) {
   const blurScale = spec.blur > 0 ? "scale(1.06)" : "none";
   const mask = resolveMaskColors(spec.maskColor, spec.maskOpacity);
   const rules = [
-    `html[${BG_ACTIVE_ATTR}="true"],html[${BG_ACTIVE_ATTR}="true"] body{background:transparent!important}`,
+    // Always clear document roots & Windows Electron AppFrame (div:has(> [data-shell-overlay]))
+    // so the fixed backdrop and mask layers are never occluded by the outer chrome frame.
+    `html[${BG_ACTIVE_ATTR}="true"],html[${BG_ACTIVE_ATTR}="true"] body,html[${BG_ACTIVE_ATTR}="true"] #root{background:transparent!important;background-color:transparent!important}`,
+    `html[${BG_ACTIVE_ATTR}="true"] div:has(> [data-shell-overlay]){background:transparent!important;background-color:transparent!important;--dsh-windows-content-radius:0px!important}`,
     `[${BG_LAYER_ATTR}="true"]{position:fixed;inset:0;z-index:-2;pointer-events:none;background-image:${spec.lightCss};background-size:${bgSize};background-position:center;background-repeat:${bgRepeat};opacity:${layerOpacity};filter:${blurFilter};transform:${blurScale};transition:opacity 160ms ease,filter 160ms ease}`,
     `body[data-ds-dark-theme] [${BG_LAYER_ATTR}="true"],[data-ds-dark-theme] [${BG_LAYER_ATTR}="true"]{background-image:${spec.darkCss}}`,
     `[${BG_MASK_ATTR}="true"]{position:fixed;inset:0;z-index:-1;pointer-events:none;background:${mask.light};transition:background-color 160ms ease}`,
@@ -888,23 +893,24 @@ function buildBackgroundCss(spec) {
   ];
   if (hasMain) {
     rules.push(
-      `html[${BG_ACTIVE_ATTR}="true"],html[${BG_ACTIVE_ATTR}="true"] body{--dsw-alias-bg-base:transparent!important}`,
-      `html[${BG_ACTIVE_ATTR}="true"] body[data-ds-dark-theme],html[${BG_ACTIVE_ATTR}="true"] [data-ds-dark-theme]{--dsw-alias-bg-base:transparent!important}`
+      `html[${BG_ACTIVE_ATTR}="true"],html[${BG_ACTIVE_ATTR}="true"] body,html[${BG_ACTIVE_ATTR}="true"] [data-ds-dark-theme],html[${BG_ACTIVE_ATTR}="true"] [data-theme]{--dsw-alias-bg-base:transparent!important;--dsw-alias-bg-module-platform:transparent!important}`,
+      `html[${BG_ACTIVE_ATTR}="true"] div:has(> [data-shell-overlay])::before{background:transparent!important}`
     );
   } else {
     rules.push(
-      `html[${BG_ACTIVE_ATTR}="true"] :is(main,[role="main"]){background-color:var(--dsw-alias-bg-base,#ffffff)!important}`,
-      `html[${BG_ACTIVE_ATTR}="true"] body[data-ds-dark-theme] :is(main,[role="main"]),html[${BG_ACTIVE_ATTR}="true"] [data-ds-dark-theme] :is(main,[role="main"]){background-color:var(--dsw-alias-bg-base,#121418)!important}`
+      `html[${BG_ACTIVE_ATTR}="true"] :is(main,[role="main"]){background-color:#ffffff!important}`,
+      `html[${BG_ACTIVE_ATTR}="true"] body[data-ds-dark-theme] :is(main,[role="main"]),html[${BG_ACTIVE_ATTR}="true"] [data-ds-dark-theme] :is(main,[role="main"]){background-color:#14161b!important}`
     );
   }
   if (hasSidebar) {
     rules.push(
+      `html[${BG_ACTIVE_ATTR}="true"],html[${BG_ACTIVE_ATTR}="true"] body,html[${BG_ACTIVE_ATTR}="true"] [data-ds-dark-theme],html[${BG_ACTIVE_ATTR}="true"] [data-theme]{--dsw-specific-sidebar-fill:transparent!important}`,
       `html[${BG_ACTIVE_ATTR}="true"] :is(.dshDesktopSidebarSurface,aside:not([data-sidebar-right-panel]),[data-sidebar-collapsed]){--dsw-specific-sidebar-fill:transparent!important;background-color:transparent!important}`
     );
   } else {
     rules.push(
-      `html[${BG_ACTIVE_ATTR}="true"] :is(.dshDesktopSidebarSurface,aside:not([data-sidebar-right-panel])){background-color:var(--dsw-specific-sidebar-fill,#f7f8fa)!important}`,
-      `html[${BG_ACTIVE_ATTR}="true"] body[data-ds-dark-theme] :is(.dshDesktopSidebarSurface,aside:not([data-sidebar-right-panel])),html[${BG_ACTIVE_ATTR}="true"] [data-ds-dark-theme] :is(.dshDesktopSidebarSurface,aside:not([data-sidebar-right-panel])){background-color:var(--dsw-specific-sidebar-fill,#16181d)!important}`
+      `html[${BG_ACTIVE_ATTR}="true"] :is(.dshDesktopSidebarSurface,aside:not([data-sidebar-right-panel])){--dsw-specific-sidebar-fill:#f7f8fa!important;background-color:#f7f8fa!important}`,
+      `html[${BG_ACTIVE_ATTR}="true"] body[data-ds-dark-theme] :is(.dshDesktopSidebarSurface,aside:not([data-sidebar-right-panel])),html[${BG_ACTIVE_ATTR}="true"] [data-ds-dark-theme] :is(.dshDesktopSidebarSurface,aside:not([data-sidebar-right-panel])){--dsw-specific-sidebar-fill:#111318!important;background-color:#111318!important}`
     );
   }
   if (hasRightPanel) {
@@ -913,14 +919,15 @@ function buildBackgroundCss(spec) {
     );
   } else {
     rules.push(
-      `html[${BG_ACTIVE_ATTR}="true"] :is([data-sidebar-right-panel],[data-sidebar-right-panel] [data-dockkit-host=dock] > section,[data-sidebar-right-panel] [data-dockkit-empty]){background-color:var(--dsw-alias-bg-layer-1,#ffffff)!important}`,
-      `html[${BG_ACTIVE_ATTR}="true"] body[data-ds-dark-theme] :is([data-sidebar-right-panel],[data-sidebar-right-panel] [data-dockkit-host=dock] > section,[data-sidebar-right-panel] [data-dockkit-empty]),html[${BG_ACTIVE_ATTR}="true"] [data-ds-dark-theme] :is([data-sidebar-right-panel],[data-sidebar-right-panel] [data-dockkit-host=dock] > section,[data-sidebar-right-panel] [data-dockkit-empty]){background-color:var(--dsw-alias-bg-layer-1,#1e2026)!important}`
+      `html[${BG_ACTIVE_ATTR}="true"] :is([data-sidebar-right-panel],[data-sidebar-right-panel] [data-dockkit-host=dock] > section,[data-sidebar-right-panel] [data-dockkit-empty]){background-color:#ffffff!important}`,
+      `html[${BG_ACTIVE_ATTR}="true"] body[data-ds-dark-theme] :is([data-sidebar-right-panel],[data-sidebar-right-panel] [data-dockkit-host=dock] > section,[data-sidebar-right-panel] [data-dockkit-empty]),html[${BG_ACTIVE_ATTR}="true"] [data-ds-dark-theme] :is([data-sidebar-right-panel],[data-sidebar-right-panel] [data-dockkit-host=dock] > section,[data-sidebar-right-panel] [data-dockkit-empty]){background-color:#16181d!important}`
     );
   }
   if (hasCards) {
     rules.push(
-      `html[${BG_ACTIVE_ATTR}="true"],html[${BG_ACTIVE_ATTR}="true"] body{--dsw-alias-bg-layer-1:rgba(255,255,255,.78);--dsw-alias-settings-card-fill:rgba(255,255,255,.74)}`,
-      `html[${BG_ACTIVE_ATTR}="true"] body[data-ds-dark-theme],html[${BG_ACTIVE_ATTR}="true"] [data-ds-dark-theme]{--dsw-alias-bg-layer-1:rgba(26,28,34,.78);--dsw-alias-settings-card-fill:rgba(26,28,34,.74)}`
+      `html[${BG_ACTIVE_ATTR}="true"],html[${BG_ACTIVE_ATTR}="true"] body{--dsw-alias-bg-layer-1:rgba(255,255,255,.72)!important;--dsw-alias-settings-card-fill:rgba(255,255,255,.70)!important}`,
+      `html[${BG_ACTIVE_ATTR}="true"] body[data-ds-dark-theme],html[${BG_ACTIVE_ATTR}="true"] [data-ds-dark-theme]{--dsw-alias-bg-layer-1:rgba(24,26,32,.72)!important;--dsw-alias-settings-card-fill:rgba(24,26,32,.70)!important}`,
+      `html[${BG_ACTIVE_ATTR}="true"] [data-plugin-panel]{background-color:transparent!important}`
     );
   }
   return rules.join("\n");
@@ -963,8 +970,6 @@ function mountBackground(ctx, docOverride) {
       maskEl.setAttribute?.("aria-hidden", "true");
       if (typeof doc.body.insertBefore === "function" && layerEl.nextElementSibling) {
         doc.body.insertBefore(maskEl, layerEl.nextElementSibling);
-      } else if (typeof doc.body.prepend === "function") {
-        doc.body.appendChild?.(maskEl);
       } else {
         doc.body.appendChild?.(maskEl);
       }
@@ -972,6 +977,8 @@ function mountBackground(ctx, docOverride) {
     if (!styleEl) {
       styleEl = doc.createElement("style");
       styleEl.setAttribute?.(BG_STYLE_ATTR, "true");
+      doc.head.appendChild?.(styleEl);
+    } else if (doc.head.lastElementChild && doc.head.lastElementChild !== styleEl) {
       doc.head.appendChild?.(styleEl);
     }
     styleEl.textContent = buildBackgroundCss(spec);
@@ -3078,6 +3085,10 @@ body[data-ds-dark-theme] .ti-seg-btn[aria-pressed=true],[data-ds-dark-theme] .ti
 .ti-font-preview-head{font-size:15px;font-weight:600;color:var(--dsw-alias-label-primary)}
 .ti-font-preview-body{color:var(--dsw-alias-label-secondary)}
 .ti-font-preview-code{display:inline-block;width:fit-content;max-width:100%;padding:3px 8px;border-radius:6px;background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.06));color:var(--dsw-alias-label-primary);font-size:12px;overflow-x:auto}
+.ti-bg-preview{position:relative;height:96px;border-radius:10px;overflow:hidden;border:1px solid var(--dsw-alias-border-l3);background:var(--dsw-alias-bg-layer-1,#f8fafc)}
+.ti-bg-preview-img{position:absolute;inset:0;background-position:center;pointer-events:none}
+.ti-bg-preview-mask{position:absolute;inset:0;pointer-events:none}
+.ti-bg-preview-label{position:relative;z-index:1;display:flex;align-items:flex-end;justify-content:space-between;height:100%;padding:10px 12px;font-size:12px;font-weight:500;color:var(--dsw-alias-label-primary)}
 .ti-switch-row{display:flex;align-items:center;justify-content:space-between;gap:14px}
 .ti-switch-copy{display:grid;gap:2px;min-width:0}
 .ti-switch-title{font-size:13.5px;font-weight:600;color:var(--dsw-alias-label-primary)}
@@ -3248,7 +3259,8 @@ function mountSettings(ctx) {
         const prevImage = cfg.backgroundImage;
         const ok = await scope.mutate([
           { op: "set", path: ["backgroundImage"], value: data.url },
-          { op: "set", path: ["backgroundMode"], value: "image" }
+          { op: "set", path: ["backgroundMode"], value: "image" },
+          ...Number(snapshot.value?.backgroundOpacity) <= 0 ? [{ op: "set", path: ["backgroundOpacity"], value: DEFAULT_THEME_CONFIG.backgroundOpacity }] : []
         ], snapshot.revision);
         if (!ok) throw new Error("mutate failed");
         if (prevImage && prevImage !== data.url && prevImage.startsWith("/dsh-theme-integration/bg/file/")) {
@@ -3795,331 +3807,268 @@ function mountSettings(ctx) {
         note(t(locale, "fontNote"))
       )
     );
-    const renderBackgroundTab = () => h5(
-      "div",
-      { className: "ti-panel", role: "tabpanel" },
-      h5(
-        "section",
-        { className: "ti-section" },
-        heading("image", t(locale, "bgHeading")),
+    const renderBackgroundTab = () => {
+      const liveBgSpec = resolveBackgroundSpec({
+        ...cfg,
+        backgroundOpacity: displayOpacity,
+        backgroundBlur: displayBlur,
+        backgroundMaskOpacity: displayMaskOpacity
+      });
+      const liveMask = resolveMaskColors(liveBgSpec.maskColor, liveBgSpec.maskOpacity);
+      return h5(
+        "div",
+        { className: "ti-panel", role: "tabpanel" },
         h5(
-          "div",
-          { className: "ti-seg", role: "group", "aria-label": t(locale, "bgModeAria") },
-          ...bgModes.map((mode) => h5("button", {
-            key: mode.id,
-            type: "button",
-            className: "ti-seg-btn",
-            disabled,
-            "aria-pressed": cfg.backgroundMode === mode.id,
-            onClick: () => mutate(
-              [{ op: "set", path: ["backgroundMode"], value: mode.id }],
-              t(locale, "bgModeSaved")
-            )
-          }, mode.label))
-        ),
-        cfg.backgroundMode === "preset" && h5(
-          "div",
-          { className: "ti-field" },
-          h5("span", { className: "ti-field-label" }, t(locale, "bgPresetsHeading")),
+          "section",
+          { className: "ti-section" },
+          heading("image", t(locale, "bgHeading")),
           h5(
             "div",
-            { className: "ti-bg-presets", role: "group", "aria-label": t(locale, "bgPresetsAria") },
-            ...BACKGROUND_PRESET_LIST.map((item) => {
-              const selected = bgPreset === item.id;
-              return h5(
-                "button",
-                {
-                  key: item.id,
-                  type: "button",
-                  className: "ti-bg-card",
-                  disabled,
-                  "aria-pressed": selected,
-                  onClick: () => mutate([
-                    { op: "set", path: ["backgroundMode"], value: "preset" },
-                    { op: "set", path: ["backgroundPreset"], value: item.id }
-                  ], t(locale, "bgModeSaved"))
-                },
-                h5("span", { className: "ti-bg-swatch", style: { backgroundImage: dark ? item.dark : item.light } }),
-                h5(
-                  "span",
-                  { className: "ti-bg-card-foot" },
-                  h5("span", null, isZh ? item.label : item.labelEn),
-                  selected ? h5(Icon, { name: "check", size: 13, className: "ti-preset-check" }) : null
-                )
-              );
-            })
-          )
-        ),
-        cfg.backgroundMode === "image" && h5(
-          "div",
-          { className: "ti-field" },
-          h5("input", {
-            ref: fileInputRef,
-            type: "file",
-            accept: "image/png,image/jpeg,image/webp,image/gif,image/avif",
-            style: { display: "none" },
-            onChange: (event) => handleUploadFile(event.target.files?.[0])
-          }),
-          h5(
-            "div",
-            {
-              className: "ti-dropzone",
-              "data-drag": dragOver ? "true" : void 0,
-              onDragOver: (event) => {
-                event.preventDefault();
-                setDragOver(true);
-              },
-              onDragLeave: () => setDragOver(false),
-              onDrop: (event) => {
-                event.preventDefault();
-                setDragOver(false);
-                handleUploadFile(event.dataTransfer?.files?.[0]);
-              }
-            },
-            h5(Icon, { name: "upload", size: 22 }),
-            h5("strong", null, uploading ? t(locale, "bgUploading") : t(locale, "bgUploadTitle")),
-            h5("p", { className: "ti-note" }, t(locale, "bgUploadHint")),
-            h5("button", {
+            { className: "ti-seg", role: "group", "aria-label": t(locale, "bgModeAria") },
+            ...bgModes.map((mode) => h5("button", {
+              key: mode.id,
               type: "button",
-              className: "ti-btn ti-primary",
+              className: "ti-seg-btn",
               disabled,
-              onClick: () => fileInputRef.current?.click?.()
-            }, h5(Icon, { name: "upload", size: 14 }), t(locale, "bgUploadButton"))
+              "aria-pressed": cfg.backgroundMode === mode.id,
+              onClick: () => mutate([
+                { op: "set", path: ["backgroundMode"], value: mode.id },
+                ...mode.id !== "none" && Number(snapshot.value?.backgroundOpacity) <= 0 ? [{ op: "set", path: ["backgroundOpacity"], value: DEFAULT_THEME_CONFIG.backgroundOpacity }] : []
+              ], t(locale, "bgModeSaved"))
+            }, mode.label))
           ),
-          cfg.backgroundImage && h5(
+          liveBgSpec.active && h5(
             "div",
-            { className: "ti-bg-thumb-row" },
-            h5("img", { className: "ti-bg-thumb", src: cfg.backgroundImage, alt: "" }),
-            h5("button", {
-              type: "button",
-              className: "ti-btn",
-              disabled,
-              onClick: removeUploadedImage
-            }, h5(Icon, { name: "trash", size: 14 }), t(locale, "bgClearImage"))
-          )
-        ),
-        cfg.backgroundMode === "url" && h5(
-          "div",
-          { className: "ti-field" },
-          h5("span", { className: "ti-field-label" }, t(locale, "bgUrlLabel")),
-          h5(
-            "div",
-            { className: "ti-inline" },
-            h5("input", {
-              type: "url",
-              className: "ti-title-input",
-              "aria-label": t(locale, "bgUrlAria"),
-              placeholder: t(locale, "bgUrlPlaceholder"),
-              disabled,
-              value: draftBgUrl,
-              onChange: (event) => {
-                setBgUrlDraft(event.target.value);
-                setNotice(null);
-              },
-              onKeyDown: (event) => {
-                if (event.key === "Enter") {
-                  event.preventDefault();
-                  applyBgUrl();
-                }
+            { className: "ti-bg-preview", "aria-label": t(locale, "brandPreviewLabel") },
+            h5("div", {
+              className: "ti-bg-preview-img",
+              style: {
+                backgroundImage: dark ? liveBgSpec.darkCss : liveBgSpec.lightCss,
+                backgroundSize: liveBgSpec.fit === "tile" ? "auto" : liveBgSpec.fit === "contain" ? "contain" : "cover",
+                backgroundRepeat: liveBgSpec.fit === "tile" ? "repeat" : "no-repeat",
+                opacity: liveBgSpec.opacity / 100,
+                filter: liveBgSpec.blur > 0 ? `blur(${liveBgSpec.blur}px)` : "none",
+                transform: liveBgSpec.blur > 0 ? "scale(1.06)" : "none"
               }
             }),
-            h5("button", {
-              type: "button",
-              className: "ti-btn ti-primary",
-              disabled,
-              onClick: applyBgUrl
-            }, h5(Icon, { name: "link", size: 14 }), t(locale, "bgApplyUrl"))
-          )
-        ),
-        cfg.backgroundMode !== "none" && h5(
-          "div",
-          { className: "ti-subcard" },
-          h5(
-            "div",
-            { className: "ti-inline", style: { justifyContent: "space-between" } },
-            h5("span", { className: "ti-field-label" }, t(locale, "bgRegionsHeading")),
+            h5("div", {
+              className: "ti-bg-preview-mask",
+              style: { background: dark ? liveMask.dark : liveMask.light }
+            }),
             h5(
               "div",
-              { className: "ti-chips" },
-              h5("button", {
-                type: "button",
-                className: "ti-chip",
-                disabled,
-                "aria-pressed": activeRegions.length === ALL_BACKGROUND_REGIONS.length,
-                onClick: () => setRegionsPreset(ALL_BACKGROUND_REGIONS)
-              }, t(locale, "bgRegionQuickAll")),
-              h5("button", {
-                type: "button",
-                className: "ti-chip",
-                disabled,
-                "aria-pressed": activeRegions.length === 1 && activeRegionSet.has("main"),
-                onClick: () => setRegionsPreset(["main"])
-              }, t(locale, "bgRegionQuickMain")),
-              h5("button", {
-                type: "button",
-                className: "ti-chip",
-                disabled,
-                "aria-pressed": activeRegions.length === 1 && activeRegionSet.has("sidebar"),
-                onClick: () => setRegionsPreset(["sidebar"])
-              }, t(locale, "bgRegionQuickSidebar"))
+              { className: "ti-bg-preview-label" },
+              h5("span", { className: "ti-badge" }, `${t(locale, "bgOpacityLabel")} ${displayOpacity}%`),
+              h5("span", { className: "ti-badge" }, `${t(locale, "bgMaskOpacityLabel")} ${displayMaskOpacity}%`)
             )
           ),
-          h5(
+          cfg.backgroundMode === "preset" && h5(
             "div",
-            { className: "ti-regions-grid", role: "group", "aria-label": t(locale, "bgRegionsAria") },
-            ...regionItems.map((region) => {
-              const checked = activeRegionSet.has(region.id);
-              return h5(
-                "button",
-                {
-                  key: region.id,
-                  type: "button",
-                  className: "ti-region-btn",
-                  disabled,
-                  "aria-pressed": checked,
-                  onClick: () => toggleRegion(region.id)
-                },
-                h5("span", null, region.label),
-                checked ? h5(Icon, { name: "check", size: 13, className: "ti-preset-check" }) : null
-              );
-            })
-          )
-        ),
-        cfg.backgroundMode !== "none" && h5(
-          "div",
-          { className: "ti-subcard" },
-          h5("span", { className: "ti-field-label" }, t(locale, "bgMaskHeading")),
-          h5(
-            "div",
-            { className: "ti-inline" },
-            h5("span", { className: "ti-field-label" }, t(locale, "bgMaskColorLabel")),
+            { className: "ti-field" },
+            h5("span", { className: "ti-field-label" }, t(locale, "bgPresetsHeading")),
             h5(
               "div",
-              { className: "ti-seg", role: "group", "aria-label": t(locale, "bgMaskColorAria") },
-              ...maskColorModes.map((mode) => h5("button", {
-                key: mode.id,
-                type: "button",
-                className: "ti-seg-btn",
-                disabled,
-                "aria-pressed": cfg.backgroundMaskColor === mode.id,
-                onClick: () => mutate(
-                  [{ op: "set", path: ["backgroundMaskColor"], value: mode.id }],
-                  t(locale, "bgModeSaved")
-                )
-              }, mode.label))
-            ),
-            h5(
-              "label",
-              { className: "ti-inline", style: { gap: "6px" } },
-              h5("span", { className: "ti-field-label" }, t(locale, "bgMaskCustom")),
-              h5("input", {
-                type: "color",
-                className: "ti-color-pick",
-                disabled,
-                "aria-label": t(locale, "bgMaskCustomAria"),
-                value: customMaskHexValue,
-                onChange: (event) => mutate(
-                  [{ op: "set", path: ["backgroundMaskColor"], value: event.target.value }],
-                  t(locale, "bgModeSaved")
-                )
+              { className: "ti-bg-presets", role: "group", "aria-label": t(locale, "bgPresetsAria") },
+              ...BACKGROUND_PRESET_LIST.map((item) => {
+                const selected = bgPreset === item.id;
+                return h5(
+                  "button",
+                  {
+                    key: item.id,
+                    type: "button",
+                    className: "ti-bg-card",
+                    disabled,
+                    "aria-pressed": selected,
+                    onClick: () => mutate([
+                      { op: "set", path: ["backgroundMode"], value: "preset" },
+                      { op: "set", path: ["backgroundPreset"], value: item.id }
+                    ], t(locale, "bgModeSaved"))
+                  },
+                  h5("span", { className: "ti-bg-swatch", style: { backgroundImage: dark ? item.dark : item.light } }),
+                  h5(
+                    "span",
+                    { className: "ti-bg-card-foot" },
+                    h5("span", null, isZh ? item.label : item.labelEn),
+                    selected ? h5(Icon, { name: "check", size: 13, className: "ti-preset-check" }) : null
+                  )
+                );
               })
             )
           ),
-          h5(
-            "label",
-            { className: "ti-slider-row" },
-            h5(
-              "span",
-              { className: "ti-slider-head" },
-              h5("span", null, t(locale, "bgMaskOpacityLabel")),
-              h5("span", { className: "ti-slider-val" }, `${displayMaskOpacity}%`)
-            ),
+          cfg.backgroundMode === "image" && h5(
+            "div",
+            { className: "ti-field" },
             h5("input", {
-              type: "range",
-              className: "ti-range",
-              min: 0,
-              max: 95,
-              step: 1,
-              disabled,
-              "aria-label": t(locale, "bgMaskOpacityLabel"),
-              value: displayMaskOpacity,
-              onChange: (event) => setMaskOpacityDraft(Number(event.target.value)),
-              onPointerUp: (event) => {
-                const val = Number(event.currentTarget.value);
-                mutate([{ op: "set", path: ["backgroundMaskOpacity"], value: val }]).then((ok) => {
-                  if (ok) setMaskOpacityDraft(null);
-                });
-              },
-              onBlur: (event) => {
-                if (maskOpacityDraft === null) return;
-                const val = Number(event.currentTarget.value);
-                mutate([{ op: "set", path: ["backgroundMaskOpacity"], value: val }]).then((ok) => {
-                  if (ok) setMaskOpacityDraft(null);
-                });
-              }
-            })
-          )
-        ),
-        cfg.backgroundMode !== "none" && h5(
-          "div",
-          { className: "ti-subcard" },
-          h5("span", { className: "ti-field-label" }, t(locale, "bgStyleHeading")),
-          (cfg.backgroundMode === "image" || cfg.backgroundMode === "url") && h5(
-            "div",
-            { className: "ti-inline" },
-            h5("span", { className: "ti-field-label" }, t(locale, "bgFitLabel")),
+              ref: fileInputRef,
+              type: "file",
+              accept: "image/png,image/jpeg,image/webp,image/gif,image/avif",
+              style: { display: "none" },
+              onChange: (event) => handleUploadFile(event.target.files?.[0])
+            }),
             h5(
               "div",
-              { className: "ti-seg", role: "group", "aria-label": t(locale, "bgFitLabel") },
-              ...bgFits.map((fit) => h5("button", {
-                key: fit.id,
+              {
+                className: "ti-dropzone",
+                "data-drag": dragOver ? "true" : void 0,
+                onDragOver: (event) => {
+                  event.preventDefault();
+                  setDragOver(true);
+                },
+                onDragLeave: () => setDragOver(false),
+                onDrop: (event) => {
+                  event.preventDefault();
+                  setDragOver(false);
+                  handleUploadFile(event.dataTransfer?.files?.[0]);
+                }
+              },
+              h5(Icon, { name: "upload", size: 22 }),
+              h5("strong", null, uploading ? t(locale, "bgUploading") : t(locale, "bgUploadTitle")),
+              h5("p", { className: "ti-note" }, t(locale, "bgUploadHint")),
+              h5("button", {
                 type: "button",
-                className: "ti-seg-btn",
+                className: "ti-btn ti-primary",
                 disabled,
-                "aria-pressed": cfg.backgroundFit === fit.id,
-                onClick: () => mutate(
-                  [{ op: "set", path: ["backgroundFit"], value: fit.id }],
-                  t(locale, "bgModeSaved")
-                )
-              }, fit.label))
+                onClick: () => fileInputRef.current?.click?.()
+              }, h5(Icon, { name: "upload", size: 14 }), t(locale, "bgUploadButton"))
+            ),
+            cfg.backgroundImage && h5(
+              "div",
+              { className: "ti-bg-thumb-row" },
+              h5("img", { className: "ti-bg-thumb", src: cfg.backgroundImage, alt: "" }),
+              h5("button", {
+                type: "button",
+                className: "ti-btn",
+                disabled,
+                onClick: removeUploadedImage
+              }, h5(Icon, { name: "trash", size: 14 }), t(locale, "bgClearImage"))
             )
           ),
-          h5(
+          cfg.backgroundMode === "url" && h5(
             "div",
-            { className: "ti-slider-grid" },
+            { className: "ti-field" },
+            h5("span", { className: "ti-field-label" }, t(locale, "bgUrlLabel")),
             h5(
-              "label",
-              { className: "ti-slider-row" },
-              h5(
-                "span",
-                { className: "ti-slider-head" },
-                h5("span", null, t(locale, "bgOpacityLabel")),
-                h5("span", { className: "ti-slider-val" }, `${displayOpacity}%`)
-              ),
+              "div",
+              { className: "ti-inline" },
               h5("input", {
-                type: "range",
-                className: "ti-range",
-                min: 0,
-                max: 100,
-                step: 1,
+                type: "url",
+                className: "ti-title-input",
+                "aria-label": t(locale, "bgUrlAria"),
+                placeholder: t(locale, "bgUrlPlaceholder"),
                 disabled,
-                "aria-label": t(locale, "bgOpacityLabel"),
-                value: displayOpacity,
-                onChange: (event) => setOpacityDraft(Number(event.target.value)),
-                onPointerUp: (event) => {
-                  const val = Number(event.currentTarget.value);
-                  mutate([{ op: "set", path: ["backgroundOpacity"], value: val }]).then((ok) => {
-                    if (ok) setOpacityDraft(null);
-                  });
+                value: draftBgUrl,
+                onChange: (event) => {
+                  setBgUrlDraft(event.target.value);
+                  setNotice(null);
                 },
-                onBlur: (event) => {
-                  if (opacityDraft === null) return;
-                  const val = Number(event.currentTarget.value);
-                  mutate([{ op: "set", path: ["backgroundOpacity"], value: val }]).then((ok) => {
-                    if (ok) setOpacityDraft(null);
-                  });
+                onKeyDown: (event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    applyBgUrl();
+                  }
                 }
+              }),
+              h5("button", {
+                type: "button",
+                className: "ti-btn ti-primary",
+                disabled,
+                onClick: applyBgUrl
+              }, h5(Icon, { name: "link", size: 14 }), t(locale, "bgApplyUrl"))
+            )
+          ),
+          cfg.backgroundMode !== "none" && h5(
+            "div",
+            { className: "ti-subcard" },
+            h5(
+              "div",
+              { className: "ti-inline", style: { justifyContent: "space-between" } },
+              h5("span", { className: "ti-field-label" }, t(locale, "bgRegionsHeading")),
+              h5(
+                "div",
+                { className: "ti-chips" },
+                h5("button", {
+                  type: "button",
+                  className: "ti-chip",
+                  disabled,
+                  "aria-pressed": activeRegions.length === ALL_BACKGROUND_REGIONS.length,
+                  onClick: () => setRegionsPreset(ALL_BACKGROUND_REGIONS)
+                }, t(locale, "bgRegionQuickAll")),
+                h5("button", {
+                  type: "button",
+                  className: "ti-chip",
+                  disabled,
+                  "aria-pressed": activeRegions.length === 1 && activeRegionSet.has("main"),
+                  onClick: () => setRegionsPreset(["main"])
+                }, t(locale, "bgRegionQuickMain")),
+                h5("button", {
+                  type: "button",
+                  className: "ti-chip",
+                  disabled,
+                  "aria-pressed": activeRegions.length === 1 && activeRegionSet.has("sidebar"),
+                  onClick: () => setRegionsPreset(["sidebar"])
+                }, t(locale, "bgRegionQuickSidebar"))
+              )
+            ),
+            h5(
+              "div",
+              { className: "ti-regions-grid", role: "group", "aria-label": t(locale, "bgRegionsAria") },
+              ...regionItems.map((region) => {
+                const checked = activeRegionSet.has(region.id);
+                return h5(
+                  "button",
+                  {
+                    key: region.id,
+                    type: "button",
+                    className: "ti-region-btn",
+                    disabled,
+                    "aria-pressed": checked,
+                    onClick: () => toggleRegion(region.id)
+                  },
+                  h5("span", null, region.label),
+                  checked ? h5(Icon, { name: "check", size: 13, className: "ti-preset-check" }) : null
+                );
               })
+            )
+          ),
+          cfg.backgroundMode !== "none" && h5(
+            "div",
+            { className: "ti-subcard" },
+            h5("span", { className: "ti-field-label" }, t(locale, "bgMaskHeading")),
+            h5(
+              "div",
+              { className: "ti-inline" },
+              h5("span", { className: "ti-field-label" }, t(locale, "bgMaskColorLabel")),
+              h5(
+                "div",
+                { className: "ti-seg", role: "group", "aria-label": t(locale, "bgMaskColorAria") },
+                ...maskColorModes.map((mode) => h5("button", {
+                  key: mode.id,
+                  type: "button",
+                  className: "ti-seg-btn",
+                  disabled,
+                  "aria-pressed": cfg.backgroundMaskColor === mode.id,
+                  onClick: () => mutate(
+                    [{ op: "set", path: ["backgroundMaskColor"], value: mode.id }],
+                    t(locale, "bgModeSaved")
+                  )
+                }, mode.label))
+              ),
+              h5(
+                "label",
+                { className: "ti-inline", style: { gap: "6px" } },
+                h5("span", { className: "ti-field-label" }, t(locale, "bgMaskCustom")),
+                h5("input", {
+                  type: "color",
+                  className: "ti-color-pick",
+                  disabled,
+                  "aria-label": t(locale, "bgMaskCustomAria"),
+                  value: customMaskHexValue,
+                  onChange: (event) => mutate(
+                    [{ op: "set", path: ["backgroundMaskColor"], value: event.target.value }],
+                    t(locale, "bgModeSaved")
+                  )
+                })
+              )
             ),
             h5(
               "label",
@@ -4127,39 +4076,136 @@ function mountSettings(ctx) {
               h5(
                 "span",
                 { className: "ti-slider-head" },
-                h5("span", null, t(locale, "bgBlurLabel")),
-                h5("span", { className: "ti-slider-val" }, `${displayBlur}px`)
+                h5("span", null, t(locale, "bgMaskOpacityLabel")),
+                h5("span", { className: "ti-slider-val" }, `${displayMaskOpacity}%`)
               ),
               h5("input", {
                 type: "range",
                 className: "ti-range",
                 min: 0,
-                max: 24,
+                max: 95,
                 step: 1,
                 disabled,
-                "aria-label": t(locale, "bgBlurLabel"),
-                value: displayBlur,
-                onChange: (event) => setBlurDraft(Number(event.target.value)),
+                "aria-label": t(locale, "bgMaskOpacityLabel"),
+                value: displayMaskOpacity,
+                onChange: (event) => setMaskOpacityDraft(Number(event.target.value)),
                 onPointerUp: (event) => {
                   const val = Number(event.currentTarget.value);
-                  mutate([{ op: "set", path: ["backgroundBlur"], value: val }]).then((ok) => {
-                    if (ok) setBlurDraft(null);
+                  mutate([{ op: "set", path: ["backgroundMaskOpacity"], value: val }]).then((ok) => {
+                    if (ok) setMaskOpacityDraft(null);
                   });
                 },
                 onBlur: (event) => {
-                  if (blurDraft === null) return;
+                  if (maskOpacityDraft === null) return;
                   const val = Number(event.currentTarget.value);
-                  mutate([{ op: "set", path: ["backgroundBlur"], value: val }]).then((ok) => {
-                    if (ok) setBlurDraft(null);
+                  mutate([{ op: "set", path: ["backgroundMaskOpacity"], value: val }]).then((ok) => {
+                    if (ok) setMaskOpacityDraft(null);
                   });
                 }
               })
             )
-          )
-        ),
-        note(t(locale, "bgNote"))
-      )
-    );
+          ),
+          cfg.backgroundMode !== "none" && h5(
+            "div",
+            { className: "ti-subcard" },
+            h5("span", { className: "ti-field-label" }, t(locale, "bgStyleHeading")),
+            (cfg.backgroundMode === "image" || cfg.backgroundMode === "url") && h5(
+              "div",
+              { className: "ti-inline" },
+              h5("span", { className: "ti-field-label" }, t(locale, "bgFitLabel")),
+              h5(
+                "div",
+                { className: "ti-seg", role: "group", "aria-label": t(locale, "bgFitLabel") },
+                ...bgFits.map((fit) => h5("button", {
+                  key: fit.id,
+                  type: "button",
+                  className: "ti-seg-btn",
+                  disabled,
+                  "aria-pressed": cfg.backgroundFit === fit.id,
+                  onClick: () => mutate(
+                    [{ op: "set", path: ["backgroundFit"], value: fit.id }],
+                    t(locale, "bgModeSaved")
+                  )
+                }, fit.label))
+              )
+            ),
+            h5(
+              "div",
+              { className: "ti-slider-grid" },
+              h5(
+                "label",
+                { className: "ti-slider-row" },
+                h5(
+                  "span",
+                  { className: "ti-slider-head" },
+                  h5("span", null, t(locale, "bgOpacityLabel")),
+                  h5("span", { className: "ti-slider-val" }, `${displayOpacity}%`)
+                ),
+                h5("input", {
+                  type: "range",
+                  className: "ti-range",
+                  min: 10,
+                  max: 100,
+                  step: 1,
+                  disabled,
+                  "aria-label": t(locale, "bgOpacityLabel"),
+                  value: displayOpacity,
+                  onChange: (event) => setOpacityDraft(Number(event.target.value)),
+                  onPointerUp: (event) => {
+                    const val = Number(event.currentTarget.value);
+                    mutate([{ op: "set", path: ["backgroundOpacity"], value: val }]).then((ok) => {
+                      if (ok) setOpacityDraft(null);
+                    });
+                  },
+                  onBlur: (event) => {
+                    if (opacityDraft === null) return;
+                    const val = Number(event.currentTarget.value);
+                    mutate([{ op: "set", path: ["backgroundOpacity"], value: val }]).then((ok) => {
+                      if (ok) setOpacityDraft(null);
+                    });
+                  }
+                })
+              ),
+              h5(
+                "label",
+                { className: "ti-slider-row" },
+                h5(
+                  "span",
+                  { className: "ti-slider-head" },
+                  h5("span", null, t(locale, "bgBlurLabel")),
+                  h5("span", { className: "ti-slider-val" }, `${displayBlur}px`)
+                ),
+                h5("input", {
+                  type: "range",
+                  className: "ti-range",
+                  min: 0,
+                  max: 24,
+                  step: 1,
+                  disabled,
+                  "aria-label": t(locale, "bgBlurLabel"),
+                  value: displayBlur,
+                  onChange: (event) => setBlurDraft(Number(event.target.value)),
+                  onPointerUp: (event) => {
+                    const val = Number(event.currentTarget.value);
+                    mutate([{ op: "set", path: ["backgroundBlur"], value: val }]).then((ok) => {
+                      if (ok) setBlurDraft(null);
+                    });
+                  },
+                  onBlur: (event) => {
+                    if (blurDraft === null) return;
+                    const val = Number(event.currentTarget.value);
+                    mutate([{ op: "set", path: ["backgroundBlur"], value: val }]).then((ok) => {
+                      if (ok) setBlurDraft(null);
+                    });
+                  }
+                })
+              )
+            )
+          ),
+          note(t(locale, "bgNote"))
+        )
+      );
+    };
     const renderPickerTab = () => h5(
       "div",
       { className: "ti-panel", role: "tabpanel" },

@@ -1,5 +1,5 @@
 import React from 'react';
-import { isSafeBackgroundUrl } from './background.js';
+import { isSafeBackgroundUrl, resolveBackgroundSpec, resolveMaskColors } from './background.js';
 import { BrandIcon } from './brand-icons.js';
 import { Icon } from './icons.js';
 import { resolveUiLocale, t, useUiLocale } from './i18n.js';
@@ -105,6 +105,10 @@ body[data-ds-dark-theme] .ti-seg-btn[aria-pressed=true],[data-ds-dark-theme] .ti
 .ti-font-preview-head{font-size:15px;font-weight:600;color:var(--dsw-alias-label-primary)}
 .ti-font-preview-body{color:var(--dsw-alias-label-secondary)}
 .ti-font-preview-code{display:inline-block;width:fit-content;max-width:100%;padding:3px 8px;border-radius:6px;background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.06));color:var(--dsw-alias-label-primary);font-size:12px;overflow-x:auto}
+.ti-bg-preview{position:relative;height:96px;border-radius:10px;overflow:hidden;border:1px solid var(--dsw-alias-border-l3);background:var(--dsw-alias-bg-layer-1,#f8fafc)}
+.ti-bg-preview-img{position:absolute;inset:0;background-position:center;pointer-events:none}
+.ti-bg-preview-mask{position:absolute;inset:0;pointer-events:none}
+.ti-bg-preview-label{position:relative;z-index:1;display:flex;align-items:flex-end;justify-content:space-between;height:100%;padding:10px 12px;font-size:12px;font-weight:500;color:var(--dsw-alias-label-primary)}
 .ti-switch-row{display:flex;align-items:center;justify-content:space-between;gap:14px}
 .ti-switch-copy{display:grid;gap:2px;min-width:0}
 .ti-switch-title{font-size:13.5px;font-weight:600;color:var(--dsw-alias-label-primary)}
@@ -295,6 +299,7 @@ export function mountSettings(ctx) {
         const ok = await scope.mutate([
           { op: 'set', path: ['backgroundImage'], value: data.url },
           { op: 'set', path: ['backgroundMode'], value: 'image' },
+          ...(Number(snapshot.value?.backgroundOpacity) <= 0 ? [{ op: 'set', path: ['backgroundOpacity'], value: DEFAULT_THEME_CONFIG.backgroundOpacity }] : []),
         ], snapshot.revision);
         if (!ok) throw new Error('mutate failed');
         if (prevImage && prevImage !== data.url && prevImage.startsWith('/dsh-theme-integration/bg/file/')) {
@@ -762,7 +767,15 @@ export function mountSettings(ctx) {
               : null)),
         note(t(locale, 'fontNote'))));
 
-    const renderBackgroundTab = () => h('div', { className: 'ti-panel', role: 'tabpanel' },
+    const renderBackgroundTab = () => {
+      const liveBgSpec = resolveBackgroundSpec({
+        ...cfg,
+        backgroundOpacity: displayOpacity,
+        backgroundBlur: displayBlur,
+        backgroundMaskOpacity: displayMaskOpacity,
+      });
+      const liveMask = resolveMaskColors(liveBgSpec.maskColor, liveBgSpec.maskOpacity);
+      return h('div', { className: 'ti-panel', role: 'tabpanel' },
       h('section', { className: 'ti-section' },
         heading('image', t(locale, 'bgHeading')),
         h('div', { className: 'ti-seg', role: 'group', 'aria-label': t(locale, 'bgModeAria') },
@@ -772,11 +785,33 @@ export function mountSettings(ctx) {
             className: 'ti-seg-btn',
             disabled,
             'aria-pressed': cfg.backgroundMode === mode.id,
-            onClick: () => mutate(
-              [{ op: 'set', path: ['backgroundMode'], value: mode.id }],
-              t(locale, 'bgModeSaved'),
-            ),
+            onClick: () => mutate([
+              { op: 'set', path: ['backgroundMode'], value: mode.id },
+              ...(mode.id !== 'none' && Number(snapshot.value?.backgroundOpacity) <= 0
+                ? [{ op: 'set', path: ['backgroundOpacity'], value: DEFAULT_THEME_CONFIG.backgroundOpacity }]
+                : []),
+            ], t(locale, 'bgModeSaved')),
           }, mode.label))),
+
+        liveBgSpec.active && h('div', { className: 'ti-bg-preview', 'aria-label': t(locale, 'brandPreviewLabel') },
+          h('div', {
+            className: 'ti-bg-preview-img',
+            style: {
+              backgroundImage: dark ? liveBgSpec.darkCss : liveBgSpec.lightCss,
+              backgroundSize: liveBgSpec.fit === 'tile' ? 'auto' : liveBgSpec.fit === 'contain' ? 'contain' : 'cover',
+              backgroundRepeat: liveBgSpec.fit === 'tile' ? 'repeat' : 'no-repeat',
+              opacity: liveBgSpec.opacity / 100,
+              filter: liveBgSpec.blur > 0 ? `blur(${liveBgSpec.blur}px)` : 'none',
+              transform: liveBgSpec.blur > 0 ? 'scale(1.06)' : 'none',
+            },
+          }),
+          h('div', {
+            className: 'ti-bg-preview-mask',
+            style: { background: dark ? liveMask.dark : liveMask.light },
+          }),
+          h('div', { className: 'ti-bg-preview-label' },
+            h('span', { className: 'ti-badge' }, `${t(locale, 'bgOpacityLabel')} ${displayOpacity}%`),
+            h('span', { className: 'ti-badge' }, `${t(locale, 'bgMaskOpacityLabel')} ${displayMaskOpacity}%`))),
 
         cfg.backgroundMode === 'preset' && h('div', { className: 'ti-field' },
           h('span', { className: 'ti-field-label' }, t(locale, 'bgPresetsHeading')),
@@ -990,7 +1025,7 @@ export function mountSettings(ctx) {
               h('input', {
                 type: 'range',
                 className: 'ti-range',
-                min: 0,
+                min: 10,
                 max: 100,
                 step: 1,
                 disabled,
@@ -1040,6 +1075,7 @@ export function mountSettings(ctx) {
                 },
               })))),
         note(t(locale, 'bgNote'))));
+    };
 
     const renderPickerTab = () => h('div', { className: 'ti-panel', role: 'tabpanel' },
       h('section', { className: 'ti-section' },

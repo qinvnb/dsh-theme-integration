@@ -114,7 +114,10 @@ export function normalizeThemeConfig(value) {
   const backgroundFit = VALID_BG_FITS.has(value?.backgroundFit)
     ? value.backgroundFit
     : DEFAULT_THEME_CONFIG.backgroundFit;
-  const backgroundOpacity = clampNumber(value?.backgroundOpacity, 0, 100, DEFAULT_THEME_CONFIG.backgroundOpacity);
+  const rawBgOpacity = Number(value?.backgroundOpacity);
+  const backgroundOpacity = Number.isFinite(rawBgOpacity) && rawBgOpacity > 0
+    ? Math.max(10, Math.min(100, Math.round(rawBgOpacity)))
+    : DEFAULT_THEME_CONFIG.backgroundOpacity;
   const backgroundBlur = clampNumber(value?.backgroundBlur, 0, 24, DEFAULT_THEME_CONFIG.backgroundBlur);
   const backgroundMaskColor = normalizeMaskColor(value?.backgroundMaskColor);
   const backgroundMaskOpacity = clampNumber(value?.backgroundMaskOpacity, 0, 95, DEFAULT_THEME_CONFIG.backgroundMaskOpacity);

@@ -53,7 +53,7 @@ function hexToRgba(hex, alpha) {
   return `rgba(${r},${g},${b},${alpha})`;
 }
 
-function resolveMaskColors(maskColor, maskOpacity) {
+export function resolveMaskColors(maskColor, maskOpacity) {
   const alpha = Number((Math.max(0, Math.min(95, maskOpacity)) / 100).toFixed(3));
   if (alpha <= 0) {
     return { light: 'transparent', dark: 'transparent' };
@@ -84,8 +84,9 @@ function resolveMaskColors(maskColor, maskOpacity) {
 export function resolveBackgroundSpec(config, doc) {
   const mode = config?.backgroundMode ?? 'none';
   const fit = config?.backgroundFit ?? 'cover';
-  const opacity = Number.isFinite(Number(config?.backgroundOpacity))
-    ? Math.max(0, Math.min(100, Math.round(Number(config.backgroundOpacity))))
+  const rawOpacity = Number(config?.backgroundOpacity);
+  const opacity = Number.isFinite(rawOpacity) && rawOpacity > 0
+    ? Math.max(10, Math.min(100, Math.round(rawOpacity)))
     : 82;
   const blur = Number.isFinite(Number(config?.backgroundBlur))
     ? Math.max(0, Math.min(24, Math.round(Number(config.backgroundBlur))))
@@ -152,35 +153,39 @@ export function buildBackgroundCss(spec) {
   const mask = resolveMaskColors(spec.maskColor, spec.maskOpacity);
 
   const rules = [
-    `html[${BG_ACTIVE_ATTR}="true"],html[${BG_ACTIVE_ATTR}="true"] body{background:transparent!important}`,
+    // Always clear document roots & Windows Electron AppFrame (div:has(> [data-shell-overlay]))
+    // so the fixed backdrop and mask layers are never occluded by the outer chrome frame.
+    `html[${BG_ACTIVE_ATTR}="true"],html[${BG_ACTIVE_ATTR}="true"] body,html[${BG_ACTIVE_ATTR}="true"] #root{background:transparent!important;background-color:transparent!important}`,
+    `html[${BG_ACTIVE_ATTR}="true"] div:has(> [data-shell-overlay]){background:transparent!important;background-color:transparent!important;--dsh-windows-content-radius:0px!important}`,
     `[${BG_LAYER_ATTR}="true"]{position:fixed;inset:0;z-index:-2;pointer-events:none;background-image:${spec.lightCss};background-size:${bgSize};background-position:center;background-repeat:${bgRepeat};opacity:${layerOpacity};filter:${blurFilter};transform:${blurScale};transition:opacity 160ms ease,filter 160ms ease}`,
     `body[data-ds-dark-theme] [${BG_LAYER_ATTR}="true"],[data-ds-dark-theme] [${BG_LAYER_ATTR}="true"]{background-image:${spec.darkCss}}`,
     `[${BG_MASK_ATTR}="true"]{position:fixed;inset:0;z-index:-1;pointer-events:none;background:${mask.light};transition:background-color 160ms ease}`,
     `body[data-ds-dark-theme] [${BG_MASK_ATTR}="true"],[data-ds-dark-theme] [${BG_MASK_ATTR}="true"]{background:${mask.dark}}`,
   ];
 
-  // Region 1: Main conversation canvas
+  // Region 1: Main conversation canvas & Windows top caption strip
   if (hasMain) {
     rules.push(
-      `html[${BG_ACTIVE_ATTR}="true"],html[${BG_ACTIVE_ATTR}="true"] body{--dsw-alias-bg-base:transparent!important}`,
-      `html[${BG_ACTIVE_ATTR}="true"] body[data-ds-dark-theme],html[${BG_ACTIVE_ATTR}="true"] [data-ds-dark-theme]{--dsw-alias-bg-base:transparent!important}`,
+      `html[${BG_ACTIVE_ATTR}="true"],html[${BG_ACTIVE_ATTR}="true"] body,html[${BG_ACTIVE_ATTR}="true"] [data-ds-dark-theme],html[${BG_ACTIVE_ATTR}="true"] [data-theme]{--dsw-alias-bg-base:transparent!important;--dsw-alias-bg-module-platform:transparent!important}`,
+      `html[${BG_ACTIVE_ATTR}="true"] div:has(> [data-shell-overlay])::before{background:transparent!important}`,
     );
   } else {
     rules.push(
-      `html[${BG_ACTIVE_ATTR}="true"] :is(main,[role="main"]){background-color:var(--dsw-alias-bg-base,#ffffff)!important}`,
-      `html[${BG_ACTIVE_ATTR}="true"] body[data-ds-dark-theme] :is(main,[role="main"]),html[${BG_ACTIVE_ATTR}="true"] [data-ds-dark-theme] :is(main,[role="main"]){background-color:var(--dsw-alias-bg-base,#121418)!important}`,
+      `html[${BG_ACTIVE_ATTR}="true"] :is(main,[role="main"]){background-color:#ffffff!important}`,
+      `html[${BG_ACTIVE_ATTR}="true"] body[data-ds-dark-theme] :is(main,[role="main"]),html[${BG_ACTIVE_ATTR}="true"] [data-ds-dark-theme] :is(main,[role="main"]){background-color:#14161b!important}`,
     );
   }
 
-  // Region 2: Left sidebar (Web & Windows DSH Desktop .dshDesktopSidebarSurface)
+  // Region 2: Left sidebar (DSH Web & Windows DSH Desktop .dshDesktopSidebarSurface)
   if (hasSidebar) {
     rules.push(
+      `html[${BG_ACTIVE_ATTR}="true"],html[${BG_ACTIVE_ATTR}="true"] body,html[${BG_ACTIVE_ATTR}="true"] [data-ds-dark-theme],html[${BG_ACTIVE_ATTR}="true"] [data-theme]{--dsw-specific-sidebar-fill:transparent!important}`,
       `html[${BG_ACTIVE_ATTR}="true"] :is(.dshDesktopSidebarSurface,aside:not([data-sidebar-right-panel]),[data-sidebar-collapsed]){--dsw-specific-sidebar-fill:transparent!important;background-color:transparent!important}`,
     );
   } else {
     rules.push(
-      `html[${BG_ACTIVE_ATTR}="true"] :is(.dshDesktopSidebarSurface,aside:not([data-sidebar-right-panel])){background-color:var(--dsw-specific-sidebar-fill,#f7f8fa)!important}`,
-      `html[${BG_ACTIVE_ATTR}="true"] body[data-ds-dark-theme] :is(.dshDesktopSidebarSurface,aside:not([data-sidebar-right-panel])),html[${BG_ACTIVE_ATTR}="true"] [data-ds-dark-theme] :is(.dshDesktopSidebarSurface,aside:not([data-sidebar-right-panel])){background-color:var(--dsw-specific-sidebar-fill,#16181d)!important}`,
+      `html[${BG_ACTIVE_ATTR}="true"] :is(.dshDesktopSidebarSurface,aside:not([data-sidebar-right-panel])){--dsw-specific-sidebar-fill:#f7f8fa!important;background-color:#f7f8fa!important}`,
+      `html[${BG_ACTIVE_ATTR}="true"] body[data-ds-dark-theme] :is(.dshDesktopSidebarSurface,aside:not([data-sidebar-right-panel])),html[${BG_ACTIVE_ATTR}="true"] [data-ds-dark-theme] :is(.dshDesktopSidebarSurface,aside:not([data-sidebar-right-panel])){--dsw-specific-sidebar-fill:#111318!important;background-color:#111318!important}`,
     );
   }
 
@@ -191,16 +196,17 @@ export function buildBackgroundCss(spec) {
     );
   } else {
     rules.push(
-      `html[${BG_ACTIVE_ATTR}="true"] :is([data-sidebar-right-panel],[data-sidebar-right-panel] [data-dockkit-host=dock] > section,[data-sidebar-right-panel] [data-dockkit-empty]){background-color:var(--dsw-alias-bg-layer-1,#ffffff)!important}`,
-      `html[${BG_ACTIVE_ATTR}="true"] body[data-ds-dark-theme] :is([data-sidebar-right-panel],[data-sidebar-right-panel] [data-dockkit-host=dock] > section,[data-sidebar-right-panel] [data-dockkit-empty]),html[${BG_ACTIVE_ATTR}="true"] [data-ds-dark-theme] :is([data-sidebar-right-panel],[data-sidebar-right-panel] [data-dockkit-host=dock] > section,[data-sidebar-right-panel] [data-dockkit-empty]){background-color:var(--dsw-alias-bg-layer-1,#1e2026)!important}`,
+      `html[${BG_ACTIVE_ATTR}="true"] :is([data-sidebar-right-panel],[data-sidebar-right-panel] [data-dockkit-host=dock] > section,[data-sidebar-right-panel] [data-dockkit-empty]){background-color:#ffffff!important}`,
+      `html[${BG_ACTIVE_ATTR}="true"] body[data-ds-dark-theme] :is([data-sidebar-right-panel],[data-sidebar-right-panel] [data-dockkit-host=dock] > section,[data-sidebar-right-panel] [data-dockkit-empty]),html[${BG_ACTIVE_ATTR}="true"] [data-ds-dark-theme] :is([data-sidebar-right-panel],[data-sidebar-right-panel] [data-dockkit-host=dock] > section,[data-sidebar-right-panel] [data-dockkit-empty]){background-color:#16181d!important}`,
     );
   }
 
-  // Region 4: Cards & floating layer-1 surfaces (frosted glass vs solid)
+  // Region 4: Cards, settings panels & floating layer-1 surfaces (frosted translucent vs solid)
   if (hasCards) {
     rules.push(
-      `html[${BG_ACTIVE_ATTR}="true"],html[${BG_ACTIVE_ATTR}="true"] body{--dsw-alias-bg-layer-1:rgba(255,255,255,.78);--dsw-alias-settings-card-fill:rgba(255,255,255,.74)}`,
-      `html[${BG_ACTIVE_ATTR}="true"] body[data-ds-dark-theme],html[${BG_ACTIVE_ATTR}="true"] [data-ds-dark-theme]{--dsw-alias-bg-layer-1:rgba(26,28,34,.78);--dsw-alias-settings-card-fill:rgba(26,28,34,.74)}`,
+      `html[${BG_ACTIVE_ATTR}="true"],html[${BG_ACTIVE_ATTR}="true"] body{--dsw-alias-bg-layer-1:rgba(255,255,255,.72)!important;--dsw-alias-settings-card-fill:rgba(255,255,255,.70)!important}`,
+      `html[${BG_ACTIVE_ATTR}="true"] body[data-ds-dark-theme],html[${BG_ACTIVE_ATTR}="true"] [data-ds-dark-theme]{--dsw-alias-bg-layer-1:rgba(24,26,32,.72)!important;--dsw-alias-settings-card-fill:rgba(24,26,32,.70)!important}`,
+      `html[${BG_ACTIVE_ATTR}="true"] [data-plugin-panel]{background-color:transparent!important}`,
     );
   }
 
@@ -247,9 +253,6 @@ export function mountBackground(ctx, docOverride) {
       maskEl.setAttribute?.('aria-hidden', 'true');
       if (typeof doc.body.insertBefore === 'function' && layerEl.nextElementSibling) {
         doc.body.insertBefore(maskEl, layerEl.nextElementSibling);
-      } else if (typeof doc.body.prepend === 'function') {
-        // Place mask after layer in DOM order so z-index:-1 sits cleanly over z-index:-2
-        doc.body.appendChild?.(maskEl);
       } else {
         doc.body.appendChild?.(maskEl);
       }
@@ -257,6 +260,8 @@ export function mountBackground(ctx, docOverride) {
     if (!styleEl) {
       styleEl = doc.createElement('style');
       styleEl.setAttribute?.(BG_STYLE_ATTR, 'true');
+      doc.head.appendChild?.(styleEl);
+    } else if (doc.head.lastElementChild && doc.head.lastElementChild !== styleEl) {
       doc.head.appendChild?.(styleEl);
     }
     styleEl.textContent = buildBackgroundCss(spec);
