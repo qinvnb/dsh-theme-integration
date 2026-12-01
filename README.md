@@ -25,6 +25,12 @@ DeepSeek Harness（DSH）主题与界面增强插件：提供四分区实时设�
 - 替换输入框工具栏的模型选择器，提供厂商图标、多行自动换行的厂商快捷筛选胶囊、自动聚焦搜索框、`↑`/`↓`/`Home`/`End`/`Enter`/`Esc` 全键盘导航、推理能力标签与分段式推理等级滑块。
 - 支持配置弹窗面板材质（**纯实底** / **柔和毛玻璃**）、是否显示厂商快捷筛选栏、是否显示模型简介副标题，并在设置页提供实时弹窗外观预览；关闭开关即可立即还原 DSH 原生选择器。
 
+### 5. 历史消息编辑与轮次操作
+- **原地编辑并重发**：点击历史用户消息下方的编辑图标原地修改内容（中文输入法防误触，`Enter` 保存发送、`Shift+Enter` 换行、`Esc` 取消），基于 DSH 原生会话分支从该轮之前分支并发送新提示词。
+- **撤回至输入框**：一键从该轮之前分支并将原提问回填至输入框，便于补充附件或继续修改。
+- **重新生成 / 删除此轮**：在已完成回复底部提供「重新生成」与「删除此轮」按钮；原会话始终完整保留在历史记录中，并自动保护正在生成中的对话与含附件消息。
+- **自动继承当前模型与推理等级**：分支与新会话会在提交前自动继承源会话当前选中的模型与思考强度（包括发送前刚切换的新模型）。
+
 ## 安装
 
 环境要求：**Node.js >= 24.9**。
@@ -34,7 +40,7 @@ DeepSeek Harness（DSH）主题与界面增强插件：提供四分区实时设�
 从 [GitHub Releases](https://github.com/qinvnb/dsh-theme-integration/releases/latest) 下载 `dsh-theme-integration-<version>.tgz`，在 DSH **设置 → 插件 → 添加插件** 中填写本地 `.tgz` 路径，或执行：
 
 ```sh
-dsh plugin --profile web add https://github.com/qinvnb/dsh-theme-integration/releases/download/v0.5.1/dsh-theme-integration-0.5.1.tgz
+dsh plugin --profile web add https://github.com/qinvnb/dsh-theme-integration/releases/download/v0.6.1/dsh-theme-integration-0.6.1.tgz
 ```
 
 ### 方式二：通过 DSH 插件市场或 GitHub 仓库安装

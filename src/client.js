@@ -679,7 +679,8 @@ var DEFAULT_THEME_CONFIG = Object.freeze({
   enhancedModelPicker: true,
   pickerSurface: "solid",
   pickerShowVendorPills: true,
-  pickerShowDescriptions: true
+  pickerShowDescriptions: true,
+  messageActions: true
 });
 var VALID_BG_MODES = /* @__PURE__ */ new Set(["none", "preset", "image", "url"]);
 var VALID_BG_FITS = /* @__PURE__ */ new Set(["cover", "contain", "tile"]);
@@ -768,6 +769,7 @@ function normalizeThemeConfig(value) {
   const pickerSurface = VALID_PICKER_SURFACES.has(value?.pickerSurface) ? value.pickerSurface : DEFAULT_THEME_CONFIG.pickerSurface;
   const pickerShowVendorPills = value?.pickerShowVendorPills !== false;
   const pickerShowDescriptions = value?.pickerShowDescriptions !== false;
+  const messageActions = value?.messageActions !== false;
   return {
     brandPreset,
     customTitle,
@@ -795,7 +797,8 @@ function normalizeThemeConfig(value) {
     enhancedModelPicker,
     pickerSurface,
     pickerShowVendorPills,
-    pickerShowDescriptions
+    pickerShowDescriptions,
+    messageActions
   };
 }
 function watchThemeConfig(child, onChange) {
@@ -1855,69 +1858,8 @@ function mountBrandIdentity(ctx, docOverride) {
   });
 }
 
-// client/model-picker.js
-var import_react7 = __toESM(require("react"), 1);
-var import_dsh_client_ui_primitives = require("@deepseek-ai/dsh-client-ui-primitives");
-
-// client/icons.js
-var import_react3 = __toESM(require("react"), 1);
-var paths = {
-  check: ["m5 12 4 4L19 6"],
-  search: ["M10.5 3a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15", "m16 16 5 5"],
-  x: ["M18 6 6 18", "m6 6 12 12"],
-  chevronDown: ["m6 9 6 6 6-6"],
-  chevronRight: ["m9 6 6 6-6 6"],
-  palette: [
-    "M12 2a10 10 0 0 0 0 20c1.4 0 2.5-1.1 2.5-2.5 0-.6-.2-1.2-.6-1.6-.4-.4-.6-.9-.6-1.5 0-1.4 1.1-2.4 2.5-2.4H18a4 4 0 0 0 4-4c0-4.4-4.5-8-10-8Z",
-    "M7.5 10.5h.01",
-    "M10.5 7.5h.01",
-    "M15.5 7.5h.01"
-  ],
-  sparkles: [
-    "M12 3 13.8 8.2 19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z",
-    "M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z"
-  ],
-  sliders: ["M4 21v-7", "M4 10V3", "M12 21v-9", "M12 8V3", "M20 21v-5", "M20 12V3", "M2 14h4", "M10 8h4", "M18 16h4"],
-  type: ["M4 7V4h16v3", "M9 20h6", "M12 4v16"],
-  image: [
-    "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z",
-    "M8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z",
-    "m21 15-5-5L5 21"
-  ],
-  layers: ["m12 2 10 5-10 5L2 7l10-5Z", "m2 12 10 5 10-5", "m2 17 10 5 10-5"],
-  droplet: ["M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"],
-  eye: ["M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z", "M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"],
-  upload: ["M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4", "m17 8-5-5-5 5", "M12 3v12"],
-  trash: ["M3 6h18", "M8 6V4h8v2", "M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6", "M10 11v6", "M14 11v6"],
-  link: [
-    "M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71",
-    "M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"
-  ],
-  info: ["M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18", "M12 11v6", "M12 7h.01"],
-  refresh: ["M20 10a8 8 0 0 0-14-5L3 8", "M3 3v5h5", "M4 14a8 8 0 0 0 14 5l3-3", "M21 21v-5h-5"],
-  warning: ["m12 3 10 18H2L12 3Z", "M12 9v5", "M12 17h.01"]
-};
-function Icon({ name, size = 16, ...props }) {
-  return import_react3.default.createElement(
-    "svg",
-    {
-      width: size,
-      height: size,
-      viewBox: "0 0 24 24",
-      fill: "none",
-      stroke: "currentColor",
-      strokeWidth: 1.65,
-      strokeLinecap: "round",
-      strokeLinejoin: "round",
-      "aria-hidden": true,
-      ...props
-    },
-    ...(paths[name] ?? paths.info).map((d, i) => import_react3.default.createElement("path", { key: i, d }))
-  );
-}
-
 // client/i18n.js
-var import_react4 = __toESM(require("react"), 1);
+var import_react3 = __toESM(require("react"), 1);
 function normalizeLocaleTag(raw) {
   const candidate = raw && typeof raw === "object" ? raw.active ?? raw.locale ?? raw.language ?? raw.value : raw;
   if (typeof candidate !== "string") return null;
@@ -1938,7 +1880,7 @@ function resolveUiLocale(ctx, docOverride) {
   return fromNav ?? "zh";
 }
 function useUiLocale(ctx) {
-  return import_react4.default.useSyncExternalStore(
+  return import_react3.default.useSyncExternalStore(
     (listener) => {
       const cleanups = [];
       const localeSvc = readService(ctx, "locale");
@@ -1964,17 +1906,17 @@ function useUiLocale(ctx) {
 var MESSAGES = Object.freeze({
   zh: {
     sectionTitle: "\u4E3B\u9898\u96C6\u6210",
-    settingsSubtitle: "\u54C1\u724C\u6807\u8BC6\u3001\u5DEE\u5F02\u5316\u4E2D\u82F1\u5B57\u4F53\u3001\u81EA\u5B9A\u4E49\u80CC\u666F\u4E0E\u6A21\u578B\u9009\u62E9\u5668\uFF0C\u6240\u6709\u66F4\u6539\u5B9E\u65F6\u751F\u6548\u3002",
+    settingsSubtitle: "\u54C1\u724C\u6807\u8BC6\u3001\u5DEE\u5F02\u5316\u4E2D\u82F1\u5B57\u4F53\u3001\u81EA\u5B9A\u4E49\u80CC\u666F\u3001\u6A21\u578B\u9009\u62E9\u5668\u4E0E\u5386\u53F2\u6D88\u606F\u7F16\u8F91\uFF0C\u6240\u6709\u66F4\u6539\u5B9E\u65F6\u751F\u6548\u3002",
     tabBrand: "\u54C1\u724C\u4E0E\u5F3A\u8C03\u8272",
     tabFont: "\u5168\u5C40\u5B57\u4F53",
     tabBackground: "\u81EA\u5B9A\u4E49\u80CC\u666F",
-    tabPicker: "\u6A21\u578B\u9009\u62E9\u5668",
+    tabPicker: "\u9009\u62E9\u5668\u4E0E\u4EA4\u4E92",
     tabsAria: "\u4E3B\u9898\u8BBE\u7F6E\u5206\u533A",
     resetAll: "\u6062\u590D\u5168\u90E8\u9ED8\u8BA4",
     resetAllConfirm: "\u786E\u8BA4\u91CD\u7F6E\u5168\u90E8",
     cancel: "\u53D6\u6D88",
     dismiss: "\u5173\u95ED\u63D0\u793A",
-    resetAllDone: "\u5DF2\u6062\u590D\u5168\u90E8\u4E3B\u9898\u3001\u5B57\u4F53\u3001\u80CC\u666F\u4E0E\u6A21\u578B\u9009\u62E9\u5668\u9ED8\u8BA4\u8BBE\u7F6E\u3002",
+    resetAllDone: "\u5DF2\u6062\u590D\u5168\u90E8\u4E3B\u9898\u3001\u5B57\u4F53\u3001\u80CC\u666F\u3001\u6A21\u578B\u9009\u62E9\u5668\u4E0E\u6D88\u606F\u4EA4\u4E92\u9ED8\u8BA4\u8BBE\u7F6E\u3002",
     brandHeading: "\u54C1\u724C\u9884\u8BBE",
     brandCustomHeading: "\u4E2A\u6027\u5316\u6807\u8BC6\u4E0E\u5F3A\u8C03\u8272",
     brandGroupAria: "\u54C1\u724C\u9884\u8BBE",
@@ -2165,21 +2107,47 @@ var MESSAGES = Object.freeze({
     disabledModelAria: "{reason}\uFF08\u5F53\u524D\uFF1A{name}\uFF09",
     disabledEffortAria: "{reason}\uFF08\u63A8\u7406\u7B49\u7EA7\uFF1A{label}\uFF09",
     statusBgOff: "\u65E0\u80CC\u666F",
-    statusBgOn: "\u5DF2\u5F00\u542F\u80CC\u666F"
+    statusBgOn: "\u5DF2\u5F00\u542F\u80CC\u666F",
+    msgActionsHeading: "\u5386\u53F2\u6D88\u606F\u7F16\u8F91\u4E0E\u8F6E\u6B21\u64CD\u4F5C",
+    msgActionsToggleAria: "\u542F\u7528\u5386\u53F2\u6D88\u606F\u7F16\u8F91\u4E0E\u8F6E\u6B21\u64CD\u4F5C",
+    msgActionsToggleLabel: "\u542F\u7528\u5386\u53F2\u6D88\u606F\u7F16\u8F91\u4E0E\u8F6E\u6B21\u64CD\u4F5C",
+    msgActionsToggleDesc: "\u5728\u5386\u53F2\u7528\u6237\u6D88\u606F\u4E0B\u63D0\u4F9B\u300C\u7F16\u8F91\u5E76\u91CD\u53D1\u300D\u300C\u64A4\u56DE\u81F3\u8F93\u5165\u6846\u300D\uFF0C\u5728\u5DF2\u5B8C\u6210\u56DE\u590D\u4E0B\u63D0\u4F9B\u300C\u91CD\u65B0\u751F\u6210\u300D\u300C\u5220\u9664\u6B64\u8F6E\u300D\u3002",
+    msgActionsEnabled: "\u5DF2\u542F\u7528\u5386\u53F2\u6D88\u606F\u7F16\u8F91\u4E0E\u8F6E\u6B21\u64CD\u4F5C\u3002",
+    msgActionsDisabled: "\u5DF2\u5173\u95ED\u5386\u53F2\u6D88\u606F\u7F16\u8F91\u4E0E\u8F6E\u6B21\u64CD\u4F5C\u3002",
+    msgActionsNote: "\u57FA\u4E8E DSH \u539F\u751F\u4F1A\u8BDD\u5206\u652F\u673A\u5236\u5B9E\u73B0\uFF1A\u6BCF\u6B21\u7F16\u8F91/\u91CD\u8DD1/\u5220\u9664\u90FD\u4F1A\u4ECE\u8BE5\u8F6E\u4E4B\u524D\u65B0\u5EFA\u5206\u652F\u5E76\u81EA\u52A8\u5207\u6362\uFF0C\u539F\u4F1A\u8BDD\u5B8C\u6574\u4FDD\u7559\u5728\u5386\u53F2\u8BB0\u5F55\u4E2D\uFF1B\u542B\u56FE\u7247/\u6587\u4EF6\u9644\u4EF6\u6216\u6B63\u5728\u751F\u6210\u4E2D\u7684\u8F6E\u6B21\u4F1A\u81EA\u52A8\u4FDD\u62A4\u3002",
+    msgActionEdit: "\u7F16\u8F91\u5E76\u91CD\u53D1",
+    msgActionEditAria: "\u7F16\u8F91\u5386\u53F2\u6D88\u606F",
+    msgActionEditHint: "Enter \u53D1\u9001 \xB7 Shift+Enter \u6362\u884C \xB7 Esc \u53D6\u6D88\uFF08\u5C06\u4ECE\u6B64\u5904\u65B0\u5EFA\u5206\u652F\uFF09",
+    msgActionSaveSend: "\u4FDD\u5B58\u5E76\u53D1\u9001",
+    msgActionRetract: "\u64A4\u56DE\u81F3\u8F93\u5165\u6846",
+    msgActionRerun: "\u91CD\u65B0\u751F\u6210",
+    msgActionDelete: "\u5220\u9664\u6B64\u8F6E",
+    msgActionRunningGuard: "\u5F53\u524D\u5BF9\u8BDD\u6B63\u5728\u751F\u6210\u4E2D\uFF0C\u8BF7\u5148\u7B49\u5F85\u6216\u505C\u6B62\u540E\u518D\u64CD\u4F5C\u3002",
+    msgActionAttachmentGuard: "\u542B\u56FE\u7247\u6216\u6587\u4EF6\u9644\u4EF6\u7684\u6D88\u606F\u6682\u4E0D\u652F\u6301\u7EAF\u6587\u672C\u7F16\u8F91\u6216\u91CD\u53D1\u3002",
+    msgActionEmptyGuard: "\u6D88\u606F\u5185\u5BB9\u4E3A\u7A7A\uFF0C\u65E0\u6CD5\u7F16\u8F91\u6216\u91CD\u53D1\u3002",
+    msgActionUnavailable: "\u5F53\u524D\u6D88\u606F\u6682\u4E0D\u652F\u6301\u5206\u652F\u64CD\u4F5C\u3002",
+    msgActionFailed: "\u64CD\u4F5C\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5\u3002",
+    msgActionEditDone: "\u5DF2\u4ECE\u8BE5\u8F6E\u524D\u65B0\u5EFA\u5206\u652F\u5E76\u91CD\u65B0\u53D1\u9001\u3002",
+    msgActionRetractDone: "\u5DF2\u4ECE\u8BE5\u8F6E\u524D\u65B0\u5EFA\u5206\u652F\u5E76\u5C06\u539F\u6D88\u606F\u56DE\u586B\u81F3\u8F93\u5165\u6846\u3002",
+    msgActionRerunDone: "\u5DF2\u4ECE\u8BE5\u8F6E\u524D\u65B0\u5EFA\u5206\u652F\u5E76\u91CD\u65B0\u751F\u6210\u56DE\u590D\u3002",
+    msgActionDeleteDone: "\u5DF2\u4ECE\u8BE5\u8F6E\u524D\u65B0\u5EFA\u5206\u652F\uFF0C\u539F\u4F1A\u8BDD\u4FDD\u7559\u5728\u5386\u53F2\u8BB0\u5F55\u4E2D\u3002",
+    msgActionFeatureEdit: "\u70B9\u51FB\u7528\u6237\u6D88\u606F\u4E0B\u65B9\u7684\u7F16\u8F91\u56FE\u6807\u539F\u5730\u4FEE\u6539\uFF0CEnter \u4FDD\u5B58\u5E76\u4ECE\u8BE5\u8F6E\u524D\u5206\u652F\u91CD\u53D1",
+    msgActionFeatureRetract: "\u64A4\u56DE\u81F3\u8F93\u5165\u6846\uFF1A\u5C06\u5386\u53F2\u63D0\u95EE\u8FD8\u539F\u5230\u65B0\u5206\u652F\u7684\u8F93\u5165\u6846\u4E2D\u7EE7\u7EED\u7F16\u8F91\u6216\u8865\u5145\u9644\u4EF6",
+    msgActionFeatureTurn: "\u52A9\u624B\u56DE\u590D\u4E0B\u65B9\u652F\u6301\u300C\u91CD\u65B0\u751F\u6210\u300D\u4E0E\u300C\u5220\u9664\u6B64\u8F6E\u300D\uFF0C\u539F\u5BF9\u8BDD\u8BB0\u5F55\u59CB\u7EC8\u65E0\u635F\u4FDD\u7559"
   },
   en: {
     sectionTitle: "Theme Integration",
-    settingsSubtitle: "Brand identity, distinct CJK & Latin typography, custom backgrounds, and an enhanced model picker \u2014 applied live.",
+    settingsSubtitle: "Brand identity, distinct CJK & Latin typography, custom backgrounds, model picker, and message editing \u2014 applied live.",
     tabBrand: "Brand & Accent",
     tabFont: "Global Fonts",
     tabBackground: "Background",
-    tabPicker: "Model Picker",
+    tabPicker: "Picker & Actions",
     tabsAria: "Theme settings sections",
     resetAll: "Reset All",
     resetAllConfirm: "Confirm Reset",
     cancel: "Cancel",
     dismiss: "Dismiss",
-    resetAllDone: "Restored all brand, font, background, and model picker defaults.",
+    resetAllDone: "Restored all brand, font, background, model picker, and message action defaults.",
     brandHeading: "Brand Presets",
     brandCustomHeading: "Custom Identity & Accent Color",
     brandGroupAria: "Brand presets",
@@ -2370,7 +2338,33 @@ var MESSAGES = Object.freeze({
     disabledModelAria: "{reason} (current: {name})",
     disabledEffortAria: "{reason} (effort: {label})",
     statusBgOff: "No background",
-    statusBgOn: "Background on"
+    statusBgOn: "Background on",
+    msgActionsHeading: "Message Editing & Turn Actions",
+    msgActionsToggleAria: "Enable message editing and turn actions",
+    msgActionsToggleLabel: "Enable Message Editing & Turn Actions",
+    msgActionsToggleDesc: "Adds Edit & Resend and Retract to Composer on user messages, plus Rerun and Delete Turn on completed replies.",
+    msgActionsEnabled: "Enabled message editing and turn actions.",
+    msgActionsDisabled: "Disabled message editing and turn actions.",
+    msgActionsNote: "Powered by native DSH session branching: editing, rerunning, or deleting creates a branch before the turn while keeping the original session intact in history. Running turns and attachment messages are safely guarded.",
+    msgActionEdit: "Edit & Resend",
+    msgActionEditAria: "Edit previous message",
+    msgActionEditHint: "Enter to send \xB7 Shift+Enter for newline \xB7 Esc to cancel (branches from here)",
+    msgActionSaveSend: "Save & Send",
+    msgActionRetract: "Retract to Composer",
+    msgActionRerun: "Rerun Turn",
+    msgActionDelete: "Delete Turn",
+    msgActionRunningGuard: "Wait for or stop the active response before modifying this turn.",
+    msgActionAttachmentGuard: "Messages with image or file attachments cannot be text-edited or rerun.",
+    msgActionEmptyGuard: "Cannot edit or resend an empty message.",
+    msgActionUnavailable: "Branch action is unavailable for this message.",
+    msgActionFailed: "Action failed. Please try again.",
+    msgActionEditDone: "Branched before this turn and sent your edited prompt.",
+    msgActionRetractDone: "Branched before this turn and restored your prompt to the composer.",
+    msgActionRerunDone: "Branched before this turn and re-sent your prompt.",
+    msgActionDeleteDone: "Branched before this turn; the original session remains intact.",
+    msgActionFeatureEdit: "Click Edit under any user message to edit inline \u2014 Enter saves, branches, and resends",
+    msgActionFeatureRetract: "Retract to Composer restores the original prompt in a clean branch so you can refine or attach files",
+    msgActionFeatureTurn: "Completed replies offer Rerun Turn and Delete Turn while preserving the original conversation"
   }
 });
 function t(locale, key, params) {
@@ -2380,11 +2374,8 @@ function t(locale, key, params) {
   return template.replace(/\{(\w+)\}/g, (_, k) => String(params[k] ?? ""));
 }
 
-// client/popup.js
-var import_react6 = __toESM(require("react"), 1);
-
 // client/style-manager.js
-var import_react5 = __toESM(require("react"), 1);
+var import_react4 = __toESM(require("react"), 1);
 var docRegistries = /* @__PURE__ */ new WeakMap();
 function getRegistry(doc) {
   let registry = docRegistries.get(doc);
@@ -2423,11 +2414,1079 @@ function retainStyle(id, css, docOverride) {
   };
 }
 function useManagedStyle(id, css) {
-  const useIsoLayoutEffect = import_react5.default.useLayoutEffect ?? import_react5.default.useEffect;
+  const useIsoLayoutEffect = import_react4.default.useLayoutEffect ?? import_react4.default.useEffect;
   useIsoLayoutEffect(() => retainStyle(id, css), [id, css]);
 }
 
+// client/message-actions.js
+var STYLE_ID = "ti-message-actions";
+var BTN_ATTR = "data-ti-msg-action";
+var EDITOR_ATTR = "data-ti-msg-editor";
+var HIDDEN_ATTR = "data-ti-editing-hidden";
+var TOAST_ATTR = "data-ti-msg-toast";
+var SVG_NS = "http://www.w3.org/2000/svg";
+var ACTION_ICON_PATHS = Object.freeze({
+  edit: [
+    "M12 20h9",
+    "M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5Z"
+  ],
+  retract: [
+    "M9 14 4 9l5-5",
+    "M4 9h10.5a5.5 5.5 0 0 1 0 11H11"
+  ],
+  rerun: [
+    "M20 10a8 8 0 0 0-14-5L3 8",
+    "M3 3v5h5",
+    "M4 14a8 8 0 0 0 14 5l3-3",
+    "M21 21v-5h-5"
+  ],
+  delete: [
+    "M3 6h18",
+    "M8 6V4h8v2",
+    "M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6",
+    "M10 11v6",
+    "M14 11v6"
+  ]
+});
+var MESSAGE_ACTIONS_CSS = `
+[${BTN_ATTR}]{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;padding:0;margin:0;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-tertiary,rgba(100,116,139,.82));cursor:pointer;flex:none;transition:background-color 120ms ease,color 120ms ease,opacity 120ms ease}
+[${BTN_ATTR}]:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.06));color:var(--dsw-alias-label-primary,inherit)}
+[${BTN_ATTR}="delete"]:hover:not(:disabled){color:var(--dsw-alias-state-error-primary,#dc2626);background:color-mix(in srgb,var(--dsw-alias-state-error-primary,#dc2626) 10%,transparent)}
+[${BTN_ATTR}]:focus-visible{outline:2px solid var(--ti-accent,var(--dsw-alias-state-business-primary,#4d6bfe));outline-offset:1px}
+[${BTN_ATTR}]:disabled{opacity:.38;cursor:not-allowed}
+[${BTN_ATTR}] svg{width:14px;height:14px;display:block;pointer-events:none}
+[${HIDDEN_ATTR}="true"]{display:none!important}
+[data-ti-msg-editing="true"] [data-clock]{opacity:1}
+[${EDITOR_ATTR}]{display:flex;flex-direction:column;gap:8px;width:min(680px,100%);min-width:min(360px,100%);box-sizing:border-box;padding:10px 12px;border:1.5px solid color-mix(in srgb,var(--ti-accent,var(--dsw-alias-state-business-primary,#4d6bfe)) 58%,var(--dsw-alias-border-l2,#cbd5e1));border-radius:14px;background:var(--dsw-alias-bg-layer-2,#ffffff);color:var(--dsw-alias-label-primary,#0f172a);box-shadow:0 6px 20px rgba(15,23,42,.08);font:inherit}
+body[data-ds-dark-theme] [${EDITOR_ATTR}],[data-ds-dark-theme] [${EDITOR_ATTR}]{background:var(--dsw-alias-bg-layer-2,#262628);color:var(--dsw-alias-label-primary,#f1f5f9);box-shadow:0 8px 24px rgba(0,0,0,.38)}
+.ti-edit-textarea{width:100%;min-height:64px;max-height:360px;box-sizing:border-box;resize:vertical;padding:4px 2px;border:0;outline:none;background:transparent;color:inherit;font:inherit;font-size:14px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
+.ti-edit-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding-top:6px;border-top:1px solid var(--dsw-alias-border-l1,rgba(128,128,128,.16))}
+.ti-edit-hint{font-size:11.5px;color:var(--dsw-alias-label-tertiary,#64748b);user-select:none}
+.ti-edit-actions{display:flex;align-items:center;gap:6px;margin-left:auto}
+.ti-edit-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:28px;padding:0 11px;border:1px solid var(--dsw-alias-border-l1,rgba(128,128,128,.24));border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary,inherit);font:inherit;font-size:12px;font-weight:500;cursor:pointer;transition:background-color 120ms ease,border-color 120ms ease,color 120ms ease,opacity 120ms ease}
+.ti-edit-btn:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.06));color:var(--dsw-alias-label-primary,inherit)}
+.ti-edit-btn:disabled{opacity:.48;cursor:not-allowed}
+.ti-edit-btn-primary{border-color:var(--ti-accent,var(--dsw-alias-state-business-primary,#4d6bfe));background:var(--ti-accent,var(--dsw-alias-state-business-primary,#4d6bfe));color:#ffffff}
+.ti-edit-btn-primary:hover:not(:disabled){filter:brightness(1.06);color:#ffffff;background:var(--ti-accent,var(--dsw-alias-state-business-primary,#4d6bfe))}
+[${TOAST_ATTR}]{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:2147483000;max-width:min(480px,calc(100vw - 32px));padding:9px 14px;border-radius:10px;border:1px solid var(--dsw-alias-border-l1,rgba(128,128,128,.22));background:var(--dsw-alias-bg-layer-2,#1f2329);color:var(--dsw-alias-label-primary,#f8fafc);font-size:12.5px;line-height:1.45;font-weight:500;box-shadow:0 10px 28px rgba(0,0,0,.22);pointer-events:none;transition:opacity 180ms ease}
+[${TOAST_ATTR}][data-level="error"]{border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary,#dc2626) 45%,transparent);color:var(--dsw-alias-state-error-primary,#dc2626)}
+`;
+function extractUserMessageContent(content) {
+  if (!Array.isArray(content)) {
+    return { text: "", hasAttachments: false };
+  }
+  const texts = [];
+  let hasAttachments = false;
+  for (const block of content) {
+    if (!block || typeof block !== "object") continue;
+    if (block.type === "text" && typeof block.text === "string") {
+      texts.push(block.text);
+    } else {
+      hasAttachments = true;
+    }
+  }
+  return { text: texts.join(""), hasAttachments };
+}
+function getNodeFromCollection(nodes, key) {
+  if (!nodes || key == null) return void 0;
+  if (typeof nodes.get === "function") {
+    const direct = nodes.get(key);
+    if (direct !== void 0) return direct;
+  }
+  if (typeof nodes.values === "function") {
+    for (const item of nodes.values()) {
+      if (item?.key === key) return item;
+    }
+  }
+  return nodes[key];
+}
+function listAllNodes(snapshot) {
+  if (!snapshot?.nodes) return [];
+  if (Array.isArray(snapshot.order)) {
+    const ordered = [];
+    for (const key of snapshot.order) {
+      const node = getNodeFromCollection(snapshot.nodes, key);
+      if (node) ordered.push(node);
+    }
+    if (ordered.length > 0) return ordered;
+  }
+  if (typeof snapshot.nodes.values === "function") {
+    return [...snapshot.nodes.values()];
+  }
+  return Object.values(snapshot.nodes);
+}
+function readEventEntries(binding) {
+  const snap = binding?.eventSource?.getSnapshot?.();
+  if (!snap) return [];
+  if (Array.isArray(snap.entries)) return snap.entries;
+  if (Array.isArray(snap.events)) {
+    return snap.events.map((event) => ({ event }));
+  }
+  return [];
+}
+function isTurnRunningFromEntries(entries) {
+  let openTurns = 0;
+  for (const entry of entries) {
+    const event = entry?.event ?? entry;
+    if (!event) continue;
+    if (event.type === "turn/start") openTurns += 1;
+    else if (event.type === "turn/end") openTurns = Math.max(0, openTurns - 1);
+  }
+  return openTurns > 0;
+}
+function computeForkPlan({ userSeq, kind = "user", entries = [], workspaceId = null }) {
+  if (!Number.isInteger(userSeq) || userSeq < 0) {
+    return { kind: "unavailable", reason: "invalid-seq" };
+  }
+  if (kind === "steering") {
+    if (userSeq > 0) return { kind: "fork", atSeq: userSeq - 1 };
+    return workspaceId ? { kind: "fresh-session", workspaceId } : { kind: "unavailable", reason: "first-event" };
+  }
+  let prevTurnEndSeq = -1;
+  let hasTurnEvents = false;
+  for (const entry of entries) {
+    const event = entry?.event ?? entry;
+    if (!event || typeof event.seq !== "number") continue;
+    if (event.type === "turn/start" || event.type === "turn/end") hasTurnEvents = true;
+    if (event.type === "turn/end" && event.seq < userSeq && event.seq > prevTurnEndSeq) {
+      prevTurnEndSeq = event.seq;
+    }
+  }
+  if (prevTurnEndSeq >= 0) {
+    return { kind: "fork", atSeq: prevTurnEndSeq };
+  }
+  if (workspaceId && (hasTurnEvents || userSeq === 0)) {
+    return { kind: "fresh-session", workspaceId };
+  }
+  if (userSeq > 0) {
+    return { kind: "fork", atSeq: userSeq - 1 };
+  }
+  return workspaceId ? { kind: "fresh-session", workspaceId } : { kind: "unavailable", reason: "first-event" };
+}
+function findWorkspaceIdForSession(ctx, sessionId) {
+  const workspaces = readService(ctx, "workspaces");
+  const items = workspaces?.list?.getSnapshot?.()?.items;
+  if (!Array.isArray(items)) return null;
+  for (const item of items) {
+    if (Array.isArray(item?.sessionIds) && item.sessionIds.includes(sessionId)) {
+      return item.workspaceId ?? null;
+    }
+  }
+  return null;
+}
+function snapshotHasNodes(snap) {
+  if (!snap?.nodes) return false;
+  if (typeof snap.nodes.size === "number") return snap.nodes.size > 0;
+  if (Array.isArray(snap.order)) return snap.order.length > 0;
+  return Object.keys(snap.nodes).length > 0;
+}
+function readChatSnapshot(ctx, binding, sessionId) {
+  const uiConversation = readService(ctx, "uiConversation");
+  if (!uiConversation || typeof uiConversation.binding !== "function") return null;
+  let fallback = null;
+  for (const arg of [sessionId, binding]) {
+    if (!arg) continue;
+    try {
+      const snap = uiConversation.binding(arg)?.target?.("chat")?.getSnapshot?.() ?? null;
+      if (snap) {
+        if (snapshotHasNodes(snap)) return snap;
+        if (!fallback) fallback = snap;
+      }
+    } catch {
+    }
+  }
+  return fallback;
+}
+function resolveDomOrCurrentSessionId(ctx, seatEl) {
+  const container = typeof seatEl?.closest === "function" ? seatEl.closest("[data-conversation-session]") : null;
+  const fromDom = container?.getAttribute?.("data-conversation-session");
+  if (typeof fromDom === "string" && fromDom) return fromDom;
+  const fromUiSession = readService(ctx, "uiSession")?.current?.value?.key;
+  if (typeof fromUiSession === "string" && fromUiSession) return fromUiSession;
+  return null;
+}
+function resolveCandidateSessions(ctx, preferredSessionId = null) {
+  const sessions = readService(ctx, "sessions");
+  if (!sessions) return [];
+  const list = sessions.list?.getSnapshot?.();
+  const ids = Array.isArray(list?.ids) ? [...list.ids] : list?.byId ? Object.keys(list.byId) : [];
+  const byId = list?.byId ?? {};
+  if (preferredSessionId && !ids.includes(preferredSessionId)) {
+    ids.unshift(preferredSessionId);
+  }
+  const scored = [];
+  for (const id of ids) {
+    const row = byId[id];
+    const binding = sessions.binding?.(id);
+    if (!binding) continue;
+    const preferred = id === preferredSessionId ? 1 : 0;
+    const mainCount = Number(row?.retainedBy?.main ?? 0);
+    const updatedAt = Number(row?.updatedAt ?? 0);
+    scored.push({ sessionId: id, row, binding, preferred, mainCount, updatedAt });
+  }
+  scored.sort((a, b) => {
+    if (a.preferred !== b.preferred) return b.preferred - a.preferred;
+    if (a.mainCount !== b.mainCount) return b.mainCount - a.mainCount;
+    return b.updatedAt - a.updatedAt;
+  });
+  return scored;
+}
+function findTurnUserEventFromEntries(entries, turnNumber) {
+  if (!Number.isInteger(turnNumber)) return null;
+  let currentTurn = null;
+  for (const entry of entries) {
+    const event = entry?.event ?? entry;
+    if (!event) continue;
+    if (event.type === "turn/start" && typeof event.data?.turn === "number") {
+      currentTurn = event.data.turn;
+      continue;
+    }
+    if (event.type === "turn/end" && event.data?.turn === currentTurn) {
+      currentTurn = null;
+      continue;
+    }
+    if (currentTurn === turnNumber && event.type === "user/message" && event.data?.source?.kind === "user") {
+      return event;
+    }
+  }
+  return null;
+}
+function resolveRowMetadata(ctx, seatEl) {
+  if (!seatEl) return null;
+  const flowKind = seatEl.getAttribute?.("data-chat-flow-kind");
+  const nodeKey = seatEl.getAttribute?.("data-chat-node-key");
+  const rawTurn = seatEl.getAttribute?.("data-chat-turn");
+  const turnNum = rawTurn !== null && rawTurn !== "" && Number.isFinite(Number(rawTurn)) ? Number(rawTurn) : null;
+  const preferredSessionId = resolveDomOrCurrentSessionId(ctx, seatEl);
+  const candidates = resolveCandidateSessions(ctx, preferredSessionId);
+  if (candidates.length === 0) return null;
+  const pickSession = () => {
+    if (nodeKey) {
+      for (const candidate of candidates) {
+        const snap = readChatSnapshot(ctx, candidate.binding, candidate.sessionId);
+        if (getNodeFromCollection(snap?.nodes, nodeKey)) {
+          return { ...candidate, snapshot: snap };
+        }
+      }
+    }
+    const primary = candidates[0];
+    return { ...primary, snapshot: readChatSnapshot(ctx, primary.binding, primary.sessionId) };
+  };
+  const selected = pickSession();
+  if (!selected) return null;
+  const { sessionId, row, binding, snapshot } = selected;
+  const entries = readEventEntries(binding);
+  const timelineTurn = turnNum !== null ? snapshot?.timeline?.turns?.get?.(turnNum) : void 0;
+  const turnOpen = timelineTurn !== void 0 && timelineTurn.end === void 0;
+  const running = Boolean(row?.running) || turnOpen || isTurnRunningFromEntries(entries);
+  const workspaceId = findWorkspaceIdForSession(ctx, sessionId);
+  if (flowKind === "user" || flowKind === "steering") {
+    let node = getNodeFromCollection(snapshot?.nodes, nodeKey);
+    if (!node && turnNum !== null) {
+      const ev = findTurnUserEventFromEntries(entries, turnNum);
+      if (ev) {
+        node = {
+          kind: flowKind,
+          data: {
+            seq: ev.seq,
+            content: ev.data?.content ?? []
+          }
+        };
+      }
+    }
+    const seq = node?.data?.seq ?? node?.seq;
+    if (!Number.isInteger(seq)) return null;
+    const { text, hasAttachments } = extractUserMessageContent(node?.data?.content);
+    const plan = computeForkPlan({ userSeq: seq, kind: node?.kind ?? flowKind, entries, workspaceId });
+    return {
+      sessionId,
+      binding,
+      rowKind: flowKind,
+      nodeKind: node?.kind ?? flowKind,
+      turn: turnNum,
+      userSeq: seq,
+      text,
+      hasAttachments,
+      running,
+      plan
+    };
+  }
+  if (flowKind === "turn-tail") {
+    const tailEl = seatEl.querySelector?.("[data-turn-tail]");
+    const tailTurnRaw = tailEl?.getAttribute?.("data-turn-tail") ?? rawTurn;
+    const effectiveTurn = tailTurnRaw !== null && tailTurnRaw !== "" && Number.isFinite(Number(tailTurnRaw)) ? Number(tailTurnRaw) : turnNum;
+    let userSeq = null;
+    let content = null;
+    let nodeKind = "user";
+    if (effectiveTurn !== null) {
+      const ev = findTurnUserEventFromEntries(entries, effectiveTurn);
+      if (ev) {
+        userSeq = ev.seq;
+        content = ev.data?.content ?? [];
+      }
+    }
+    if (userSeq === null && effectiveTurn !== null && typeof seatEl.ownerDocument?.querySelector === "function") {
+      const userSeat = seatEl.ownerDocument.querySelector(
+        `[data-chat-flow-kind="user"][data-chat-turn="${effectiveTurn}"]`
+      );
+      const userKey = userSeat?.getAttribute?.("data-chat-node-key");
+      const userNode = getNodeFromCollection(snapshot?.nodes, userKey);
+      if (userNode && Number.isInteger(userNode?.data?.seq ?? userNode?.seq)) {
+        userSeq = userNode.data?.seq ?? userNode.seq;
+        content = userNode.data?.content ?? [];
+        nodeKind = userNode.kind ?? "user";
+      }
+    }
+    if (userSeq === null && snapshot) {
+      const allNodes = listAllNodes(snapshot);
+      const tailIndex = allNodes.findIndex((n) => n?.key === nodeKey || n?.kind === "turn-tail" && n?.data?.turn === effectiveTurn);
+      if (tailIndex > 0) {
+        for (let i = tailIndex - 1; i >= 0; i -= 1) {
+          const prev = allNodes[i];
+          if (prev?.kind === "user" && Number.isInteger(prev?.data?.seq ?? prev?.seq)) {
+            userSeq = prev.data?.seq ?? prev.seq;
+            content = prev.data?.content ?? [];
+            nodeKind = "user";
+            break;
+          }
+        }
+      }
+    }
+    if (!Number.isInteger(userSeq)) return null;
+    const { text, hasAttachments } = extractUserMessageContent(content);
+    const plan = computeForkPlan({ userSeq, kind: nodeKind, entries, workspaceId });
+    return {
+      sessionId,
+      binding,
+      rowKind: "turn-tail",
+      nodeKind,
+      turn: effectiveTurn,
+      userSeq,
+      text,
+      hasAttachments,
+      running,
+      plan
+    };
+  }
+  return null;
+}
+function createIconSvg(doc, iconName) {
+  const svg = doc.createElementNS ? doc.createElementNS(SVG_NS, "svg") : doc.createElement("svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("width", "14");
+  svg.setAttribute("height", "14");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "1.8");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  svg.setAttribute("aria-hidden", "true");
+  const paths2 = ACTION_ICON_PATHS[iconName] ?? [];
+  for (const d of paths2) {
+    const path = doc.createElementNS ? doc.createElementNS(SVG_NS, "path") : doc.createElement("path");
+    path.setAttribute("d", d);
+    svg.appendChild(path);
+  }
+  return svg;
+}
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+function normalizeModelSelection(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const provider = typeof raw.provider === "string" ? raw.provider.trim() : "";
+  const model = typeof raw.model === "string" ? raw.model.trim() : "";
+  if (!provider || !model) return null;
+  const reasoningEffort = typeof raw.reasoningEffort === "string" && raw.reasoningEffort.trim() ? raw.reasoningEffort.trim() : void 0;
+  return reasoningEffort === void 0 ? { provider, model } : { provider, model, reasoningEffort };
+}
+function sameModelSelection(left, right) {
+  const a = normalizeModelSelection(left);
+  const b = normalizeModelSelection(right);
+  if (!a || !b) return false;
+  return a.provider === b.provider && a.model === b.model && (a.reasoningEffort ?? void 0) === (b.reasoningEffort ?? void 0);
+}
+function findServiceInScopes(scopes, name) {
+  if (!Array.isArray(scopes)) return readService(scopes, name);
+  for (const scope of scopes) {
+    if (!scope) continue;
+    const svc = readService(scope, name);
+    if (svc) return svc;
+  }
+  return void 0;
+}
+function readProjectedModelSelection(binding) {
+  try {
+    const face = binding?.session?.projections?.faceOf?.("modelSelection");
+    const snap = face?.getSnapshot?.();
+    if (!snap || typeof snap !== "object") return null;
+    return normalizeModelSelection(snap.next ?? snap.pending ?? snap.lastUsed);
+  } catch {
+    return null;
+  }
+}
+function readEntriesModelSelection(binding) {
+  try {
+    const entries = binding?.session?.getSnapshot?.()?.entries;
+    if (!Array.isArray(entries) || entries.length === 0) return null;
+    for (let i = entries.length - 1; i >= 0; i -= 1) {
+      const entry = entries[i];
+      if (!entry || typeof entry !== "object") continue;
+      if (entry.type === "model/selection") {
+        const sel = normalizeModelSelection(entry.data);
+        if (sel) return sel;
+      } else if (entry.type === "request/header") {
+        const header = entry.data?.header;
+        const cfg = header?.config;
+        if (cfg && typeof cfg === "object") {
+          const defaultedEffort = header?.adapterDefaults?.reasoningEffort === true;
+          const sel = normalizeModelSelection({
+            provider: cfg.provider,
+            model: cfg.model,
+            ...defaultedEffort ? {} : { reasoningEffort: cfg.reasoningEffort }
+          });
+          if (sel) return sel;
+        }
+      }
+    }
+  } catch {
+  }
+  return null;
+}
+function readSessionModelSelection(scopes, sessionId, bindingOverride) {
+  const scopeList = Array.isArray(scopes) ? scopes : [scopes];
+  const modelDirectories = findServiceInScopes(scopeList, "modelDirectories");
+  if (sessionId && typeof modelDirectories?.directoryFor === "function") {
+    try {
+      const dir = modelDirectories.directoryFor(sessionId);
+      const snap = dir?.store?.getSnapshot?.();
+      const pending = normalizeModelSelection(snap?.pending);
+      if (pending) return pending;
+      const current = normalizeModelSelection(snap?.current);
+      if (current) return current;
+    } catch {
+    }
+  }
+  const sessions = findServiceInScopes(scopeList, "sessions");
+  const binding = bindingOverride ?? (sessionId ? sessions?.binding?.(sessionId) : null);
+  const projected = readProjectedModelSelection(binding);
+  if (projected) return projected;
+  return readEntriesModelSelection(binding);
+}
+async function inheritSessionModelSelection(scopes, childId, selection, childBinding) {
+  const normalized = normalizeModelSelection(selection);
+  if (!childId || !normalized) return false;
+  const scopeList = Array.isArray(scopes) ? scopes : [scopes];
+  const sessions = findServiceInScopes(scopeList, "sessions");
+  try {
+    if (typeof sessions?.subagentAddress === "function" && sessions.subagentAddress(childId) !== void 0) {
+      return false;
+    }
+  } catch {
+  }
+  const binding = childBinding ?? sessions?.binding?.(childId);
+  const childProjected = readProjectedModelSelection(binding);
+  if (childProjected && sameModelSelection(childProjected, normalized)) {
+    return true;
+  }
+  const modelDirectories = findServiceInScopes(scopeList, "modelDirectories");
+  if (typeof modelDirectories?.directoryFor === "function") {
+    try {
+      const dir = modelDirectories.directoryFor(childId);
+      if (typeof dir?.select === "function") {
+        const res = await dir.select(normalized);
+        return res === void 0 || res?.ok !== false;
+      }
+    } catch {
+    }
+  }
+  const remote = findServiceInScopes(scopeList, "remote");
+  if (typeof remote?.session?.selectModel === "function") {
+    try {
+      const res = await remote.session.selectModel({
+        sessionId: childId,
+        provider: normalized.provider,
+        model: normalized.model,
+        ...normalized.reasoningEffort === void 0 ? {} : { reasoningEffort: normalized.reasoningEffort }
+      });
+      return res === void 0 || res?.ok !== false;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+async function waitForSessionInput(ctx, sessionId, timeoutMs = 4e3) {
+  const sessions = readService(ctx, "sessions");
+  if (!sessions) return null;
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() <= deadline) {
+    const binding = sessions.binding?.(sessionId);
+    if (binding?.ctx) {
+      const conversation = readService(binding.ctx, "conversation") ?? readService(ctx, "conversation");
+      if (typeof conversation?.input?.for === "function") {
+        try {
+          const input = conversation.input.for(binding.ctx);
+          if (input) return { binding, input };
+        } catch {
+        }
+      }
+    }
+    await sleep(50);
+  }
+  return null;
+}
+async function applyDraftAndAction(input, action, text) {
+  const targetText = typeof text === "string" ? text : "";
+  if (action === "delete") {
+    if (typeof input.setDraft === "function") input.setDraft("");
+    if (typeof input.focus === "function") input.focus();
+    return;
+  }
+  if (typeof input.setDraft === "function") {
+    input.setDraft(targetText);
+  }
+  if (action === "retract") {
+    await sleep(25);
+    if (typeof input.focus === "function") input.focus();
+    return;
+  }
+  if (typeof input.state?.getSnapshot === "function") {
+    const syncDeadline = Date.now() + 300;
+    const expected = targetText.trim();
+    while (Date.now() <= syncDeadline) {
+      const current = input.state.getSnapshot()?.draft;
+      if (typeof current === "string" && current.trim() === expected) break;
+      await sleep(20);
+    }
+  } else {
+    await sleep(25);
+  }
+  if (typeof input.actions?.submit === "function") {
+    input.actions.submit();
+  } else if (typeof input.submit === "function") {
+    input.submit("queue");
+  }
+}
+function mountMessageActions(ctx, docOverride) {
+  const doc = docOverride ?? (typeof document !== "undefined" ? document : null);
+  if (!doc) return;
+  let serviceCtx = ctx;
+  let modelServiceCtx = null;
+  let remoteServiceCtx = null;
+  let enabled = true;
+  let disposed = false;
+  let inFlight = false;
+  let releaseStyle = null;
+  let observer = null;
+  let listUnsub = null;
+  let rafId = null;
+  let activeEditor = null;
+  let toastTimer = null;
+  let toastEl = null;
+  const showNotice = (level, text, bindingOverride) => {
+    try {
+      const conversation = readService(bindingOverride?.ctx, "conversation") ?? readService(serviceCtx, "conversation") ?? readService(ctx, "conversation");
+      if (bindingOverride?.ctx && typeof conversation?.input?.for === "function") {
+        const input = conversation.input.for(bindingOverride.ctx);
+        if (typeof input?.notify === "function") {
+          input.notify(level, text);
+        }
+      }
+    } catch {
+    }
+    if (!doc.body) return;
+    if (toastTimer) {
+      clearTimeout(toastTimer);
+      toastTimer = null;
+    }
+    if (!toastEl || !toastEl.isConnected) {
+      toastEl = doc.createElement("div");
+      toastEl.setAttribute(TOAST_ATTR, "true");
+      toastEl.setAttribute("role", "status");
+      doc.body.appendChild(toastEl);
+    }
+    toastEl.setAttribute("data-level", level);
+    toastEl.textContent = text;
+    toastTimer = setTimeout(() => {
+      toastEl?.remove?.();
+      toastEl = null;
+      toastTimer = null;
+    }, 3200);
+  };
+  const closeActiveEditor = () => {
+    if (!activeEditor) return;
+    const { seatEl, editorEl, bubbleEl } = activeEditor;
+    activeEditor = null;
+    editorEl?.remove?.();
+    seatEl?.removeAttribute?.("data-ti-msg-editing");
+    if (bubbleEl) {
+      bubbleEl.removeAttribute(HIDDEN_ATTR);
+    }
+  };
+  const executeTurnBranch = async (meta, action, overrideText) => {
+    const locale = resolveUiLocale(serviceCtx, doc);
+    if (inFlight) return false;
+    if (!meta) return false;
+    if (meta.running) {
+      showNotice("error", t(locale, "msgActionRunningGuard"), meta.binding);
+      return false;
+    }
+    if (action !== "delete" && meta.hasAttachments) {
+      showNotice("error", t(locale, "msgActionAttachmentGuard"), meta.binding);
+      return false;
+    }
+    const targetText = overrideText !== void 0 ? overrideText : meta.text;
+    if (action !== "delete" && !String(targetText ?? "").trim()) {
+      showNotice("error", t(locale, "msgActionEmptyGuard"), meta.binding);
+      return false;
+    }
+    if (meta.plan?.kind === "unavailable") {
+      showNotice("error", t(locale, "msgActionUnavailable"), meta.binding);
+      return false;
+    }
+    const sessions = readService(serviceCtx, "sessions") ?? readService(ctx, "sessions");
+    const uiWorkspace = readService(serviceCtx, "uiWorkspace") ?? readService(ctx, "uiWorkspace");
+    if (!sessions || !uiWorkspace) {
+      showNotice("error", t(locale, "msgActionUnavailable"), meta.binding);
+      return false;
+    }
+    const sourceBinding = sessions.binding?.(meta.sessionId) ?? meta.binding;
+    const inheritedModel = readSessionModelSelection(
+      [sourceBinding?.ctx, modelServiceCtx, serviceCtx, ctx],
+      meta.sessionId,
+      sourceBinding
+    );
+    inFlight = true;
+    try {
+      let childId = null;
+      if (meta.plan.kind === "fresh-session") {
+        if (typeof uiWorkspace.connectWorkspace === "function") {
+          childId = await uiWorkspace.connectWorkspace(meta.plan.workspaceId);
+        } else if (meta.userSeq > 0 && typeof sessions.fork === "function") {
+          childId = await sessions.fork({
+            sessionId: meta.sessionId,
+            atSeq: meta.userSeq - 1,
+            increaseTitle: true
+          });
+        } else {
+          showNotice("error", t(locale, "msgActionUnavailable"), meta.binding);
+          return false;
+        }
+      } else {
+        childId = await sessions.fork({
+          sessionId: meta.sessionId,
+          atSeq: meta.plan.atSeq,
+          increaseTitle: true
+        });
+      }
+      if (!childId) {
+        showNotice("error", t(locale, "msgActionFailed"), meta.binding);
+        return false;
+      }
+      uiWorkspace.openSession(childId);
+      const ready = await waitForSessionInput(serviceCtx, childId);
+      if (!ready) {
+        showNotice("error", t(locale, "msgActionFailed"));
+        return false;
+      }
+      if (inheritedModel) {
+        await inheritSessionModelSelection(
+          [ready.binding?.ctx, modelServiceCtx, remoteServiceCtx, serviceCtx, ctx],
+          childId,
+          inheritedModel,
+          ready.binding
+        );
+      }
+      await applyDraftAndAction(ready.input, action, targetText);
+      const doneKey = action === "edit" ? "msgActionEditDone" : action === "retract" ? "msgActionRetractDone" : action === "rerun" ? "msgActionRerunDone" : "msgActionDeleteDone";
+      showNotice("info", t(locale, doneKey), ready.binding);
+      return true;
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error ?? "");
+      showNotice("error", reason ? `${t(locale, "msgActionFailed")} (${reason})` : t(locale, "msgActionFailed"), meta.binding);
+      return false;
+    } finally {
+      inFlight = false;
+    }
+  };
+  const openInlineEditor = (seatEl) => {
+    const locale = resolveUiLocale(serviceCtx, doc);
+    const meta = resolveRowMetadata(serviceCtx, seatEl);
+    if (!meta) {
+      showNotice("error", t(locale, "msgActionUnavailable"));
+      return;
+    }
+    if (meta.running) {
+      showNotice("error", t(locale, "msgActionRunningGuard"), meta.binding);
+      return;
+    }
+    if (meta.hasAttachments) {
+      showNotice("error", t(locale, "msgActionAttachmentGuard"), meta.binding);
+      return;
+    }
+    if (!meta.text.trim()) {
+      showNotice("error", t(locale, "msgActionEmptyGuard"), meta.binding);
+      return;
+    }
+    closeActiveEditor();
+    const bubbleEl = seatEl.querySelector?.("[data-message-bubble]");
+    const clockEl = seatEl.querySelector?.("[data-clock]");
+    const anchorEl = bubbleEl ?? clockEl;
+    if (!anchorEl?.parentElement) return;
+    const editorEl = doc.createElement("div");
+    editorEl.setAttribute(EDITOR_ATTR, "true");
+    const textarea = doc.createElement("textarea");
+    textarea.className = "ti-edit-textarea";
+    textarea.value = meta.text;
+    textarea.setAttribute("aria-label", t(locale, "msgActionEditAria"));
+    const foot = doc.createElement("div");
+    foot.className = "ti-edit-foot";
+    const hint = doc.createElement("span");
+    hint.className = "ti-edit-hint";
+    hint.textContent = t(locale, "msgActionEditHint");
+    const actions = doc.createElement("div");
+    actions.className = "ti-edit-actions";
+    const cancelBtn = doc.createElement("button");
+    cancelBtn.type = "button";
+    cancelBtn.className = "ti-edit-btn";
+    cancelBtn.textContent = t(locale, "cancel");
+    const saveBtn = doc.createElement("button");
+    saveBtn.type = "button";
+    saveBtn.className = "ti-edit-btn ti-edit-btn-primary";
+    saveBtn.textContent = t(locale, "msgActionSaveSend");
+    const autoResize = () => {
+      textarea.style.height = "auto";
+      const next = Math.min(360, Math.max(64, textarea.scrollHeight || 64));
+      textarea.style.height = `${next}px`;
+    };
+    const syncDisabled = () => {
+      saveBtn.disabled = inFlight || !textarea.value.trim();
+    };
+    const submitEdit = async () => {
+      if (saveBtn.disabled) return;
+      const edited = textarea.value;
+      if (!edited.trim()) return;
+      saveBtn.disabled = true;
+      cancelBtn.disabled = true;
+      textarea.disabled = true;
+      const latestMeta = resolveRowMetadata(serviceCtx, seatEl) ?? meta;
+      const ok = await executeTurnBranch(latestMeta, "edit", edited);
+      if (ok) {
+        closeActiveEditor();
+      } else {
+        textarea.disabled = false;
+        cancelBtn.disabled = false;
+        syncDisabled();
+        textarea.focus?.();
+      }
+    };
+    textarea.addEventListener("input", () => {
+      autoResize();
+      syncDisabled();
+    });
+    textarea.addEventListener("keydown", (event) => {
+      if (event.isComposing || event.keyCode === 229) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeActiveEditor();
+        return;
+      }
+      if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+        void submitEdit();
+      }
+    });
+    cancelBtn.addEventListener("click", () => closeActiveEditor());
+    saveBtn.addEventListener("click", () => {
+      void submitEdit();
+    });
+    actions.appendChild(cancelBtn);
+    actions.appendChild(saveBtn);
+    foot.appendChild(hint);
+    foot.appendChild(actions);
+    editorEl.appendChild(textarea);
+    editorEl.appendChild(foot);
+    if (bubbleEl) {
+      bubbleEl.setAttribute(HIDDEN_ATTR, "true");
+    }
+    anchorEl.parentElement.insertBefore(editorEl, anchorEl);
+    seatEl.setAttribute?.("data-ti-msg-editing", "true");
+    activeEditor = { seatEl, editorEl, bubbleEl };
+    syncDisabled();
+    autoResize();
+    textarea.focus?.();
+    if (typeof textarea.setSelectionRange === "function") {
+      const len = textarea.value.length;
+      textarea.setSelectionRange(len, len);
+    }
+  };
+  const ensureButton = (container, action, iconName, label, disabledReason, onClick) => {
+    let btn = container.querySelector?.(`[${BTN_ATTR}="${action}"]`);
+    if (!btn) {
+      btn = doc.createElement("button");
+      btn.type = "button";
+      btn.setAttribute(BTN_ATTR, action);
+      btn.appendChild(createIconSvg(doc, iconName));
+      btn.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        onClick();
+      });
+      const clockSide = container.getAttribute?.("data-clock");
+      const trailingEndSpan = clockSide === "end" && container.children?.length > 0 ? Array.from(container.children).reverse().find((el) => el.tagName === "SPAN" && !el.getAttribute?.(BTN_ATTR)) : null;
+      if (trailingEndSpan && typeof container.insertBefore === "function") {
+        container.insertBefore(btn, trailingEndSpan);
+      } else {
+        container.appendChild(btn);
+      }
+    }
+    const tip = disabledReason || label;
+    btn.disabled = Boolean(disabledReason);
+    btn.setAttribute("aria-label", tip);
+    btn.setAttribute("title", tip);
+    return btn;
+  };
+  const decorateUserSeat = (seatEl, locale) => {
+    if (seatEl.querySelector?.("[data-pending-steering], [data-submission-echo]")) return;
+    const clockBar = seatEl.querySelector?.("[data-clock]");
+    if (!clockBar) return;
+    const meta = resolveRowMetadata(serviceCtx, seatEl);
+    if (!meta) return;
+    const textDisabledReason = meta.hasAttachments ? t(locale, "msgActionAttachmentGuard") : !meta.text.trim() ? t(locale, "msgActionEmptyGuard") : null;
+    ensureButton(
+      clockBar,
+      "edit",
+      "edit",
+      t(locale, "msgActionEdit"),
+      textDisabledReason,
+      () => openInlineEditor(seatEl)
+    );
+    ensureButton(
+      clockBar,
+      "retract",
+      "retract",
+      t(locale, "msgActionRetract"),
+      textDisabledReason,
+      () => {
+        const latest = resolveRowMetadata(serviceCtx, seatEl) ?? meta;
+        void executeTurnBranch(latest, "retract");
+      }
+    );
+  };
+  const decorateTurnTailSeat = (seatEl, locale) => {
+    const tailEl = seatEl.querySelector?.("[data-turn-tail]");
+    const clockBar = (tailEl ?? seatEl).querySelector?.("[data-clock]");
+    if (!clockBar) return;
+    const meta = resolveRowMetadata(serviceCtx, seatEl);
+    if (!meta) return;
+    const rerunDisabledReason = meta.hasAttachments ? t(locale, "msgActionAttachmentGuard") : !meta.text.trim() ? t(locale, "msgActionEmptyGuard") : null;
+    ensureButton(
+      clockBar,
+      "rerun",
+      "rerun",
+      t(locale, "msgActionRerun"),
+      rerunDisabledReason,
+      () => {
+        const latest = resolveRowMetadata(serviceCtx, seatEl) ?? meta;
+        void executeTurnBranch(latest, "rerun");
+      }
+    );
+    ensureButton(
+      clockBar,
+      "delete",
+      "delete",
+      t(locale, "msgActionDelete"),
+      meta.plan?.kind === "unavailable" ? t(locale, "msgActionUnavailable") : null,
+      () => {
+        const latest = resolveRowMetadata(serviceCtx, seatEl) ?? meta;
+        void executeTurnBranch(latest, "delete");
+      }
+    );
+  };
+  const scan = () => {
+    if (!enabled || disposed) return;
+    const locale = resolveUiLocale(serviceCtx, doc);
+    const userSeats = doc.querySelectorAll?.('[data-chat-flow-kind="user"], [data-chat-flow-kind="steering"]') ?? [];
+    for (const seat of userSeats) {
+      decorateUserSeat(seat, locale);
+    }
+    const tailSeats = doc.querySelectorAll?.('[data-chat-flow-kind="turn-tail"]') ?? [];
+    for (const seat of tailSeats) {
+      decorateTurnTailSeat(seat, locale);
+    }
+  };
+  const scheduleScan = () => {
+    if (!enabled || disposed) return;
+    if (rafId !== null) return;
+    if (typeof requestAnimationFrame === "function") {
+      rafId = requestAnimationFrame(() => {
+        rafId = null;
+        scan();
+      });
+    } else {
+      scan();
+    }
+  };
+  const removeAllInjected = () => {
+    closeActiveEditor();
+    if (rafId !== null && typeof cancelAnimationFrame === "function") {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    for (const btn of doc.querySelectorAll?.(`[${BTN_ATTR}]`) ?? []) {
+      btn.remove?.();
+    }
+    if (toastTimer) {
+      clearTimeout(toastTimer);
+      toastTimer = null;
+    }
+    toastEl?.remove?.();
+    toastEl = null;
+  };
+  const start = () => {
+    if (disposed || observer) return;
+    releaseStyle = retainStyle(STYLE_ID, MESSAGE_ACTIONS_CSS, doc);
+    scan();
+    const target = doc.body ?? doc.documentElement;
+    if (target && typeof MutationObserver === "function") {
+      observer = new MutationObserver(() => scheduleScan());
+      observer.observe(target, { childList: true, subtree: true });
+    }
+    const sessions = readService(serviceCtx, "sessions") ?? readService(ctx, "sessions");
+    if (typeof sessions?.list?.subscribe === "function") {
+      listUnsub = sessions.list.subscribe(() => scheduleScan());
+    }
+  };
+  const stop = () => {
+    if (observer) {
+      observer.disconnect();
+      observer = null;
+    }
+    if (listUnsub) {
+      listUnsub();
+      listUnsub = null;
+    }
+    removeAllInjected();
+    if (releaseStyle) {
+      releaseStyle();
+      releaseStyle = null;
+    }
+  };
+  const sync = (nextEnabled) => {
+    enabled = nextEnabled !== false;
+    if (enabled && !disposed) {
+      start();
+      scheduleScan();
+    } else {
+      stop();
+    }
+  };
+  const unwatch = watchThemeConfig(ctx, (cfg) => {
+    sync(cfg.messageActions);
+  });
+  ctx.inject?.(["sessions", "uiWorkspace"], (child) => {
+    serviceCtx = child;
+    if (!disposed && enabled) scheduleScan();
+    const sessions = readService(child, "sessions");
+    if (typeof sessions?.list?.subscribe === "function" && !listUnsub && enabled && !disposed) {
+      listUnsub = sessions.list.subscribe(() => scheduleScan());
+    }
+    child.effect?.(() => () => {
+      if (serviceCtx === child) serviceCtx = ctx;
+      if (listUnsub) {
+        listUnsub();
+        listUnsub = null;
+      }
+    });
+  });
+  ctx.inject?.(["modelDirectories"], (child) => {
+    modelServiceCtx = child;
+    child.effect?.(() => () => {
+      if (modelServiceCtx === child) modelServiceCtx = null;
+    });
+  });
+  ctx.inject?.(["remote"], (child) => {
+    remoteServiceCtx = child;
+    child.effect?.(() => () => {
+      if (remoteServiceCtx === child) remoteServiceCtx = null;
+    });
+  });
+  const dispose = () => {
+    if (disposed) return;
+    disposed = true;
+    unwatch?.();
+    stop();
+  };
+  ctx.effect?.(() => dispose);
+  return { dispose, scan };
+}
+
+// client/model-picker.js
+var import_react7 = __toESM(require("react"), 1);
+var import_dsh_client_ui_primitives = require("@deepseek-ai/dsh-client-ui-primitives");
+
+// client/icons.js
+var import_react5 = __toESM(require("react"), 1);
+var paths = {
+  check: ["m5 12 4 4L19 6"],
+  search: ["M10.5 3a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15", "m16 16 5 5"],
+  x: ["M18 6 6 18", "m6 6 12 12"],
+  chevronDown: ["m6 9 6 6 6-6"],
+  chevronRight: ["m9 6 6 6-6 6"],
+  palette: [
+    "M12 2a10 10 0 0 0 0 20c1.4 0 2.5-1.1 2.5-2.5 0-.6-.2-1.2-.6-1.6-.4-.4-.6-.9-.6-1.5 0-1.4 1.1-2.4 2.5-2.4H18a4 4 0 0 0 4-4c0-4.4-4.5-8-10-8Z",
+    "M7.5 10.5h.01",
+    "M10.5 7.5h.01",
+    "M15.5 7.5h.01"
+  ],
+  sparkles: [
+    "M12 3 13.8 8.2 19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z",
+    "M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z"
+  ],
+  sliders: ["M4 21v-7", "M4 10V3", "M12 21v-9", "M12 8V3", "M20 21v-5", "M20 12V3", "M2 14h4", "M10 8h4", "M18 16h4"],
+  type: ["M4 7V4h16v3", "M9 20h6", "M12 4v16"],
+  image: [
+    "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z",
+    "M8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z",
+    "m21 15-5-5L5 21"
+  ],
+  layers: ["m12 2 10 5-10 5L2 7l10-5Z", "m2 12 10 5 10-5", "m2 17 10 5 10-5"],
+  droplet: ["M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"],
+  eye: ["M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z", "M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"],
+  upload: ["M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4", "m17 8-5-5-5 5", "M12 3v12"],
+  trash: ["M3 6h18", "M8 6V4h8v2", "M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6", "M10 11v6", "M14 11v6"],
+  link: [
+    "M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71",
+    "M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"
+  ],
+  info: ["M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18", "M12 11v6", "M12 7h.01"],
+  refresh: ["M20 10a8 8 0 0 0-14-5L3 8", "M3 3v5h5", "M4 14a8 8 0 0 0 14 5l3-3", "M21 21v-5h-5"],
+  warning: ["m12 3 10 18H2L12 3Z", "M12 9v5", "M12 17h.01"],
+  edit: ["M12 20h9", "M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5Z"],
+  undo: ["M9 14 4 9l5-5", "M4 9h10.5a5.5 5.5 0 0 1 0 11H11"]
+};
+function Icon({ name, size = 16, ...props }) {
+  return import_react5.default.createElement(
+    "svg",
+    {
+      width: size,
+      height: size,
+      viewBox: "0 0 24 24",
+      fill: "none",
+      stroke: "currentColor",
+      strokeWidth: 1.65,
+      strokeLinecap: "round",
+      strokeLinejoin: "round",
+      "aria-hidden": true,
+      ...props
+    },
+    ...(paths[name] ?? paths.info).map((d, i) => import_react5.default.createElement("path", { key: i, d }))
+  );
+}
+
 // client/popup.js
+var import_react6 = __toESM(require("react"), 1);
 var h3 = import_react6.default.createElement;
 function attachDismiss(root) {
   const document2 = root.ownerDocument;
@@ -4845,7 +5904,7 @@ function mountSettings(ctx) {
               disabled,
               onClick: () => {
                 const next = !cfg.enhancedModelPicker;
-                mutate(
+                return mutate(
                   [{ op: "set", path: ["enhancedModelPicker"], value: next }],
                   t(locale, next ? "pickerEnabled" : "pickerDisabled")
                 );
@@ -5012,6 +6071,44 @@ function mountSettings(ctx) {
             h5("div", { className: "ti-kbd-row" }, h5("kbd", { className: "ti-kbd" }, "Filter"), h5("span", null, t(locale, "pickerFeature1"))),
             h5("div", { className: "ti-kbd-row" }, h5("kbd", { className: "ti-kbd" }, "Sync"), h5("span", null, t(locale, "pickerFeature3")))
           )
+        ),
+        h5(
+          "section",
+          { className: "ti-section" },
+          heading("edit", t(locale, "msgActionsHeading")),
+          h5(
+            "div",
+            { className: "ti-switch-row" },
+            h5(
+              "div",
+              { className: "ti-switch-copy" },
+              h5("span", { className: "ti-switch-title" }, t(locale, "msgActionsToggleLabel")),
+              h5("span", { className: "ti-switch-desc" }, t(locale, "msgActionsToggleDesc"))
+            ),
+            h5("button", {
+              type: "button",
+              role: "switch",
+              className: "ti-switch",
+              "aria-label": t(locale, "msgActionsToggleAria"),
+              "aria-checked": cfg.messageActions,
+              disabled,
+              onClick: () => {
+                const next = !cfg.messageActions;
+                return mutate(
+                  [{ op: "set", path: ["messageActions"], value: next }],
+                  t(locale, next ? "msgActionsEnabled" : "msgActionsDisabled")
+                );
+              }
+            }, h5("span", { className: "ti-switch-knob" }))
+          ),
+          h5(
+            "div",
+            { className: "ti-kbd-grid" },
+            h5("div", { className: "ti-kbd-row" }, h5("kbd", { className: "ti-kbd" }, "Enter"), h5("kbd", { className: "ti-kbd" }, "Shift+Enter"), h5("kbd", { className: "ti-kbd" }, "Esc"), h5("span", null, t(locale, "msgActionFeatureEdit"))),
+            h5("div", { className: "ti-kbd-row" }, h5("kbd", { className: "ti-kbd" }, t(locale, "msgActionRetract")), h5("span", null, t(locale, "msgActionFeatureRetract"))),
+            h5("div", { className: "ti-kbd-row" }, h5("kbd", { className: "ti-kbd" }, t(locale, "msgActionRerun")), h5("kbd", { className: "ti-kbd" }, t(locale, "msgActionDelete")), h5("span", null, t(locale, "msgActionFeatureTurn")))
+          ),
+          note(t(locale, "msgActionsNote"))
         )
       );
     };
@@ -5137,6 +6234,7 @@ function apply(ctx) {
   mountBrandIdentity(ctx);
   mountBackground(ctx);
   mountModelPicker(ctx);
+  mountMessageActions(ctx);
 }
 
 return module.exports;}});

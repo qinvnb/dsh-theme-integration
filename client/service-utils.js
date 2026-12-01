@@ -28,6 +28,7 @@ export const DEFAULT_THEME_CONFIG = Object.freeze({
   pickerSurface: 'solid',
   pickerShowVendorPills: true,
   pickerShowDescriptions: true,
+  messageActions: true,
 });
 
 const VALID_BG_MODES = new Set(['none', 'preset', 'image', 'url']);
@@ -148,6 +149,7 @@ export function normalizeThemeConfig(value) {
     : DEFAULT_THEME_CONFIG.pickerSurface;
   const pickerShowVendorPills = value?.pickerShowVendorPills !== false;
   const pickerShowDescriptions = value?.pickerShowDescriptions !== false;
+  const messageActions = value?.messageActions !== false;
   return {
     brandPreset,
     customTitle,
@@ -176,6 +178,7 @@ export function normalizeThemeConfig(value) {
     pickerSurface,
     pickerShowVendorPills,
     pickerShowDescriptions,
+    messageActions,
   };
 }
 

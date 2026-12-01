@@ -1,8 +1,8 @@
 {
   "name": "dsh-theme-integration",
-  "description": "DSH theme & UI integration plugin: brand presets & custom accent colors, differentiated CJK + Latin typography, 9 ambient & custom image backgrounds with frosted cards, and a customizable model picker.",
+  "description": "DSH theme & UI integration plugin: brand presets & custom accent colors, differentiated CJK + Latin typography, 9 ambient & custom image backgrounds with frosted cards, customizable model picker, and inline message editing / turn actions.",
   "meta": {
     "title": "Theme Integration",
-    "description": "DSH theme & UI integration plugin: brand presets & custom accent colors, differentiated CJK + Latin typography, 9 curated & custom backgrounds with card opacity controls, and a crisp customizable model picker."
+    "description": "DSH theme & UI integration plugin: brand presets & custom accent colors, differentiated CJK + Latin typography, 9 curated & custom backgrounds with card opacity controls, crisp customizable model picker, and historical message editing, retract, rerun, and delete turn actions."
   }
 }

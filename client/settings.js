@@ -1402,7 +1402,7 @@ export function mountSettings(ctx) {
               disabled,
               onClick: () => {
                 const next = !cfg.enhancedModelPicker;
-                mutate(
+                return mutate(
                   [{ op: 'set', path: ['enhancedModelPicker'], value: next }],
                   t(locale, next ? 'pickerEnabled' : 'pickerDisabled'),
                 );
@@ -1497,7 +1497,34 @@ export function mountSettings(ctx) {
           h('div', { className: 'ti-kbd-grid' },
             h('div', { className: 'ti-kbd-row' }, h('kbd', { className: 'ti-kbd' }, '↑↓'), h('kbd', { className: 'ti-kbd' }, 'Enter'), h('kbd', { className: 'ti-kbd' }, 'Esc'), h('span', null, t(locale, 'pickerFeature2'))),
             h('div', { className: 'ti-kbd-row' }, h('kbd', { className: 'ti-kbd' }, 'Filter'), h('span', null, t(locale, 'pickerFeature1'))),
-            h('div', { className: 'ti-kbd-row' }, h('kbd', { className: 'ti-kbd' }, 'Sync'), h('span', null, t(locale, 'pickerFeature3'))))));
+            h('div', { className: 'ti-kbd-row' }, h('kbd', { className: 'ti-kbd' }, 'Sync'), h('span', null, t(locale, 'pickerFeature3'))))),
+
+        h('section', { className: 'ti-section' },
+          heading('edit', t(locale, 'msgActionsHeading')),
+          h('div', { className: 'ti-switch-row' },
+            h('div', { className: 'ti-switch-copy' },
+              h('span', { className: 'ti-switch-title' }, t(locale, 'msgActionsToggleLabel')),
+              h('span', { className: 'ti-switch-desc' }, t(locale, 'msgActionsToggleDesc'))),
+            h('button', {
+              type: 'button',
+              role: 'switch',
+              className: 'ti-switch',
+              'aria-label': t(locale, 'msgActionsToggleAria'),
+              'aria-checked': cfg.messageActions,
+              disabled,
+              onClick: () => {
+                const next = !cfg.messageActions;
+                return mutate(
+                  [{ op: 'set', path: ['messageActions'], value: next }],
+                  t(locale, next ? 'msgActionsEnabled' : 'msgActionsDisabled'),
+                );
+              },
+            }, h('span', { className: 'ti-switch-knob' }))),
+          h('div', { className: 'ti-kbd-grid' },
+            h('div', { className: 'ti-kbd-row' }, h('kbd', { className: 'ti-kbd' }, 'Enter'), h('kbd', { className: 'ti-kbd' }, 'Shift+Enter'), h('kbd', { className: 'ti-kbd' }, 'Esc'), h('span', null, t(locale, 'msgActionFeatureEdit'))),
+            h('div', { className: 'ti-kbd-row' }, h('kbd', { className: 'ti-kbd' }, t(locale, 'msgActionRetract')), h('span', null, t(locale, 'msgActionFeatureRetract'))),
+            h('div', { className: 'ti-kbd-row' }, h('kbd', { className: 'ti-kbd' }, t(locale, 'msgActionRerun')), h('kbd', { className: 'ti-kbd' }, t(locale, 'msgActionDelete')), h('span', null, t(locale, 'msgActionFeatureTurn')))),
+          note(t(locale, 'msgActionsNote'))));
     };
 
     return h('div', { className: 'ti-settings' },

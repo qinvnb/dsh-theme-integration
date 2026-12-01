@@ -77,6 +77,7 @@ export const Config = z.object({
   pickerSurface: z.union(PICKER_SURFACES.map(id => z.const(id))).default('solid').volatile(),
   pickerShowVendorPills: z.boolean().default(true).volatile(),
   pickerShowDescriptions: z.boolean().default(true).volatile(),
+  messageActions: z.boolean().default(true).volatile(),
 });
 
 export function detectImageExtension(buffer) {

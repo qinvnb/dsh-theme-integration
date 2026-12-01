@@ -885,13 +885,22 @@ test('built client bundle traverses SlotOutlet wrapper, enlarges brand/hero UI, 
   assert.equal(bodyEl.children.some(el => el.getAttribute('data-ti-bg-layer') === 'true'), false);
   assert.equal(bodyEl.children.some(el => el.getAttribute('data-ti-bg-mask') === 'true'), false);
 
-  // Switch to Model Picker tab and verify accessible toggle switch
+  // Switch to Model Picker & Interactions tab and verify accessible toggle switches
   settingsTree = renderSettings();
   findNodes(settingsTree, n => n.type === 'button' && n.props?.role === 'tab')[3].props.onClick();
   settingsTree = renderSettings();
-  const pickerSwitch = findNodes(settingsTree, n => n.type === 'button' && n.props?.role === 'switch')[0];
+  const tab4Switches = findNodes(settingsTree, n => n.type === 'button' && n.props?.role === 'switch');
+  const pickerSwitch = tab4Switches[0];
   assert.ok(pickerSwitch, 'picker tab renders role=switch toggle');
   assert.equal(pickerSwitch.props['aria-checked'], true);
+  const msgActionsSwitch = tab4Switches.find(n => n.props?.['aria-label'] === '启用历史消息编辑与轮次操作');
+  assert.ok(msgActionsSwitch, 'tab 4 renders messageActions toggle switch');
+  assert.equal(msgActionsSwitch.props['aria-checked'], true);
+  await msgActionsSwitch.props.onClick();
+  assert.equal(formSnap.value.messageActions, false);
+  settingsTree = renderSettings();
+  await findNodes(settingsTree, n => n.type === 'button' && n.props?.['aria-label'] === '启用历史消息编辑与轮次操作')[0].props.onClick();
+  assert.equal(formSnap.value.messageActions, true);
 
   // Verify ModelPicker disabled state propagation & EffortSlider no-op click guard
   const modelEntry = winnerOf('conversation.input.model');
@@ -1157,3 +1166,811 @@ test('global typography CSS, custom font sanitizer, and custom background mask/r
   assert.equal(offSpec.active, false);
   assert.equal(buildBackgroundCss(offSpec), '');
 });
+
+function createFakeDocument() {
+  const matchesSimpleSelector = (el, sel) => {
+    const parts = sel.match(/\[[^\]]+\]/g);
+    if (!parts) return el.tagName === sel.toUpperCase();
+    return parts.every(part => {
+      const m = /^\[([^=\]]+)(?:="([^"]*)")?\]$/.exec(part);
+      if (!m) return false;
+      const val = el.getAttribute(m[1]);
+      return m[2] === undefined ? val !== null : val === m[2];
+    });
+  };
+  const matchesSelector = (el, selector) => selector.split(',').some(group => {
+    const trimmed = group.trim();
+    if (!trimmed) return false;
+    return matchesSimpleSelector(el, trimmed);
+  });
+
+  const makeEl = (tag, doc) => {
+    const attrs = new Map();
+    const listeners = new Map();
+    const el = {
+      tagName: tag.toUpperCase(),
+      ownerDocument: doc,
+      parentElement: null,
+      children: [],
+      style: {},
+      className: '',
+      value: '',
+      disabled: false,
+      textContent: '',
+      scrollHeight: 80,
+      focused: false,
+      isConnected: true,
+      setAttribute(k, v) { attrs.set(k, String(v)); },
+      getAttribute(k) { return attrs.has(k) ? attrs.get(k) : null; },
+      removeAttribute(k) { attrs.delete(k); },
+      appendChild(child) {
+        child.parentElement = el;
+        child.isConnected = true;
+        el.children.push(child);
+        return child;
+      },
+      insertBefore(child, ref) {
+        child.parentElement = el;
+        child.isConnected = true;
+        const idx = el.children.indexOf(ref);
+        if (idx >= 0) el.children.splice(idx, 0, child);
+        else el.children.push(child);
+        return child;
+      },
+      remove() {
+        el.isConnected = false;
+        if (!el.parentElement) return;
+        const idx = el.parentElement.children.indexOf(el);
+        if (idx >= 0) el.parentElement.children.splice(idx, 1);
+        el.parentElement = null;
+      },
+      addEventListener(type, fn) {
+        const list = listeners.get(type) ?? [];
+        list.push(fn);
+        listeners.set(type, list);
+      },
+      dispatch(type, event = {}) {
+        const ev = { preventDefault() {}, stopPropagation() {}, ...event };
+        for (const fn of listeners.get(type) ?? []) fn(ev);
+      },
+      focus() { el.focused = true; },
+      setSelectionRange() {},
+      querySelectorAll(selector) {
+        const hits = [];
+        const walk = node => {
+          for (const c of node.children) {
+            if (matchesSelector(c, selector)) hits.push(c);
+            walk(c);
+          }
+        };
+        walk(el);
+        return hits;
+      },
+      querySelector(selector) {
+        return el.querySelectorAll(selector)[0] ?? null;
+      },
+    };
+    return el;
+  };
+
+  const fakeDoc = {
+    documentElement: null,
+    head: null,
+    body: null,
+    createElement(tag) { return makeEl(tag, fakeDoc); },
+    createElementNS(_ns, tag) { return makeEl(tag, fakeDoc); },
+    querySelectorAll(sel) { return fakeDoc.body.querySelectorAll(sel); },
+    querySelector(sel) { return fakeDoc.body.querySelector(sel); },
+  };
+  fakeDoc.documentElement = makeEl('html', fakeDoc);
+  fakeDoc.head = makeEl('head', fakeDoc);
+  fakeDoc.body = makeEl('body', fakeDoc);
+  fakeDoc.documentElement.setAttribute('lang', 'zh-CN');
+  return fakeDoc;
+}
+
+test('message actions: content extraction, fork boundary planning, inline editing, retract, rerun, delete, guards, and cleanup', async () => {
+  const {
+    extractUserMessageContent,
+    computeForkPlan,
+    mountMessageActions,
+  } = await import('./client/message-actions.js');
+
+  // 1. Content extraction & attachment detection
+  assert.deepEqual(
+    extractUserMessageContent([{ type: 'text', text: 'Hello ' }, { type: 'text', text: 'world' }]),
+    { text: 'Hello world', hasAttachments: false },
+  );
+  assert.deepEqual(
+    extractUserMessageContent([
+      { type: 'text', text: 'Look at this' },
+      { type: 'image', attachment: { id: 'img-1' } },
+    ]),
+    { text: 'Look at this', hasAttachments: true },
+  );
+  assert.deepEqual(extractUserMessageContent(null), { text: '', hasAttachments: false });
+
+  // 2. Fork boundary planning
+  const multiTurnEntries = [
+    { event: { type: 'turn/start', seq: 0, data: { turn: 1 } } },
+    { event: { type: 'user/message', seq: 1, data: { source: { kind: 'user' }, content: [{ type: 'text', text: 'First Q' }] } } },
+    { event: { type: 'turn/end', seq: 4, data: { turn: 1 } } },
+    { event: { type: 'turn/start', seq: 5, data: { turn: 2 } } },
+    { event: { type: 'user/message', seq: 6, data: { source: { kind: 'user' }, content: [{ type: 'text', text: 'Second Q' }] } } },
+    { event: { type: 'turn/end', seq: 9, data: { turn: 2 } } },
+  ];
+  assert.deepEqual(
+    computeForkPlan({ userSeq: 6, kind: 'user', entries: multiTurnEntries, workspaceId: 'ws-1' }),
+    { kind: 'fork', atSeq: 4 },
+    'Turn 2+ cuts cleanly at the previous completed turn/end seq',
+  );
+  assert.deepEqual(
+    computeForkPlan({ userSeq: 1, kind: 'user', entries: multiTurnEntries, workspaceId: 'ws-1' }),
+    { kind: 'fresh-session', workspaceId: 'ws-1' },
+    'Turn 1 in a workspace prefers a clean fresh session',
+  );
+  assert.deepEqual(
+    computeForkPlan({ userSeq: 1, kind: 'user', entries: multiTurnEntries, workspaceId: null }),
+    { kind: 'fork', atSeq: 0 },
+    'Turn 1 without workspace falls back to userSeq - 1 when > 0',
+  );
+  assert.deepEqual(
+    computeForkPlan({ userSeq: 7, kind: 'steering', entries: multiTurnEntries, workspaceId: 'ws-1' }),
+    { kind: 'fork', atSeq: 6 },
+    'Steering message cuts right before itself',
+  );
+  assert.deepEqual(
+    computeForkPlan({ userSeq: 0, kind: 'user', entries: [], workspaceId: null }),
+    { kind: 'unavailable', reason: 'first-event' },
+  );
+
+  // 3. Full DOM integration test with lightweight attribute-selector DOM stub
+  const fakeDoc = createFakeDocument();
+
+  // Build DOM: Turn 1 user row, Turn 2 user row, Turn 2 turn-tail, Turn 3 attachment user row + turn-tail, and a pending echo row
+  const buildUserSeat = (key, turn, { echo = false } = {}) => {
+    const seat = fakeDoc.createElement('div');
+    seat.setAttribute('data-chat-flow-kind', 'user');
+    seat.setAttribute('data-chat-node-key', key);
+    seat.setAttribute('data-chat-turn', String(turn));
+    const row = fakeDoc.createElement('div');
+    if (echo) row.setAttribute('data-submission-echo', 'true');
+    const stack = fakeDoc.createElement('div');
+    const bubble = fakeDoc.createElement('div');
+    bubble.setAttribute('data-message-bubble', '');
+    stack.appendChild(bubble);
+    const clock = fakeDoc.createElement('div');
+    clock.setAttribute('data-clock', 'start');
+    row.appendChild(stack);
+    row.appendChild(clock);
+    seat.appendChild(row);
+    fakeDoc.body.appendChild(seat);
+    return { seat, bubble, clock };
+  };
+
+  const buildTailSeat = (key, turn) => {
+    const seat = fakeDoc.createElement('div');
+    seat.setAttribute('data-chat-flow-kind', 'turn-tail');
+    seat.setAttribute('data-chat-node-key', key);
+    seat.setAttribute('data-chat-turn', String(turn));
+    const tail = fakeDoc.createElement('div');
+    tail.setAttribute('data-turn-tail', String(turn));
+    const clock = fakeDoc.createElement('div');
+    clock.setAttribute('data-clock', 'end');
+    const copyBtn = fakeDoc.createElement('button');
+    const endInfoSpan = fakeDoc.createElement('span');
+    endInfoSpan.textContent = '17:30';
+    clock.appendChild(copyBtn);
+    clock.appendChild(endInfoSpan);
+    tail.appendChild(clock);
+    seat.appendChild(tail);
+    fakeDoc.body.appendChild(seat);
+    return { seat, clock, endInfoSpan };
+  };
+
+  const t1User = buildUserSeat('u-1', 1);
+  const t2User = buildUserSeat('u-2', 2);
+  const t2Tail = buildTailSeat('tail-2', 2);
+  const t3AttachUser = buildUserSeat('u-3', 3);
+  const t3Tail = buildTailSeat('tail-3', 3);
+  const echoUser = buildUserSeat('u-echo', 4, { echo: true });
+
+  const entries = [
+    ...multiTurnEntries,
+    { event: { type: 'turn/start', seq: 10, data: { turn: 3 } } },
+    {
+      event: {
+        type: 'user/message',
+        seq: 11,
+        data: {
+          source: { kind: 'user' },
+          content: [
+            { type: 'text', text: 'Inspect screenshot' },
+            { type: 'image', attachment: { id: 'img-9' } },
+          ],
+        },
+      },
+    },
+    { event: { type: 'turn/end', seq: 14, data: { turn: 3 } } },
+  ];
+
+  const chatNodes = new Map([
+    ['u-1', { key: 'u-1', kind: 'user', data: { seq: 1, content: [{ type: 'text', text: 'First Q' }] } }],
+    ['u-2', { key: 'u-2', kind: 'user', data: { seq: 6, content: [{ type: 'text', text: 'Second Q' }] } }],
+    ['tail-2', { key: 'tail-2', kind: 'turn-tail', data: { turn: 2, seq: 9 } }],
+    ['u-3', {
+      key: 'u-3',
+      kind: 'user',
+      data: {
+        seq: 11,
+        content: [
+          { type: 'text', text: 'Inspect screenshot' },
+          { type: 'image', attachment: { id: 'img-9' } },
+        ],
+      },
+    }],
+    ['tail-3', { key: 'tail-3', kind: 'turn-tail', data: { turn: 3, seq: 14 } }],
+  ]);
+
+  let sessionRunning = false;
+  const forkCalls = [];
+  const connectCalls = [];
+  const openedSessions = [];
+  const inputCalls = [];
+  const bindings = new Map();
+
+  const makeInput = id => {
+    let draft = '';
+    return {
+      setDraft(text) {
+        draft = text;
+        inputCalls.push({ id, op: 'setDraft', text });
+      },
+      actions: {
+        submit() {
+          inputCalls.push({ id, op: 'submit', mode: 'queue', draft });
+        },
+      },
+      focus() {
+        inputCalls.push({ id, op: 'focus' });
+      },
+      notify(level, text) {
+        inputCalls.push({ id, op: 'notify', level, text });
+      },
+      state: { getSnapshot: () => ({ draft }) },
+    };
+  };
+
+  const inputMap = new Map();
+  const convService = {
+    input: {
+      for: actx => inputMap.get(actx),
+    },
+  };
+  const makeSessionCtx = id => ({
+    id: `ctx-${id}`,
+    get: name => (name === 'conversation' ? convService : undefined),
+  });
+  const srcBinding = {
+    sessionId: 'sess-1',
+    ctx: makeSessionCtx('sess-1'),
+    eventSource: { getSnapshot: () => ({ entries }) },
+  };
+  bindings.set('sess-1', srcBinding);
+  inputMap.set(srcBinding.ctx, makeInput('sess-1'));
+
+  let nextForkIdx = 0;
+  let configVal = { messageActions: true };
+  const configSubs = new Set();
+
+  const ctx = new Context();
+  ctx._provide('configForms', {
+    whileServed(_names, cb) { return cb(); },
+    get() {
+      return {
+        getSnapshot: () => ({ value: configVal }),
+        subscribe: fn => {
+          configSubs.add(fn);
+          return () => configSubs.delete(fn);
+        },
+      };
+    },
+  });
+  ctx._provide('sessions', {
+    list: {
+      getSnapshot: () => ({
+        ids: ['sess-1'],
+        byId: { 'sess-1': { running: sessionRunning, retainedBy: { main: 1 }, updatedAt: 100 } },
+      }),
+      subscribe: () => () => {},
+    },
+    binding: id => bindings.get(id),
+    async fork(opts) {
+      forkCalls.push(opts);
+      const childId = `sess-fork-${++nextForkIdx}`;
+      const childBinding = {
+        sessionId: childId,
+        ctx: makeSessionCtx(childId),
+        eventSource: { getSnapshot: () => ({ entries: [] }) },
+      };
+      bindings.set(childId, childBinding);
+      inputMap.set(childBinding.ctx, makeInput(childId));
+      return childId;
+    },
+  });
+  ctx._provide('workspaces', {
+    list: {
+      getSnapshot: () => ({
+        items: [{ workspaceId: 'ws-main', sessionIds: ['sess-1'] }],
+      }),
+    },
+  });
+  ctx._provide('uiWorkspace', {
+    openSession(id) { openedSessions.push(id); },
+    async connectWorkspace(wsId) {
+      connectCalls.push(wsId);
+      const childId = `sess-fresh-${++nextForkIdx}`;
+      const childBinding = {
+        sessionId: childId,
+        ctx: makeSessionCtx(childId),
+        eventSource: { getSnapshot: () => ({ entries: [] }) },
+      };
+      bindings.set(childId, childBinding);
+      inputMap.set(childBinding.ctx, makeInput(childId));
+      return childId;
+    },
+  });
+  ctx._provide('uiConversation', {
+    binding: idOrBinding => ({
+      target: () => ({
+        getSnapshot: () => (idOrBinding === 'sess-1'
+          ? { nodes: chatNodes, order: [...chatNodes.keys()] }
+          : { nodes: new Map(), order: [] }),
+      }),
+    }),
+  });
+
+  const handle = mountMessageActions(ctx, fakeDoc);
+
+  // Verify buttons injected on durable rows, skipped on echo rows, disabled on attachment rows
+  assert.ok(t2User.clock.querySelector('[data-ti-msg-action="edit"]'), 'user row has edit button');
+  assert.ok(t2User.clock.querySelector('[data-ti-msg-action="retract"]'), 'user row has retract button');
+  const rerunBtn = t2Tail.clock.querySelector('[data-ti-msg-action="rerun"]');
+  const deleteBtn = t2Tail.clock.querySelector('[data-ti-msg-action="delete"]');
+  assert.ok(rerunBtn, 'turn-tail has rerun button');
+  assert.ok(deleteBtn, 'turn-tail has delete button');
+  assert.ok(
+    t2Tail.clock.children.indexOf(deleteBtn) < t2Tail.clock.children.indexOf(t2Tail.endInfoSpan),
+    'turn-tail buttons must be inserted before trailing timestamp/usage span',
+  );
+  assert.equal(echoUser.clock.querySelector('[data-ti-msg-action="edit"]'), null, 'submission echo row skipped');
+  assert.equal(t3AttachUser.clock.querySelector('[data-ti-msg-action="edit"]').disabled, true, 'attachment message disables edit');
+  assert.equal(t3Tail.clock.querySelector('[data-ti-msg-action="rerun"]').disabled, true, 'attachment turn disables rerun');
+  assert.equal(t3Tail.clock.querySelector('[data-ti-msg-action="delete"]').disabled, false, 'attachment turn still allows delete');
+
+  // Test inline edit on Turn 2: IME Enter ignored, Escape cancels, Enter submits & forks at seq 4
+  t2User.clock.querySelector('[data-ti-msg-action="edit"]').dispatch('click');
+  assert.equal(t2User.bubble.getAttribute('data-ti-editing-hidden'), 'true');
+  let editor = t2User.seat.querySelector('[data-ti-msg-editor="true"]');
+  assert.ok(editor, 'inline editor inserted');
+  let textarea = editor.querySelector('textarea');
+  assert.equal(textarea.value, 'Second Q');
+
+  // IME Enter must NOT submit
+  textarea.dispatch('keydown', { key: 'Enter', isComposing: true });
+  assert.equal(forkCalls.length, 0, 'IME Enter does not trigger fork');
+
+  // Escape cancels and restores bubble
+  textarea.dispatch('keydown', { key: 'Escape' });
+  assert.equal(t2User.bubble.getAttribute('data-ti-editing-hidden'), null);
+  assert.equal(t2User.seat.querySelector('[data-ti-msg-editor="true"]'), null);
+
+  // Re-open, modify text, press Enter to save & resend
+  t2User.clock.querySelector('[data-ti-msg-action="edit"]').dispatch('click');
+  editor = t2User.seat.querySelector('[data-ti-msg-editor="true"]');
+  textarea = editor.querySelector('textarea');
+  textarea.value = 'Revised Second Q';
+  textarea.dispatch('input');
+  textarea.dispatch('keydown', { key: 'Enter', shiftKey: false });
+  await new Promise(r => setTimeout(r, 80));
+
+  assert.equal(forkCalls.length, 1);
+  assert.deepEqual(forkCalls[0], { sessionId: 'sess-1', atSeq: 4, increaseTitle: true });
+  assert.equal(openedSessions[0], 'sess-fork-1');
+  assert.ok(inputCalls.some(c => c.id === 'sess-fork-1' && c.op === 'setDraft' && c.text === 'Revised Second Q'));
+  assert.ok(inputCalls.some(c => c.id === 'sess-fork-1' && c.op === 'submit' && c.draft === 'Revised Second Q'));
+
+  // Test Retract to composer (sets draft & focuses without submitting)
+  t2User.clock.querySelector('[data-ti-msg-action="retract"]').dispatch('click');
+  await new Promise(r => setTimeout(r, 80));
+  assert.equal(forkCalls.length, 2);
+  assert.equal(openedSessions[1], 'sess-fork-2');
+  assert.ok(inputCalls.some(c => c.id === 'sess-fork-2' && c.op === 'setDraft' && c.text === 'Second Q'));
+  assert.ok(inputCalls.some(c => c.id === 'sess-fork-2' && c.op === 'focus'));
+  assert.equal(inputCalls.some(c => c.id === 'sess-fork-2' && c.op === 'submit'), false, 'retract must not auto-submit');
+
+  // Test Rerun on Turn 2 tail
+  t2Tail.clock.querySelector('[data-ti-msg-action="rerun"]').dispatch('click');
+  await new Promise(r => setTimeout(r, 80));
+  assert.equal(forkCalls.length, 3);
+  assert.equal(forkCalls[2].atSeq, 4);
+  assert.ok(inputCalls.some(c => c.id === 'sess-fork-3' && c.op === 'submit' && c.draft === 'Second Q'));
+
+  // Test Delete Turn on Turn 3 attachment tail (forks cleanly at seq 9, empty draft)
+  t3Tail.clock.querySelector('[data-ti-msg-action="delete"]').dispatch('click');
+  await new Promise(r => setTimeout(r, 80));
+  assert.equal(forkCalls.length, 4);
+  assert.equal(forkCalls[3].atSeq, 9);
+  assert.ok(inputCalls.some(c => c.id === 'sess-fork-4' && c.op === 'setDraft' && c.text === ''));
+  assert.equal(inputCalls.some(c => c.id === 'sess-fork-4' && c.op === 'submit'), false);
+
+  // Test Turn 1 retract uses fresh workspace session (connectWorkspace)
+  t1User.clock.querySelector('[data-ti-msg-action="retract"]').dispatch('click');
+  await new Promise(r => setTimeout(r, 80));
+  assert.deepEqual(connectCalls, ['ws-main']);
+  assert.ok(inputCalls.some(c => c.id === 'sess-fresh-5' && c.op === 'setDraft' && c.text === 'First Q'));
+
+  // Test running-turn guard blocks edits without forking
+  sessionRunning = true;
+  const forkCountBefore = forkCalls.length;
+  t2User.clock.querySelector('[data-ti-msg-action="edit"]').dispatch('click');
+  assert.equal(t2User.seat.querySelector('[data-ti-msg-editor="true"]'), null, 'running session refuses inline editor');
+  assert.equal(forkCalls.length, forkCountBefore);
+  sessionRunning = false;
+
+  // Test toggling messageActions off removes all injected buttons and styles
+  configVal = { messageActions: false };
+  for (const fn of configSubs) fn();
+  assert.equal(fakeDoc.body.querySelectorAll('[data-ti-msg-action]').length, 0, 'all message action buttons removed on disable');
+  assert.equal(fakeDoc.head.children.some(el => el.getAttribute('data-ti-style') === 'ti-message-actions'), false);
+
+  handle.dispose();
+});
+
+test('message-actions inherits modified model & reasoningEffort across edit/retract/rerun/delete and fresh Turn 1', async () => {
+  const {
+    normalizeModelSelection,
+    sameModelSelection,
+    readSessionModelSelection,
+    inheritSessionModelSelection,
+    mountMessageActions,
+  } = await import('./client/message-actions.js');
+
+  // 1. Unit checks for normalization, comparison, and layered fallback reads
+  assert.deepEqual(
+    normalizeModelSelection({ provider: ' anthropic ', model: ' claude-4.5-sonnet ', reasoningEffort: ' high ' }),
+    { provider: 'anthropic', model: 'claude-4.5-sonnet', reasoningEffort: 'high' },
+  );
+  assert.deepEqual(
+    normalizeModelSelection({ provider: 'deepseek', model: 'deepseek-chat', reasoningEffort: '' }),
+    { provider: 'deepseek', model: 'deepseek-chat' },
+  );
+  assert.equal(normalizeModelSelection({ provider: '', model: 'x' }), null);
+  assert.equal(
+    sameModelSelection(
+      { provider: 'anthropic', model: 'claude-4.5-sonnet', reasoningEffort: 'high' },
+      { provider: 'anthropic', model: 'claude-4.5-sonnet', reasoningEffort: 'high' },
+    ),
+    true,
+  );
+  assert.equal(
+    sameModelSelection(
+      { provider: 'anthropic', model: 'claude-4.5-sonnet', reasoningEffort: 'high' },
+      { provider: 'anthropic', model: 'claude-4.5-sonnet', reasoningEffort: 'medium' },
+    ),
+    false,
+  );
+
+  // pending takes precedence over current (in-flight switch right before clicking Send)
+  const pendingRead = readSessionModelSelection({
+    modelDirectories: {
+      directoryFor: () => ({
+        store: {
+          getSnapshot: () => ({
+            current: { provider: 'deepseek', model: 'deepseek-chat' },
+            pending: { provider: 'openai', model: 'gpt-5', reasoningEffort: 'high' },
+          }),
+        },
+      }),
+    },
+  }, 's1');
+  assert.deepEqual(pendingRead, { provider: 'openai', model: 'gpt-5', reasoningEffort: 'high' });
+
+  // Durable projection fallback when modelDirectories is absent
+  const projBinding = {
+    session: {
+      projections: {
+        faceOf: key => (key === 'modelSelection'
+          ? { getSnapshot: () => ({ lastUsed: { provider: 'p1', model: 'm1' }, next: { provider: 'p2', model: 'm2', reasoningEffort: 'max' } }) }
+          : null),
+      },
+    },
+  };
+  assert.deepEqual(
+    readSessionModelSelection({}, 's1', projBinding),
+    { provider: 'p2', model: 'm2', reasoningEffort: 'max' },
+  );
+
+  // Session entries fallback (request/header with adapterDefaults omits defaulted reasoningEffort)
+  const entriesBinding = {
+    session: {
+      getSnapshot: () => ({
+        entries: [
+          {
+            seq: 1,
+            type: 'request/header',
+            data: {
+              header: {
+                config: { provider: 'cursor', model: 'claude-4.5-sonnet', reasoningEffort: 'medium' },
+                adapterDefaults: { reasoningEffort: true },
+              },
+            },
+          },
+        ],
+      }),
+    },
+  };
+  assert.deepEqual(
+    readSessionModelSelection({}, 's1', entriesBinding),
+    { provider: 'cursor', model: 'claude-4.5-sonnet' },
+  );
+
+  // inheritSessionModelSelection skips RPC if child projection already matches, otherwise calls directory/remote
+  let remoteCalls = [];
+  const skipResult = await inheritSessionModelSelection(
+    { remote: { session: { selectModel: async req => { remoteCalls.push(req); return { ok: true }; } } } },
+    'child-same',
+    { provider: 'p2', model: 'm2', reasoningEffort: 'max' },
+    projBinding,
+  );
+  assert.equal(skipResult, true);
+  assert.equal(remoteCalls.length, 0, 'skips RPC when child projection already matches');
+
+  const fallbackResult = await inheritSessionModelSelection(
+    { remote: { session: { selectModel: async req => { remoteCalls.push(req); return { ok: true }; } } } },
+    'child-remote',
+    { provider: 'anthropic', model: 'claude-4.5-sonnet', reasoningEffort: 'high' },
+    null,
+  );
+  assert.equal(fallbackResult, true);
+  assert.deepEqual(remoteCalls, [{
+    sessionId: 'child-remote',
+    provider: 'anthropic',
+    model: 'claude-4.5-sonnet',
+    reasoningEffort: 'high',
+  }]);
+
+  // 2. End-to-end mountMessageActions flow verifying ordering: selectModel completes BEFORE submit()
+  const fakeDoc = createFakeDocument();
+  const makeRow = ({ kind, turn, nodeKey, isTail }) => {
+    const seat = fakeDoc.createElement('div');
+    seat.setAttribute('data-chat-flow-kind', kind);
+    seat.setAttribute('data-chat-turn', String(turn));
+    seat.setAttribute('data-chat-node-key', nodeKey);
+    const body = fakeDoc.createElement('div');
+    const clock = fakeDoc.createElement('div');
+    clock.setAttribute('data-clock', 'true');
+    if (isTail) {
+      const tail = fakeDoc.createElement('div');
+      tail.setAttribute('data-turn-tail', String(turn));
+      tail.appendChild(clock);
+      body.appendChild(tail);
+    } else {
+      const bubble = fakeDoc.createElement('div');
+      bubble.setAttribute('data-message-bubble', 'true');
+      body.appendChild(bubble);
+      body.appendChild(clock);
+    }
+    seat.appendChild(body);
+    fakeDoc.body.appendChild(seat);
+    return { seat, clock };
+  };
+
+  const t1User = makeRow({ kind: 'user', turn: 1, nodeKey: 'user:1', isTail: false });
+  const t2User = makeRow({ kind: 'user', turn: 2, nodeKey: 'user:5', isTail: false });
+  const t2Tail = makeRow({ kind: 'turn-tail', turn: 2, nodeKey: 'tail:2', isTail: true });
+
+  const entries = [
+    { seq: 0, type: 'session/start', data: {} },
+    { seq: 1, type: 'message/user', data: { content: [{ type: 'text', text: 'First prompt' }] } },
+    { seq: 2, type: 'request/header', data: { header: { config: { provider: 'deepseek', model: 'deepseek-chat' } } } },
+    { seq: 4, type: 'turn/end', data: { turn: 1 } },
+    { seq: 5, type: 'message/user', data: { content: [{ type: 'text', text: 'Second prompt' }] } },
+    { seq: 8, type: 'turn/end', data: { turn: 2 } },
+  ];
+  const chatNodes = new Map([
+    ['user:1', { key: 'user:1', kind: 'user', data: { seq: 1, content: [{ type: 'text', text: 'First prompt' }] } }],
+    ['user:5', { key: 'user:5', kind: 'user', data: { seq: 5, content: [{ type: 'text', text: 'Second prompt' }] } }],
+    ['tail:2', { key: 'tail:2', kind: 'turn-tail', data: { turn: 2 } }],
+  ]);
+
+  const timeline = [];
+  const modelStateBySession = new Map([
+    ['sess-1', { current: { provider: 'deepseek', model: 'deepseek-chat' }, pending: null }],
+  ]);
+  const modelDirs = {
+    directoryFor: sessionId => ({
+      store: {
+        getSnapshot: () => modelStateBySession.get(sessionId) ?? { current: null, pending: null },
+      },
+      async select(selection) {
+        timeline.push({ sessionId, op: 'selectModel:start', selection });
+        await new Promise(r => setTimeout(r, 20));
+        modelStateBySession.set(sessionId, { current: { ...selection }, pending: null });
+        timeline.push({ sessionId, op: 'selectModel:done', selection });
+        return { ok: true, value: undefined };
+      },
+    }),
+  };
+
+  const bindings = new Map();
+  const inputMap = new Map();
+  const convService = { input: { for: actx => inputMap.get(actx) } };
+  const makeSessionCtx = id => ({
+    id: `ctx-${id}`,
+    get: name => (name === 'conversation' ? convService : undefined),
+  });
+  const makeInput = id => {
+    let draft = '';
+    return {
+      setDraft(text) {
+        draft = text;
+        timeline.push({ sessionId: id, op: 'setDraft', text });
+      },
+      actions: {
+        submit() {
+          timeline.push({ sessionId: id, op: 'submit', draft });
+        },
+      },
+      focus() {
+        timeline.push({ sessionId: id, op: 'focus' });
+      },
+      state: { getSnapshot: () => ({ draft }) },
+    };
+  };
+
+  const srcBinding = {
+    sessionId: 'sess-1',
+    ctx: makeSessionCtx('sess-1'),
+    eventSource: { getSnapshot: () => ({ entries }) },
+    session: {
+      projections: {
+        faceOf: key => (key === 'modelSelection'
+          ? { getSnapshot: () => ({ lastUsed: { provider: 'deepseek', model: 'deepseek-chat' }, next: modelStateBySession.get('sess-1')?.current ?? null }) }
+          : null),
+      },
+    },
+  };
+  bindings.set('sess-1', srcBinding);
+  inputMap.set(srcBinding.ctx, makeInput('sess-1'));
+
+  let seqIdx = 0;
+  const ctx = new Context();
+  ctx._provide('configForms', {
+    whileServed(_names, cb) { return cb(); },
+    get: () => ({ getSnapshot: () => ({ value: { messageActions: true } }), subscribe: () => () => {} }),
+  });
+  ctx._provide('modelDirectories', modelDirs);
+  ctx._provide('sessions', {
+    list: {
+      getSnapshot: () => ({
+        ids: ['sess-1'],
+        byId: { 'sess-1': { running: false, retainedBy: { main: 1 }, updatedAt: 100 } },
+      }),
+      subscribe: () => () => {},
+    },
+    binding: id => bindings.get(id),
+    subagentAddress: () => undefined,
+    async fork() {
+      const childId = `sess-fork-${++seqIdx}`;
+      // Simulate Host fork dropping model switches made after atSeq (child starts with old Turn 1 model)
+      modelStateBySession.set(childId, { current: { provider: 'deepseek', model: 'deepseek-chat' }, pending: null });
+      const childBinding = {
+        sessionId: childId,
+        ctx: makeSessionCtx(childId),
+        eventSource: { getSnapshot: () => ({ entries: entries.slice(0, 4) }) },
+        session: {
+          projections: {
+            faceOf: key => (key === 'modelSelection'
+              ? { getSnapshot: () => ({ lastUsed: { provider: 'deepseek', model: 'deepseek-chat' }, next: { provider: 'deepseek', model: 'deepseek-chat' } }) }
+              : null),
+          },
+        },
+      };
+      bindings.set(childId, childBinding);
+      inputMap.set(childBinding.ctx, makeInput(childId));
+      return childId;
+    },
+  });
+  ctx._provide('workspaces', {
+    list: { getSnapshot: () => ({ items: [{ workspaceId: 'ws-main', sessionIds: ['sess-1'] }] }) },
+  });
+  ctx._provide('uiWorkspace', {
+    openSession() {},
+    async connectWorkspace() {
+      const childId = `sess-fresh-${++seqIdx}`;
+      // Simulate fresh workspace session starting with a different default model
+      modelStateBySession.set(childId, { current: { provider: 'deepseek', model: 'deepseek-chat' }, pending: null });
+      const childBinding = {
+        sessionId: childId,
+        ctx: makeSessionCtx(childId),
+        eventSource: { getSnapshot: () => ({ entries: [] }) },
+        session: {
+          projections: {
+            faceOf: key => (key === 'modelSelection'
+              ? { getSnapshot: () => ({ lastUsed: null, next: null }) }
+              : null),
+          },
+        },
+      };
+      bindings.set(childId, childBinding);
+      inputMap.set(childBinding.ctx, makeInput(childId));
+      return childId;
+    },
+  });
+  ctx._provide('uiConversation', {
+    binding: id => ({
+      target: () => ({
+        getSnapshot: () => (id === 'sess-1'
+          ? { nodes: chatNodes, order: [...chatNodes.keys()] }
+          : { nodes: new Map(), order: [] }),
+      }),
+    }),
+  });
+
+  const handle = mountMessageActions(ctx, fakeDoc);
+
+  // Case A: Open inline editor on Turn 2, THEN switch model in composer, THEN press Enter
+  t2User.clock.querySelector('[data-ti-msg-action="edit"]').dispatch('click');
+  const editor = t2User.seat.querySelector('[data-ti-msg-editor="true"]');
+  const textarea = editor.querySelector('textarea');
+  textarea.value = 'Edited with new model';
+  textarea.dispatch('input');
+  // User switches model in source session before clicking Save & Resend
+  modelStateBySession.set('sess-1', {
+    current: { provider: 'anthropic', model: 'claude-4.5-sonnet', reasoningEffort: 'high' },
+    pending: null,
+  });
+  textarea.dispatch('keydown', { key: 'Enter', shiftKey: false });
+  await new Promise(r => setTimeout(r, 120));
+
+  const fork1Events = timeline.filter(e => e.sessionId === 'sess-fork-1');
+  const selectDoneIdx = fork1Events.findIndex(e => e.op === 'selectModel:done');
+  const submitIdx = fork1Events.findIndex(e => e.op === 'submit');
+  assert.ok(selectDoneIdx >= 0, 'child fork received selectModel');
+  assert.ok(submitIdx > selectDoneIdx, 'selectModel must finish strictly before submit()');
+  assert.deepEqual(
+    modelStateBySession.get('sess-fork-1').current,
+    { provider: 'anthropic', model: 'claude-4.5-sonnet', reasoningEffort: 'high' },
+  );
+
+  // Case B: Turn 1 edit (fresh-session via connectWorkspace) inherits modified model & reasoningEffort
+  t1User.clock.querySelector('[data-ti-msg-action="edit"]').dispatch('click');
+  const t1Editor = t1User.seat.querySelector('[data-ti-msg-editor="true"]');
+  const t1Textarea = t1Editor.querySelector('textarea');
+  t1Textarea.value = 'Edited Turn 1 with Claude';
+  t1Textarea.dispatch('input');
+  t1Textarea.dispatch('keydown', { key: 'Enter', shiftKey: false });
+  await new Promise(r => setTimeout(r, 120));
+
+  const fresh2Events = timeline.filter(e => e.sessionId === 'sess-fresh-2');
+  const freshSelectIdx = fresh2Events.findIndex(e => e.op === 'selectModel:done');
+  const freshSubmitIdx = fresh2Events.findIndex(e => e.op === 'submit');
+  assert.ok(freshSelectIdx >= 0, 'fresh Turn 1 session received selectModel');
+  assert.ok(freshSubmitIdx > freshSelectIdx, 'fresh Turn 1 selectModel must finish strictly before submit()');
+  assert.deepEqual(
+    modelStateBySession.get('sess-fresh-2').current,
+    { provider: 'anthropic', model: 'claude-4.5-sonnet', reasoningEffort: 'high' },
+  );
+
+  // Case C: Rerun on Turn 2 tail also inherits modified model
+  t2Tail.clock.querySelector('[data-ti-msg-action="rerun"]').dispatch('click');
+  await new Promise(r => setTimeout(r, 120));
+  assert.deepEqual(
+    modelStateBySession.get('sess-fork-3').current,
+    { provider: 'anthropic', model: 'claude-4.5-sonnet', reasoningEffort: 'high' },
+  );
+
+  handle.dispose();
+});
+

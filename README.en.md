@@ -25,6 +25,12 @@ A theme and UI integration plugin for DeepSeek Harness (DSH): four-tab live sett
 - Replaces the composer model menu with vendor icons, wrapped vendor filter pills, auto-focused search with quick clear, full keyboard navigation (`↑`/`↓`/`Home`/`End`/`Enter`/`Esc`), reasoning badges, and a segmented reasoning effort slider.
 - Configurable popup surface (**Solid Opaque** / **Soft Frosted Glass**), vendor pill bar visibility, and model description subtitles, with a live preview in settings. Disabling the toggle immediately restores the native DSH model selector.
 
+### 5. Historical Message Editing & Turn Actions
+- **Inline Edit & Resend**: Click Edit under any historical user message to edit inline (IME-safe: `Enter` saves & sends, `Shift+Enter` newline, `Esc` cancels), branching cleanly before that turn via native DSH session fork and resending.
+- **Retract to Composer**: Branches before the turn and restores the original prompt into the composer so you can refine it or add attachments.
+- **Rerun / Delete Turn**: Adds Rerun Turn and Delete Turn buttons on completed replies while keeping the original session intact in history, with automatic guards for active turns and attachment messages.
+- **Model & Reasoning Effort Inheritance**: Automatically carries over the source session's currently selected model and reasoning effort (including switches made right before saving) to the forked or fresh child session before submitting.
+
 ## Installation
 
 Requires **Node.js >= 24.9**.
@@ -34,7 +40,7 @@ Requires **Node.js >= 24.9**.
 Download `dsh-theme-integration-<version>.tgz` from [GitHub Releases](https://github.com/qinvnb/dsh-theme-integration/releases/latest) and add it in DSH **Settings → Plugins → Add plugin**, or run:
 
 ```sh
-dsh plugin --profile web add https://github.com/qinvnb/dsh-theme-integration/releases/download/v0.5.1/dsh-theme-integration-0.5.1.tgz
+dsh plugin --profile web add https://github.com/qinvnb/dsh-theme-integration/releases/download/v0.6.1/dsh-theme-integration-0.6.1.tgz
 ```
 
 ### Option 2: Install from GitHub source
