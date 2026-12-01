@@ -52,18 +52,31 @@ export const BRAND_COLORS = {
   generic: 'currentColor',
 };
 
-const SERIF_FONT_STACK = '"DSH Theme Noto Serif","Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",Georgia,serif';
-const LORA_SERIF_STACK = '"DSH Theme Lora","Noto Serif SC","Source Han Serif SC","Songti SC","STSong",Georgia,serif';
-const KAITI_FONT_STACK = '"DSH Theme Lora","LXGW WenKai","LXGW WenKai Screen","STKaiti","KaiTi","Kaiti SC","BiauKai",Georgia,serif';
+export const ACCENT_COLOR_PRESETS = Object.freeze([
+  { id: 'auto', hex: null, label: '跟随品牌', labelEn: 'Match Brand' },
+  { id: '#d97757', hex: '#d97757', label: '暖陶橙', labelEn: 'Terracotta' },
+  { id: '#4d6bfe', hex: '#4d6bfe', label: '深海蓝', labelEn: 'Cobalt' },
+  { id: '#10a37f', hex: '#10a37f', label: '翡翠绿', labelEn: 'Emerald' },
+  { id: '#6366f1', hex: '#6366f1', label: '星夜靛', labelEn: 'Indigo' },
+  { id: '#e11d48', hex: '#e11d48', label: '绯红玫', labelEn: 'Crimson' },
+  { id: '#d97706', hex: '#d97706', label: '琥珀金', labelEn: 'Amber' },
+]);
+
+// Each font preset intentionally pairs a distinct bundled Latin face with a distinct CJK typeface
+// so switching presets produces an immediate, unmistakable difference in Chinese & bilingual text.
 const GEIST_SANS_STACK = '"DSH Theme Geist","Noto Sans SC","Source Han Sans SC","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif';
-const JAKARTA_SANS_STACK = '"DSH Theme Plus Jakarta Sans","Noto Sans SC","DengXian","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif';
-const OUTFIT_SANS_STACK = '"DSH Theme Outfit","STXihei","Noto Sans SC","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif';
-const SANS_FONT_STACK = '"DSH Theme Inter","Noto Sans SC","Source Han Sans SC","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif';
-const OPENAI_SANS_STACK = '"OpenAI Sans","Söhne","DSH Theme Plus Jakarta Sans","DSH Theme Inter","Noto Sans SC","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif';
-const GOOGLE_SANS_STACK = '"Google Sans","Product Sans","DSH Theme Outfit","DSH Theme Inter","Noto Sans SC","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif';
+const JAKARTA_SANS_STACK = '"DSH Theme Plus Jakarta Sans","DengXian","PingFang SC","Noto Sans SC","Microsoft YaHei UI",sans-serif';
+const OUTFIT_SANS_STACK = '"DSH Theme Outfit","STXihei","PingFang SC","Noto Sans SC","Microsoft YaHei UI",sans-serif';
+const SANS_FONT_STACK = '"DSH Theme Inter","Microsoft YaHei UI","Microsoft YaHei","PingFang SC","Noto Sans SC",system-ui,sans-serif';
+const SERIF_FONT_STACK = '"DSH Theme Noto Serif","Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",Georgia,serif';
+const LORA_SERIF_STACK = '"DSH Theme Lora","STZhongsong","Songti SC","STSong","Noto Serif SC","SimSun",Georgia,serif';
+const FANGSONG_FONT_STACK = '"DSH Theme Lora","STFangsong","FangSong","FangSong_GB2312","STSong","Noto Serif SC",Georgia,serif';
+const KAITI_FONT_STACK = '"DSH Theme Lora","LXGW WenKai","LXGW WenKai Screen","STKaiti","KaiTi","Kaiti SC","BiauKai",Georgia,serif';
+const OPENAI_SANS_STACK = '"OpenAI Sans","Söhne","DSH Theme Plus Jakarta Sans","DengXian","Noto Sans SC","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif';
+const GOOGLE_SANS_STACK = '"Google Sans","Product Sans","DSH Theme Outfit","STXihei","Noto Sans SC","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif';
 const CURSOR_SANS_STACK = '"DSH Theme Geist","DSH Theme Inter","SF Pro Text","Segoe UI Variable","Noto Sans SC","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif';
 const MONO_FONT_STACK = '"DSH Theme JetBrains Mono","Cascadia Mono","Consolas","Noto Sans SC","Microsoft YaHei UI",ui-monospace,monospace';
-const FIRA_MONO_STACK = '"DSH Theme Fira Code","DSH Theme JetBrains Mono","Cascadia Code","Consolas","Noto Sans SC",ui-monospace,monospace';
+const FIRA_MONO_STACK = '"DSH Theme Fira Code","DSH Theme JetBrains Mono","Cascadia Code","Consolas","DengXian","Noto Sans SC",ui-monospace,monospace';
 const CASCADIA_MONO_STACK = '"Cascadia Code","Cascadia Mono","DSH Theme JetBrains Mono","Consolas","Noto Sans SC",ui-monospace,monospace';
 
 export const QUICK_SYSTEM_FONTS = Object.freeze([
@@ -71,8 +84,10 @@ export const QUICK_SYSTEM_FONTS = Object.freeze([
   { id: 'Noto Serif SC', label: '思源宋体', labelEn: 'Noto Serif SC' },
   { id: 'DengXian', label: '等线', labelEn: 'DengXian' },
   { id: 'STXihei', label: '华文细黑', labelEn: 'STXihei' },
-  { id: 'STKaiti', label: '华文楷体', labelEn: 'STKaiti' },
+  { id: 'STZhongsong', label: '华文中宋', labelEn: 'STZhongsong' },
   { id: 'STFangsong', label: '华文仿宋', labelEn: 'STFangsong' },
+  { id: 'STKaiti', label: '华文楷体', labelEn: 'STKaiti' },
+  { id: 'Microsoft YaHei UI', label: '微软雅黑', labelEn: 'Microsoft YaHei' },
   { id: 'LXGW WenKai', label: '霞鹜文楷', labelEn: 'LXGW WenKai' },
   { id: 'Cascadia Code', label: 'Cascadia Code', labelEn: 'Cascadia Code' },
 ]);
@@ -91,60 +106,88 @@ export const FONT_STYLE_META = Object.freeze({
   auto: {
     id: 'auto',
     label: '跟随品牌工具',
+    cjkTag: '随品牌切换',
+    cjkTagEn: 'Brand Matched',
     sampleFont: 'inherit',
     desc: '自动匹配所选品牌官方排版（Claude 衬线 / ChatGPT・Cursor・Antigravity 现代无衬线 / Codex 科技风）',
   },
   geist: {
     id: 'geist',
-    label: '极简科技 (Geist)',
+    label: '极简黑体 (Geist)',
+    cjkTag: '思源黑体',
+    cjkTagEn: 'Noto Sans SC',
     sampleFont: GEIST_SANS_STACK,
-    desc: 'Vercel Geist + 思源黑体，极简锐利、数字与英文极度清爽',
+    desc: 'Vercel Geist + 思源黑体，利落工整、现代高对比度黑体观感',
   },
   jakarta: {
     id: 'jakarta',
-    label: '柔和现代 (Jakarta)',
+    label: '纤细等线 (Jakarta)',
+    cjkTag: '等线体',
+    cjkTagEn: 'DengXian',
     sampleFont: JAKARTA_SANS_STACK,
-    desc: 'Plus Jakarta Sans + 思源黑体/等线，圆润亲和的现代工作台观感',
+    desc: 'Plus Jakarta Sans + 等线，笔画纤细舒展、清新现代的工作台观感',
   },
   outfit: {
     id: 'outfit',
-    label: '轻盈几何 (Outfit)',
+    label: '轻盈细黑 (Outfit)',
+    cjkTag: '华文细黑',
+    cjkTagEn: 'STXihei',
     sampleFont: OUTFIT_SANS_STACK,
-    desc: 'Outfit + 华文细黑/思源黑体，轻快通透、视觉负担极低',
+    desc: 'Outfit + 华文细黑，极简通透、低视觉压迫感',
   },
-  editorial: {
-    id: 'editorial',
-    label: '典雅书卷 (Lora)',
-    sampleFont: LORA_SERIF_STACK,
-    desc: 'Lora 优雅衬线 + 思源宋体，适合长文阅读与深度思考',
+  inter: {
+    id: 'inter',
+    label: '经典雅黑 (Inter)',
+    cjkTag: '微软雅黑',
+    cjkTagEn: 'YaHei UI',
+    sampleFont: SANS_FONT_STACK,
+    desc: 'Inter Variable + 微软雅黑，高辨识度经典桌面屏幕排版',
   },
   claude: {
     id: 'claude',
-    label: 'Claude 经典衬线',
+    label: 'Claude 思源宋体',
+    cjkTag: '思源宋体',
+    cjkTagEn: 'Noto Serif SC',
     sampleFont: SERIF_FONT_STACK,
-    desc: 'Noto Serif + 思源宋体全局衬线排版，代码块保持等宽',
+    desc: 'Noto Serif + 思源宋体，清秀锐利的现代书刊衬线风格',
+  },
+  editorial: {
+    id: 'editorial',
+    label: '刊物中宋 (Lora)',
+    cjkTag: '华文中宋',
+    cjkTagEn: 'STZhongsong',
+    sampleFont: LORA_SERIF_STACK,
+    desc: 'Lora + 华文中宋，笔画浑厚沉稳，浓郁的纸质出版刊物气质',
+  },
+  fangsong: {
+    id: 'fangsong',
+    label: '清瘦仿宋 (仿宋)',
+    cjkTag: '华文仿宋',
+    cjkTagEn: 'STFangsong',
+    sampleFont: FANGSONG_FONT_STACK,
+    desc: 'Lora + 华文仿宋，修长劲挺、公文与古籍阅读的独特风骨',
   },
   kaiti: {
     id: 'kaiti',
     label: '温润楷书 (楷体)',
+    cjkTag: '华文楷体',
+    cjkTagEn: 'STKaiti',
     sampleFont: KAITI_FONT_STACK,
-    desc: 'Lora 英文 + 霞鹜文楷 / 华文楷体，温润柔和的中文阅读体验',
-  },
-  inter: {
-    id: 'inter',
-    label: '经典无衬线 (Inter)',
-    sampleFont: SANS_FONT_STACK,
-    desc: 'Inter Variable + 思源黑体，经典中性高可读性界面字体',
+    desc: 'Lora + 霞鹜文楷 / 华文楷体，温润柔和的手写书卷气息',
   },
   mono: {
     id: 'mono',
     label: '开发者等宽 (Fira)',
+    cjkTag: 'Fira 等宽',
+    cjkTagEn: 'Fira Code',
     sampleFont: FIRA_MONO_STACK,
     desc: 'Fira Code / JetBrains Mono 全界面等宽，极客终端风格',
   },
   default: {
     id: 'default',
     label: 'DSH 原生',
+    cjkTag: '系统默认',
+    cjkTagEn: 'System Default',
     sampleFont: 'var(--dsw-font-family, system-ui, sans-serif)',
     desc: '保留 DeepSeek Harness 默认系统字体',
   },
@@ -191,7 +234,7 @@ export const BRAND_PRESET_META = Object.freeze({
     title: 'ChatGPT',
     iconBrand: 'openai',
     accent: '#10a37f',
-    brandFontStyle: 'inter',
+    brandFontStyle: 'jakarta',
     brandFont: OPENAI_SANS_STACK,
     uiFont: OPENAI_SANS_STACK,
     proseFont: OPENAI_SANS_STACK,
@@ -207,7 +250,7 @@ export const BRAND_PRESET_META = Object.freeze({
     title: 'Codex',
     iconBrand: 'openai',
     accent: '#2563eb',
-    brandFontStyle: 'inter',
+    brandFontStyle: 'geist',
     brandFont: CURSOR_SANS_STACK,
     uiFont: CURSOR_SANS_STACK,
     proseFont: CURSOR_SANS_STACK,
@@ -223,7 +266,7 @@ export const BRAND_PRESET_META = Object.freeze({
     title: 'Antigravity',
     iconBrand: 'antigravity',
     accent: '#4285f4',
-    brandFontStyle: 'inter',
+    brandFontStyle: 'outfit',
     brandFont: GOOGLE_SANS_STACK,
     uiFont: GOOGLE_SANS_STACK,
     proseFont: GOOGLE_SANS_STACK,
@@ -231,7 +274,7 @@ export const BRAND_PRESET_META = Object.freeze({
     wordmarkWeight: 500,
     wordmarkTracking: '-0.015em',
     heroGreeting: { zh: '今天想一起创造什么？', en: 'What should we create today?' },
-    desc: '替换为 Antigravity 品牌图标、标题与 Google Sans / Inter 字体',
+    desc: '替换为 Antigravity 品牌图标、标题与 Google Sans / 细黑字体',
   },
   cursor: {
     id: 'cursor',
@@ -239,7 +282,7 @@ export const BRAND_PRESET_META = Object.freeze({
     title: 'Cursor',
     iconBrand: 'cursor',
     accent: '#6366f1',
-    brandFontStyle: 'inter',
+    brandFontStyle: 'geist',
     brandFont: CURSOR_SANS_STACK,
     uiFont: CURSOR_SANS_STACK,
     proseFont: CURSOR_SANS_STACK,
@@ -247,7 +290,7 @@ export const BRAND_PRESET_META = Object.freeze({
     wordmarkWeight: 600,
     wordmarkTracking: '-0.025em',
     heroGreeting: { zh: '规划、搜索、构建一切', en: 'Plan, search, build anything' },
-    desc: '替换为 Cursor 品牌图标、标题与 Inter + JetBrains Mono 字体',
+    desc: '替换为 Cursor 品牌图标、标题与 Geist + JetBrains Mono 字体',
   },
 });
 
@@ -319,6 +362,27 @@ export const BACKGROUND_PRESET_META = Object.freeze({
     light: 'radial-gradient(110% 90% at 18% 14%, rgba(217,119,87,.16) 0%, transparent 56%), radial-gradient(95% 85% at 84% 84%, rgba(180,147,108,.18) 0%, transparent 58%), linear-gradient(150deg, #faf7f2 0%, #f5efe6 55%, #f3ece2 100%)',
     dark: 'radial-gradient(110% 90% at 18% 14%, rgba(217,119,87,.22) 0%, transparent 56%), radial-gradient(95% 85% at 84% 84%, rgba(180,147,108,.18) 0%, transparent 58%), linear-gradient(150deg, #191614 0%, #1e1a16 55%, #181512 100%)',
   },
+  sage: {
+    id: 'sage',
+    label: '松烟青绿',
+    labelEn: 'Misty Sage',
+    light: 'radial-gradient(110% 88% at 16% 16%, rgba(16,185,129,.20) 0%, transparent 56%), radial-gradient(95% 85% at 84% 82%, rgba(132,204,22,.16) 0%, transparent 56%), linear-gradient(150deg, #f3faf6 0%, #eef7f1 55%, #f4f7ef 100%)',
+    dark: 'radial-gradient(110% 88% at 16% 16%, rgba(16,185,129,.26) 0%, transparent 56%), radial-gradient(95% 85% at 84% 82%, rgba(101,163,13,.20) 0%, transparent 56%), linear-gradient(150deg, #0d1714 0%, #111c18 55%, #131b15 100%)',
+  },
+  amber: {
+    id: 'amber',
+    label: '晨曦暖金',
+    labelEn: 'Golden Dawn',
+    light: 'radial-gradient(110% 88% at 22% 12%, rgba(245,158,11,.22) 0%, transparent 56%), radial-gradient(95% 85% at 82% 84%, rgba(217,119,87,.18) 0%, transparent 56%), linear-gradient(150deg, #fffbeb 0%, #fef7e8 55%, #fdf2e9 100%)',
+    dark: 'radial-gradient(110% 88% at 22% 12%, rgba(245,158,11,.26) 0%, transparent 56%), radial-gradient(95% 85% at 82% 84%, rgba(217,119,87,.22) 0%, transparent 56%), linear-gradient(150deg, #1b160e 0%, #201911 55%, #1b1411 100%)',
+  },
+  slate: {
+    id: 'slate',
+    label: '极夜石墨',
+    labelEn: 'Graphite Slate',
+    light: 'radial-gradient(115% 85% at 18% 14%, rgba(71,85,105,.18) 0%, transparent 58%), radial-gradient(95% 85% at 84% 82%, rgba(100,116,139,.16) 0%, transparent 56%), linear-gradient(150deg, #f3f5f8 0%, #eaeef3 55%, #e5e9f0 100%)',
+    dark: 'radial-gradient(115% 85% at 18% 14%, rgba(148,163,184,.16) 0%, transparent 58%), radial-gradient(95% 85% at 84% 82%, rgba(71,85,105,.24) 0%, transparent 56%), linear-gradient(150deg, #0d0f13 0%, #13161c 55%, #0f1217 100%)',
+  },
 });
 
 export const BACKGROUND_PRESET_LIST = Object.freeze(Object.values(BACKGROUND_PRESET_META));
@@ -345,6 +409,7 @@ const STYLE_FONT_MAP = Object.freeze({
   outfit: { ui: OUTFIT_SANS_STACK, prose: OUTFIT_SANS_STACK, code: MONO_FONT_STACK },
   editorial: { ui: LORA_SERIF_STACK, prose: LORA_SERIF_STACK, code: MONO_FONT_STACK },
   claude: { ui: SERIF_FONT_STACK, prose: SERIF_FONT_STACK, code: MONO_FONT_STACK },
+  fangsong: { ui: FANGSONG_FONT_STACK, prose: FANGSONG_FONT_STACK, code: MONO_FONT_STACK },
   kaiti: { ui: KAITI_FONT_STACK, prose: KAITI_FONT_STACK, code: MONO_FONT_STACK },
   inter: { ui: SANS_FONT_STACK, prose: SANS_FONT_STACK, code: MONO_FONT_STACK },
   mono: { ui: FIRA_MONO_STACK, prose: FIRA_MONO_STACK, code: FIRA_MONO_STACK },
@@ -470,11 +535,16 @@ export function resolveBrandIdentity(config) {
   const customTitle = typeof config?.customTitle === 'string' ? config.customTitle.trim() : '';
   const customGreeting = typeof config?.customGreeting === 'string' ? config.customGreeting.trim() : '';
   const customFontFamily = typeof config?.customFontFamily === 'string' ? config.customFontFamily.trim() : '';
+  const rawAccent = typeof config?.accentColor === 'string' ? config.accentColor.trim() : '';
+  const customAccent = /^#[0-9a-fA-F]{6}$/.test(rawAccent) ? rawAccent.toLowerCase() : null;
+  const accent = customAccent ?? preset.accent ?? null;
   const fontProfile = resolveFontProfile(config, preset.id);
   const active = preset.id !== 'deepseek' || customTitle.length > 0 || customGreeting.length > 0;
   return {
     active,
     preset,
+    accent,
+    customAccent,
     iconBrand: preset.iconBrand,
     title: customTitle || preset.title,
     customGreeting,

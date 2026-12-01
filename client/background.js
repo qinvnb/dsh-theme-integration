@@ -95,10 +95,29 @@ export function resolveBackgroundSpec(config, doc) {
   const maskOpacity = Number.isFinite(Number(config?.backgroundMaskOpacity))
     ? Math.max(0, Math.min(95, Math.round(Number(config.backgroundMaskOpacity))))
     : 32;
+  const cardOpacity = Number.isFinite(Number(config?.cardOpacity))
+    ? Math.max(40, Math.min(100, Math.round(Number(config.cardOpacity))))
+    : 82;
+  const cardBlur = Number.isFinite(Number(config?.cardBlur))
+    ? Math.max(0, Math.min(24, Math.round(Number(config.cardBlur))))
+    : 12;
   const regions = parseBackgroundRegions(config?.backgroundRegions);
 
   if (mode === 'none' || regions.length === 0) {
-    return { active: false, mode, fit, opacity, blur, maskColor, maskOpacity, regions, lightCss: null, darkCss: null };
+    return {
+      active: false,
+      mode,
+      fit,
+      opacity,
+      blur,
+      maskColor,
+      maskOpacity,
+      cardOpacity,
+      cardBlur,
+      regions,
+      lightCss: null,
+      darkCss: null,
+    };
   }
   if (mode === 'preset') {
     const preset = BACKGROUND_PRESET_META[config?.backgroundPreset] ?? BACKGROUND_PRESET_META.aurora;
@@ -111,6 +130,8 @@ export function resolveBackgroundSpec(config, doc) {
       blur,
       maskColor,
       maskOpacity,
+      cardOpacity,
+      cardBlur,
       regions,
       lightCss: preset.light,
       darkCss: preset.dark,
@@ -118,7 +139,20 @@ export function resolveBackgroundSpec(config, doc) {
   }
   const source = mode === 'image' ? config?.backgroundImage : config?.backgroundUrl;
   if (!isSafeBackgroundUrl(source)) {
-    return { active: false, mode, fit, opacity, blur, maskColor, maskOpacity, regions, lightCss: null, darkCss: null };
+    return {
+      active: false,
+      mode,
+      fit,
+      opacity,
+      blur,
+      maskColor,
+      maskOpacity,
+      cardOpacity,
+      cardBlur,
+      regions,
+      lightCss: null,
+      darkCss: null,
+    };
   }
   const resolved = resolveHostedUrl(source, doc);
   const bgUrl = `url("${escapeCssUrl(resolved)}")`;
@@ -131,6 +165,8 @@ export function resolveBackgroundSpec(config, doc) {
     blur,
     maskColor,
     maskOpacity,
+    cardOpacity,
+    cardBlur,
     regions,
     lightCss: bgUrl,
     darkCss: bgUrl,
@@ -201,13 +237,27 @@ export function buildBackgroundCss(spec) {
     );
   }
 
-  // Region 4: Cards, settings panels & floating layer-1 surfaces (frosted translucent vs solid)
+  // Region 4: Cards & settings panels — customizable translucency + optional frosted blur.
+  // Crucially, keep popovers & floating menus (model picker, effort slider, cursor usage popups,
+  // native menus/listboxes) opaque by restoring solid --dsw-alias-bg-layer-1 inside them so
+  // underlying chat text never bleeds through interactive overlays.
   if (hasCards) {
+    const cardAlpha = Number((Math.max(40, Math.min(100, spec.cardOpacity ?? 82)) / 100).toFixed(3));
+    const settingsAlpha = Number(Math.max(0.35, cardAlpha - 0.04).toFixed(3));
+    const blurPx = Math.max(0, Math.min(24, Number(spec.cardBlur ?? 12)));
     rules.push(
-      `html[${BG_ACTIVE_ATTR}="true"],html[${BG_ACTIVE_ATTR}="true"] body{--dsw-alias-bg-layer-1:rgba(255,255,255,.72)!important;--dsw-alias-settings-card-fill:rgba(255,255,255,.70)!important}`,
-      `html[${BG_ACTIVE_ATTR}="true"] body[data-ds-dark-theme],html[${BG_ACTIVE_ATTR}="true"] [data-ds-dark-theme]{--dsw-alias-bg-layer-1:rgba(24,26,32,.72)!important;--dsw-alias-settings-card-fill:rgba(24,26,32,.70)!important}`,
+      `html[${BG_ACTIVE_ATTR}="true"],html[${BG_ACTIVE_ATTR}="true"] body{--dsw-alias-bg-layer-1:rgba(255,255,255,${cardAlpha})!important;--dsw-alias-settings-card-fill:rgba(255,255,255,${settingsAlpha})!important}`,
+      `html[${BG_ACTIVE_ATTR}="true"] body[data-ds-dark-theme],html[${BG_ACTIVE_ATTR}="true"] [data-ds-dark-theme]{--dsw-alias-bg-layer-1:rgba(24,26,32,${cardAlpha})!important;--dsw-alias-settings-card-fill:rgba(24,26,32,${settingsAlpha})!important}`,
       `html[${BG_ACTIVE_ATTR}="true"] [data-plugin-panel]{background-color:transparent!important}`,
+      // Protect floating overlays/popovers from becoming see-through
+      `html[${BG_ACTIVE_ATTR}="true"] :is([popover],.ti-popup-panel,.ci-popup-panel,[role="menu"],[role="listbox"]){--dsw-alias-bg-layer-1:#ffffff!important}`,
+      `html[${BG_ACTIVE_ATTR}="true"] body[data-ds-dark-theme] :is([popover],.ti-popup-panel,.ci-popup-panel,[role="menu"],[role="listbox"]),html[${BG_ACTIVE_ATTR}="true"] [data-ds-dark-theme] :is([popover],.ti-popup-panel,.ci-popup-panel,[role="menu"],[role="listbox"]){--dsw-alias-bg-layer-1:#232324!important}`,
     );
+    if (blurPx > 0 && cardAlpha < 1) {
+      rules.push(
+        `html[${BG_ACTIVE_ATTR}="true"] :is(.ti-section,.ti-subcard){backdrop-filter:blur(${blurPx}px) saturate(135%);-webkit-backdrop-filter:blur(${blurPx}px) saturate(135%)}`,
+      );
+    }
   }
 
   return rules.join('\n');

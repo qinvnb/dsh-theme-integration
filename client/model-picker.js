@@ -43,24 +43,25 @@ const pickerStyles = `
 .ti-mp-effort-trigger[data-effort-accent=medium],.ti-mp-effort-trigger[data-effort-accent=high]{color:var(--ti-accent,var(--dsw-alias-state-business-primary,#d97757))}
 .ti-mp-effort-trigger[data-effort-accent=apex]{color:#8b7ad0}
 .ti-mp-chev{width:13px!important;height:13px!important;color:var(--dsw-alias-label-tertiary);flex:none}
-.ti-mp-model-popup>.ti-popup-panel{width:324px;padding:0;overflow:hidden;border:1px solid var(--dsw-alias-border-l1,#e5e7eb);border-radius:13px;background:var(--dsw-alias-bg-layer-1,#ffffff);box-shadow:0 12px 34px rgba(15,23,42,.14),0 2px 8px rgba(15,23,42,.06)}
-.ti-mp-effort-popup>.ti-popup-panel{width:272px;padding:10px 12px 11px;border:1px solid var(--dsw-alias-border-l1,#e5e7eb);border-radius:13px;background:var(--dsw-alias-bg-layer-1,#ffffff);box-shadow:0 12px 34px rgba(15,23,42,.14),0 2px 8px rgba(15,23,42,.06)}
+.ti-mp-model-popup>.ti-popup-panel{width:352px;padding:0;overflow:hidden;border:1px solid var(--dsw-alias-border-l1,#e5e7eb);border-radius:13px;background:var(--dsw-alias-bg-layer-2,#ffffff);box-shadow:0 12px 34px rgba(15,23,42,.14),0 2px 8px rgba(15,23,42,.06)}
+.ti-mp-effort-popup>.ti-popup-panel{width:272px;padding:10px 12px 11px;border:1px solid var(--dsw-alias-border-l1,#e5e7eb);border-radius:13px;background:var(--dsw-alias-bg-layer-2,#ffffff);box-shadow:0 12px 34px rgba(15,23,42,.14),0 2px 8px rgba(15,23,42,.06)}
 body[data-ds-dark-theme] .ti-mp-model-popup>.ti-popup-panel,body[data-ds-dark-theme] .ti-mp-effort-popup>.ti-popup-panel,[data-ds-dark-theme] .ti-mp-model-popup>.ti-popup-panel,[data-ds-dark-theme] .ti-mp-effort-popup>.ti-popup-panel{background:var(--dsw-alias-bg-layer-2,#262628);border-color:var(--dsw-alias-border-l2,#3a3a3d);box-shadow:0 10px 30px rgba(0,0,0,.68),0 2px 8px rgba(0,0,0,.45)}
+.ti-mp-model-popup[data-surface=frosted]>.ti-popup-panel,.ti-mp-effort-popup[data-surface=frosted]>.ti-popup-panel{background:rgba(255,255,255,.90);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%)}
+body[data-ds-dark-theme] .ti-mp-model-popup[data-surface=frosted]>.ti-popup-panel,body[data-ds-dark-theme] .ti-mp-effort-popup[data-surface=frosted]>.ti-popup-panel,[data-ds-dark-theme] .ti-mp-model-popup[data-surface=frosted]>.ti-popup-panel,[data-ds-dark-theme] .ti-mp-effort-popup[data-surface=frosted]>.ti-popup-panel{background:rgba(34,36,42,.88);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%)}
 .ti-mp-menu{display:flex;flex-direction:column;min-width:0;max-height:inherit}
-.ti-mp-head{display:flex;flex-direction:column;gap:6px;padding:8px 8px 6px;border-bottom:1px solid var(--dsw-alias-border-l1,rgba(128,128,128,.14))}
+.ti-mp-head{flex:none;display:flex;flex-direction:column;gap:7px;padding:8px 8px 7px;border-bottom:1px solid var(--dsw-alias-border-l1,rgba(128,128,128,.14))}
 .ti-mp-search-wrap{position:relative;display:flex;align-items:center}
 .ti-mp-search-wrap>.ti-mp-search-icon{position:absolute;left:9px;width:13px;height:13px;color:var(--dsw-alias-label-tertiary);pointer-events:none}
 .ti-mp-search{width:100%;height:32px;box-sizing:border-box;padding:0 28px 0 28px;border:1px solid transparent;border-radius:8px;background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.05));color:var(--dsw-alias-label-primary);font:inherit;font-size:12.5px;outline:none;transition:border-color 120ms ease,background-color 120ms ease}
-.ti-mp-search:focus{border-color:var(--ti-accent,var(--dsw-alias-border-l3));background:var(--dsw-alias-bg-layer-1,#ffffff)}
+.ti-mp-search:focus{border-color:var(--ti-accent,var(--dsw-alias-border-l3));background:var(--dsw-alias-bg-layer-2,#ffffff)}
 body[data-ds-dark-theme] .ti-mp-search:focus{background:var(--dsw-alias-bg-layer-3,#323236)}
 .ti-mp-clear{position:absolute;right:5px;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;padding:0;border:0;border-radius:5px;background:transparent;color:var(--dsw-alias-label-tertiary);cursor:pointer}
 .ti-mp-clear:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.08));color:var(--dsw-alias-label-primary)}
-.ti-mp-pills{display:flex;align-items:center;gap:4px;overflow-x:auto;scrollbar-width:none;padding-bottom:1px}
-.ti-mp-pills::-webkit-scrollbar{display:none}
-.ti-mp-pill{display:inline-flex;align-items:center;gap:4px;flex:none;height:24px;padding:0 8px;border:1px solid transparent;border-radius:999px;background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.04));color:var(--dsw-alias-label-secondary);font:inherit;font-size:11px;font-weight:500;cursor:pointer;transition:background-color 100ms ease,color 100ms ease,border-color 100ms ease}
+.ti-mp-pills{display:flex;flex-wrap:wrap;align-items:center;gap:5px 4px;padding:0 1px}
+.ti-mp-pill{display:inline-flex;align-items:center;gap:4px;flex:none;height:23px;padding:0 8px;border:1px solid transparent;border-radius:999px;background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.04));color:var(--dsw-alias-label-secondary);font:inherit;font-size:11px;line-height:14px;font-weight:500;white-space:nowrap;cursor:pointer;transition:background-color 100ms ease,color 100ms ease,border-color 100ms ease}
 .ti-mp-pill:hover{color:var(--dsw-alias-label-primary)}
 .ti-mp-pill[aria-pressed=true]{border-color:color-mix(in srgb,var(--ti-accent,var(--dsw-alias-state-business-primary,#d97757)) 55%,transparent);background:color-mix(in srgb,var(--ti-accent,var(--dsw-alias-state-business-primary,#d97757)) 12%,transparent);color:var(--dsw-alias-label-primary)}
-.ti-mp-list{display:flex;flex-direction:column;gap:2px;max-height:320px;overflow-y:auto;padding:6px}
+.ti-mp-list{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:2px;max-height:320px;overflow-y:auto;padding:6px}
 .ti-mp-rule{display:flex;align-items:center;gap:6px;margin:6px 6px 3px;flex:none}
 .ti-mp-rule:first-child{margin-top:2px}
 .ti-mp-rule-name{flex:none;font-size:11px;line-height:14px;font-weight:500;color:var(--dsw-alias-label-tertiary,#91888a);letter-spacing:.02em}
@@ -77,7 +78,7 @@ body[data-ds-dark-theme] .ti-mp-search:focus{background:var(--dsw-alias-bg-layer
 .ti-mp-item-desc{font-size:11px;line-height:14px;color:var(--dsw-alias-label-tertiary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ti-mp-item-check{flex:none;color:var(--ti-accent,var(--dsw-alias-state-business-primary,#d97757))}
 .ti-mp-empty{padding:20px 8px;text-align:center;font-size:12px;color:var(--dsw-alias-label-tertiary)}
-.ti-mp-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-top:1px solid var(--dsw-alias-border-l1,rgba(128,128,128,.14));font-size:10.5px;line-height:14px;color:var(--dsw-alias-label-tertiary)}
+.ti-mp-foot{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-top:1px solid var(--dsw-alias-border-l1,rgba(128,128,128,.14));font-size:10.5px;line-height:14px;color:var(--dsw-alias-label-tertiary)}
 .ti-mp-effort{display:flex;flex-direction:column;gap:4px;min-width:0;user-select:none;-webkit-user-select:none}
 .ti-mp-effort-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-width:0}
 .ti-mp-effort-label{font-size:12.5px;line-height:16px;color:var(--dsw-alias-label-secondary)}
@@ -235,6 +236,35 @@ function readUiSessionKey(ctx) {
   return current?.value?.key ?? null;
 }
 
+const DEFAULT_PICKER_PREFS = Object.freeze({
+  surface: 'solid',
+  showVendorPills: true,
+  showDescriptions: true,
+});
+
+function createPickerPrefsStore(initial = DEFAULT_PICKER_PREFS) {
+  let state = initial;
+  const listeners = new Set();
+  return {
+    getSnapshot: () => state,
+    subscribe: fn => {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
+    set(next) {
+      if (
+        state.surface === next.surface &&
+        state.showVendorPills === next.showVendorPills &&
+        state.showDescriptions === next.showDescriptions
+      ) {
+        return;
+      }
+      state = next;
+      for (const fn of [...listeners]) fn();
+    },
+  };
+}
+
 export function ModelPicker({
   ctx,
   sessionId: propSessionId,
@@ -246,9 +276,15 @@ export function ModelPicker({
   locked = false,
   modelDirectories: propModelDirs,
   disabled: propDisabled,
+  prefsStore,
 } = {}) {
   useManagedStyle('model-picker', pickerStyles);
   const locale = useUiLocale(ctx);
+  const pickerPrefs = React.useSyncExternalStore(
+    listener => (typeof prefsStore?.subscribe === 'function' ? prefsStore.subscribe(listener) : () => {}),
+    () => prefsStore?.getSnapshot?.() ?? DEFAULT_PICKER_PREFS,
+    () => prefsStore?.getSnapshot?.() ?? DEFAULT_PICKER_PREFS,
+  );
   const listboxId = React.useId();
   const searchInputRef = React.useRef(null);
   const optionRefs = React.useRef(new Map());
@@ -306,8 +342,10 @@ export function ModelPicker({
     label: VENDOR_LABELS[brand] ?? brand,
     count,
   }));
-  const showVendorPills = vendorPills.length >= 2;
-  const activeVendorFilter = vendorFilter === 'all' || vendorCounts.has(vendorFilter) ? vendorFilter : 'all';
+  const showVendorPills = pickerPrefs.showVendorPills !== false && vendorPills.length >= 2;
+  const showDescriptions = pickerPrefs.showDescriptions !== false;
+  const popupSurface = pickerPrefs.surface === 'frosted' ? 'frosted' : 'solid';
+  const activeVendorFilter = !showVendorPills || vendorFilter === 'all' || vendorCounts.has(vendorFilter) ? (showVendorPills ? vendorFilter : 'all') : 'all';
 
   const keyword = query.trim().toLowerCase();
   const filteredGroups = groups.map(group => {
@@ -438,6 +476,7 @@ export function ModelPicker({
   return h('span', { className: 'ti-mp-seat', 'data-ti-enhanced-model-picker': 'true' },
     h(Popup, {
       className: 'ti-mp-model-popup',
+      surface: popupSurface,
       label: disabledReason
         ? t(locale, 'disabledModelAria', { reason: disabledReason, name: displayName })
         : t(locale, 'selectModelAria', { name: displayName }),
@@ -547,7 +586,7 @@ export function ModelPicker({
                   h('span', { className: 'ti-mp-item-name' }, label),
                   model.fast === true ? h('span', { className: 'ti-mp-item-tag' }, 'Fast') : null,
                   hasReasoning ? h('span', { className: 'ti-mp-item-tag ti-mp-item-tag-reason' }, t(locale, 'reasoningTag')) : null),
-                model.description ? h('span', { className: 'ti-mp-item-desc' }, model.description) : null),
+                showDescriptions && model.description ? h('span', { className: 'ti-mp-item-desc' }, model.description) : null),
               selected ? h(Icon, { name: 'check', size: 14, className: 'ti-mp-item-check' }) : null);
             }),
           ].filter(Boolean))),
@@ -556,6 +595,7 @@ export function ModelPicker({
         h('span', null, t(locale, 'pickerCount', { count: flatOptions.length }))))),
     effortState.efforts.length > 0 && h(Popup, {
       className: 'ti-mp-effort-popup',
+      surface: popupSurface,
       label: disabledReason
         ? t(locale, 'disabledEffortAria', { reason: disabledReason, label: activeEffortLabel })
         : t(locale, 'adjustEffortAria', { label: activeEffortLabel }),
@@ -578,6 +618,7 @@ export function mountModelPicker(ctx) {
     const modelDirs = readService(child, 'modelDirectories');
     if (!slots || typeof modelDirs?.directoryFor !== 'function') return;
 
+    const prefsStore = createPickerPrefsStore();
     let unregisterSlot = null;
     let stopped = false;
 
@@ -601,7 +642,7 @@ export function mountModelPicker(ctx) {
                 select: selection => (available ? Promise.resolve(dir?.select?.(selection)) : Promise.resolve(undefined)),
               };
             },
-          }, props => h(ModelPicker, { ...props, ctx: child, modelDirectories: modelDirs }));
+          }, props => h(ModelPicker, { ...props, ctx: child, modelDirectories: modelDirs, prefsStore }));
         });
       } else if (!enabled && unregisterSlot) {
         unregisterSlot();
@@ -609,7 +650,14 @@ export function mountModelPicker(ctx) {
       }
     };
 
-    const stopWatch = watchThemeConfig(child, cfg => syncEnabled(cfg.enhancedModelPicker));
+    const stopWatch = watchThemeConfig(child, cfg => {
+      prefsStore.set({
+        surface: cfg.pickerSurface === 'frosted' ? 'frosted' : 'solid',
+        showVendorPills: cfg.pickerShowVendorPills !== false,
+        showDescriptions: cfg.pickerShowDescriptions !== false,
+      });
+      syncEnabled(cfg.enhancedModelPicker);
+    });
 
     child.effect?.(() => () => {
       stopped = true;

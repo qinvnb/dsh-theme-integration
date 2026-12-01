@@ -437,18 +437,21 @@ test('model-brands detects brands, resolves per-tool greetings & typography, and
   assert.equal(resolveHeroGreeting(resolveBrandIdentity({ brandPreset: 'antigravity' }), { isZh: true }), '今天想一起创造什么？');
   assert.equal(resolveHeroGreeting(resolveBrandIdentity({ brandPreset: 'cursor' }), { isZh: true }), '规划、搜索、构建一切');
 
-  // Tool-specific auto font resolution, expanded presets & legacy fallback mapping
-  assert.equal(FONT_STYLE_LIST.length, 10);
+  // Tool-specific auto font resolution, expanded presets & differentiated CJK stacks
+  assert.equal(FONT_STYLE_LIST.length, 11);
   const claudeAuto = resolveFontProfile({ fontStyle: 'auto' }, 'claude');
   assert.equal(claudeAuto.effectiveStyle, 'claude');
   assert.match(claudeAuto.brandFont, /DSH Theme Noto Serif/);
   assert.match(claudeAuto.uiFont, /DSH Theme Noto Serif/);
+  assert.match(claudeAuto.uiFont, /Noto Serif SC/);
   assert.match(claudeAuto.codeFont, /DSH Theme JetBrains Mono/);
-  assert.match(resolveFontProfile({ fontStyle: 'geist' }, 'deepseek').uiFont, /DSH Theme Geist/);
-  assert.match(resolveFontProfile({ fontStyle: 'jakarta' }, 'deepseek').uiFont, /DSH Theme Plus Jakarta Sans/);
-  assert.match(resolveFontProfile({ fontStyle: 'outfit' }, 'deepseek').uiFont, /DSH Theme Outfit/);
-  assert.match(resolveFontProfile({ fontStyle: 'editorial' }, 'deepseek').uiFont, /DSH Theme Lora/);
-  assert.match(resolveFontProfile({ fontStyle: 'kaiti' }, 'deepseek').uiFont, /LXGW WenKai/);
+  assert.match(resolveFontProfile({ fontStyle: 'geist' }, 'deepseek').uiFont, /DSH Theme Geist.*Noto Sans SC/);
+  assert.match(resolveFontProfile({ fontStyle: 'jakarta' }, 'deepseek').uiFont, /DSH Theme Plus Jakarta Sans.*DengXian/);
+  assert.match(resolveFontProfile({ fontStyle: 'outfit' }, 'deepseek').uiFont, /DSH Theme Outfit.*STXihei/);
+  assert.match(resolveFontProfile({ fontStyle: 'inter' }, 'deepseek').uiFont, /DSH Theme Inter.*Microsoft YaHei UI/);
+  assert.match(resolveFontProfile({ fontStyle: 'editorial' }, 'deepseek').uiFont, /DSH Theme Lora.*STZhongsong/);
+  assert.match(resolveFontProfile({ fontStyle: 'fangsong' }, 'deepseek').uiFont, /DSH Theme Lora.*STFangsong/);
+  assert.match(resolveFontProfile({ fontStyle: 'kaiti' }, 'deepseek').uiFont, /LXGW WenKai.*STKaiti/);
   assert.match(resolveFontProfile({ fontStyle: 'auto' }, 'chatgpt').brandFont, /OpenAI Sans/);
   assert.match(resolveFontProfile({ fontStyle: 'auto' }, 'antigravity').brandFont, /Google Sans/);
   assert.match(resolveFontProfile({ fontStyle: 'auto' }, 'cursor').brandFont, /DSH Theme Geist/);
@@ -457,6 +460,11 @@ test('model-brands detects brands, resolves per-tool greetings & typography, and
   assert.match(resolveFontProfile({ fontStyle: 'mono' }, 'cursor').uiFont, /DSH Theme Fira Code/);
   assert.match(resolveFontProfile({ fontStyle: 'geist', codeFontStyle: 'fira' }, 'deepseek').codeFont, /DSH Theme Fira Code/);
   assert.equal(resolveFontProfile({ fontStyle: 'default' }, 'claude').proseFont, null);
+
+  // Independent custom accentColor override works even on default DeepSeek brand
+  const accentOnly = resolveBrandIdentity({ brandPreset: 'deepseek', accentColor: '#10a37f' });
+  assert.equal(accentOnly.accent, '#10a37f');
+  assert.equal(buildTypographyCss(accentOnly).includes('--ti-accent:#10a37f'), true);
 
   const eff = resolveEffortState({
     current: { provider: 'cursor', model: 'claude-4.5-sonnet', reasoningEffort: 'high' },
@@ -480,6 +488,9 @@ test('model-brands detects brands, resolves per-tool greetings & typography, and
 test('built client bundle traverses SlotOutlet wrapper, enlarges brand/hero UI, loads bundled fonts, and names everything dsh-theme-integration', async t => {
   const code = await readFile(new URL('./src/client.js', import.meta.url), 'utf8');
   assert.equal(code.includes('--dsw-alias-bg-layer-1'), true);
+  assert.equal(code.includes('.ti-mp-model-popup>.ti-popup-panel{width:352px;padding:0;overflow:hidden;border:1px solid var(--dsw-alias-border-l1,#e5e7eb);border-radius:13px;background:var(--dsw-alias-bg-layer-2,#ffffff)'), true);
+  assert.equal(code.includes('.ti-mp-effort-popup>.ti-popup-panel{width:272px;padding:10px 12px 11px;border:1px solid var(--dsw-alias-border-l1,#e5e7eb);border-radius:13px;background:var(--dsw-alias-bg-layer-2,#ffffff)'), true);
+  assert.equal(code.includes('.ti-mp-pills{display:flex;flex-wrap:wrap;'), true);
   assert.equal(code.includes('--dsw-alias-bg-overlay'), false);
   assert.equal(code.includes('轻量主题'), false);
   assert.equal(code.includes('lite-theme'), false);
@@ -961,6 +972,21 @@ test('built client bundle traverses SlotOutlet wrapper, enlarges brand/hero UI, 
   vendorPills[0].props.onClick(); // reset to All
   enabledPicker = renderModelPicker();
 
+  // Verify Model Picker surface & visibility preferences propagate reactively
+  await scope.mutate([
+    { op: 'set', path: ['pickerSurface'], value: 'frosted' },
+    { op: 'set', path: ['pickerShowVendorPills'], value: false },
+  ]);
+  enabledPicker = renderModelPicker();
+  const frostedDetails = findNodes(enabledPicker, n => n.type === 'details');
+  assert.equal(frostedDetails[0].props['data-surface'], 'frosted');
+  assert.equal(frostedDetails[1].props['data-surface'], 'frosted');
+  assert.equal(findNodes(enabledPicker, n => n.type === 'button' && n.props?.className === 'ti-mp-pill').length, 0);
+  await scope.mutate([
+    { op: 'set', path: ['pickerSurface'], value: 'solid' },
+    { op: 'set', path: ['pickerShowVendorPills'], value: true },
+  ]);
+
   // Disabled picker (e.g. subagent session where available=false) marks Popup triggers disabled
   states = [];
   refs = [];
@@ -1045,7 +1071,7 @@ test('replaceLastOccurrence, upward popup repositioning, and singleton style man
 test('global typography CSS, custom font sanitizer, and custom background mask/regions work accurately', () => {
   assert.equal(sanitizeCustomFontFamily('LXGW WenKai, "PingFang SC"; color:red'), '"LXGW WenKai", "PingFang SC"');
   assert.equal(sanitizeCustomFontFamily('Inter'), 'Inter');
-  assert.equal(BACKGROUND_PRESET_LIST.length, 6);
+  assert.equal(BACKGROUND_PRESET_LIST.length, 9);
 
   const claudeCustomIdentity = resolveBrandIdentity({
     brandPreset: 'claude',
@@ -1105,6 +1131,19 @@ test('global typography CSS, custom font sanitizer, and custom background mask/r
   });
   assert.equal(zeroOpacitySpec.active, true);
   assert.equal(zeroOpacitySpec.opacity, 82);
+
+  // Cards region applies customizable opacity/blur while keeping floating popovers opaque
+  const cardsSpec = resolveBackgroundSpec({
+    backgroundMode: 'preset',
+    backgroundPreset: 'paper',
+    backgroundRegions: 'main,sidebar,cards',
+    cardOpacity: 85,
+    cardBlur: 14,
+  });
+  const cardsCss = buildBackgroundCss(cardsSpec);
+  assert.equal(cardsCss.includes('--dsw-alias-bg-layer-1:rgba(255,255,255,0.85)!important'), true);
+  assert.equal(cardsCss.includes('backdrop-filter:blur(14px)'), true);
+  assert.equal(cardsCss.includes(':is([popover],.ti-popup-panel,.ci-popup-panel,[role="menu"],[role="listbox"]){--dsw-alias-bg-layer-1:#ffffff!important}'), true);
 
   // Empty regions disables active background cleanly
   const emptyRegionsSpec = resolveBackgroundSpec({

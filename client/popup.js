@@ -56,11 +56,13 @@ const styles = `
 .ti-popup[data-disabled=true]>summary:hover{background:transparent}
 .ti-popup>summary:focus-visible{outline:2px solid var(--ti-accent,var(--dsw-alias-state-business-primary));outline-offset:2px}
 .ti-popup>summary svg{flex:none}
-.ti-popup-panel{position:fixed;inset:auto;margin:0;z-index:1100;width:300px;max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);overflow:auto;box-sizing:border-box;padding:10px;border:1px solid var(--dsw-alias-border-l1,#e5e7eb);border-radius:12px;background:var(--dsw-alias-bg-layer-1,#ffffff);color:var(--dsw-alias-label-primary,#161616);box-shadow:0 10px 32px rgba(15,23,42,.12),0 2px 8px rgba(15,23,42,.06);font-size:13px;line-height:20px;text-align:left}
+.ti-popup-panel{position:fixed;inset:auto;margin:0;z-index:1100;width:300px;max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);overflow:auto;box-sizing:border-box;padding:10px;border:1px solid var(--dsw-alias-border-l1,#e5e7eb);border-radius:12px;background:var(--dsw-alias-bg-layer-2,#ffffff);color:var(--dsw-alias-label-primary,#161616);box-shadow:0 10px 32px rgba(15,23,42,.12),0 2px 8px rgba(15,23,42,.06);font-size:13px;line-height:20px;text-align:left}
 body[data-ds-dark-theme] .ti-popup-panel,[data-ds-dark-theme] .ti-popup-panel{background:var(--dsw-alias-bg-layer-2,#262628);border-color:var(--dsw-alias-border-l2,#3a3a3d);box-shadow:0 8px 28px rgba(0,0,0,.65),0 2px 8px rgba(0,0,0,.45)}
+.ti-popup[data-surface=frosted]>.ti-popup-panel{background:rgba(255,255,255,.90);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%)}
+body[data-ds-dark-theme] .ti-popup[data-surface=frosted]>.ti-popup-panel,[data-ds-dark-theme] .ti-popup[data-surface=frosted]>.ti-popup-panel{background:rgba(34,36,42,.88);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%)}
 `;
 
-export function Popup({ label, title, trigger, children, className, disabled = false, onOpenChange }) {
+export function Popup({ label, title, trigger, children, className, surface = 'solid', disabled = false, onOpenChange }) {
   useManagedStyle('popup', styles);
   const root = React.useRef(null);
   const onOpenChangeRef = React.useRef(onOpenChange);
@@ -128,6 +130,7 @@ export function Popup({ label, title, trigger, children, className, disabled = f
     ref: root,
     className: className ? 'ti-popup ' + className : 'ti-popup',
     name: 'dsh-theme-integration-popup',
+    'data-surface': surface === 'frosted' ? 'frosted' : 'solid',
     'data-disabled': disabled ? 'true' : undefined,
   },
   h('summary', {

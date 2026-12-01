@@ -4,6 +4,7 @@ export const DEFAULT_THEME_CONFIG = Object.freeze({
   brandPreset: 'deepseek',
   customTitle: '',
   customGreeting: '',
+  accentColor: 'auto',
   fontStyle: 'auto',
   customFontFamily: '',
   customFontFile: '',
@@ -21,7 +22,12 @@ export const DEFAULT_THEME_CONFIG = Object.freeze({
   backgroundMaskColor: 'auto',
   backgroundMaskOpacity: 32,
   backgroundRegions: ALL_BACKGROUND_REGIONS.join(','),
+  cardOpacity: 82,
+  cardBlur: 12,
   enhancedModelPicker: true,
+  pickerSurface: 'solid',
+  pickerShowVendorPills: true,
+  pickerShowDescriptions: true,
 });
 
 const VALID_BG_MODES = new Set(['none', 'preset', 'image', 'url']);
@@ -29,6 +35,7 @@ const VALID_BG_FITS = new Set(['cover', 'contain', 'tile']);
 const VALID_BG_MASK_MODES = new Set(['auto', 'dark', 'light', 'accent']);
 const VALID_CODE_FONT_STYLES = new Set(['auto', 'jetbrains', 'fira', 'cascadia', 'inherit']);
 const VALID_FONT_WEIGHTS = new Set([0, 300, 350, 400, 500, 600]);
+const VALID_PICKER_SURFACES = new Set(['solid', 'frosted']);
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 const CUSTOM_FONT_URL_RE = /^\/dsh-theme-integration\/fonts\/custom\/[a-f0-9-]{36}\.(woff2|ttf|otf)$/;
 
@@ -44,6 +51,14 @@ export function normalizeMaskColor(raw) {
   if (VALID_BG_MASK_MODES.has(trimmed)) return trimmed;
   if (HEX_COLOR_RE.test(trimmed)) return trimmed.toLowerCase();
   return DEFAULT_THEME_CONFIG.backgroundMaskColor;
+}
+
+export function normalizeAccentColor(raw) {
+  if (typeof raw !== 'string') return DEFAULT_THEME_CONFIG.accentColor;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed === 'auto') return 'auto';
+  if (HEX_COLOR_RE.test(trimmed)) return trimmed.toLowerCase();
+  return DEFAULT_THEME_CONFIG.accentColor;
 }
 
 export function isSafeCustomFontUrl(raw) {
@@ -85,6 +100,7 @@ export function normalizeThemeConfig(value) {
     : DEFAULT_THEME_CONFIG.brandPreset;
   const customTitle = typeof value?.customTitle === 'string' ? value.customTitle : '';
   const customGreeting = typeof value?.customGreeting === 'string' ? value.customGreeting : '';
+  const accentColor = normalizeAccentColor(value?.accentColor);
   const fontStyle = typeof value?.fontStyle === 'string' && value.fontStyle
     ? value.fontStyle
     : DEFAULT_THEME_CONFIG.fontStyle;
@@ -124,11 +140,19 @@ export function normalizeThemeConfig(value) {
   const backgroundRegions = value?.backgroundRegions === undefined
     ? DEFAULT_THEME_CONFIG.backgroundRegions
     : serializeBackgroundRegions(value.backgroundRegions);
+  const cardOpacity = clampNumber(value?.cardOpacity, 40, 100, DEFAULT_THEME_CONFIG.cardOpacity);
+  const cardBlur = clampNumber(value?.cardBlur, 0, 24, DEFAULT_THEME_CONFIG.cardBlur);
   const enhancedModelPicker = value?.enhancedModelPicker !== false;
+  const pickerSurface = VALID_PICKER_SURFACES.has(value?.pickerSurface)
+    ? value.pickerSurface
+    : DEFAULT_THEME_CONFIG.pickerSurface;
+  const pickerShowVendorPills = value?.pickerShowVendorPills !== false;
+  const pickerShowDescriptions = value?.pickerShowDescriptions !== false;
   return {
     brandPreset,
     customTitle,
     customGreeting,
+    accentColor,
     fontStyle,
     customFontFamily,
     customFontFile,
@@ -146,7 +170,12 @@ export function normalizeThemeConfig(value) {
     backgroundMaskColor,
     backgroundMaskOpacity,
     backgroundRegions,
+    cardOpacity,
+    cardBlur,
     enhancedModelPicker,
+    pickerSurface,
+    pickerShowVendorPills,
+    pickerShowDescriptions,
   };
 }
 

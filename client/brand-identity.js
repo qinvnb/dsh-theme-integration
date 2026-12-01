@@ -112,7 +112,8 @@ export function buildTypographyCss(identity, doc) {
     (fontProfile.fontSize ?? 0) > 0 ||
     (fontProfile.fontLineHeight ?? 0) > 0 ||
     (fontProfile.fontWeight ?? 0) > 0;
-  const hasAccentOverride = Boolean(preset.accent);
+  const effectiveAccent = identity.accent ?? preset.accent ?? null;
+  const hasAccentOverride = Boolean(effectiveAccent);
 
   if (active) {
     rules.push(
@@ -133,8 +134,8 @@ export function buildTypographyCss(identity, doc) {
       `--ti-brand-weight:${preset.wordmarkWeight ?? 500}`,
       `--ti-brand-tracking:${preset.wordmarkTracking ?? '-0.015em'}`,
     ];
-    if (preset.accent) {
-      rootDecls.push(`--ti-accent:${preset.accent}`);
+    if (effectiveAccent) {
+      rootDecls.push(`--ti-accent:${effectiveAccent}`);
     }
     if (fontProfile.uiFont) {
       rootDecls.push(`--ti-font-ui:${fontProfile.uiFont}`);
@@ -228,6 +229,7 @@ function createIdentityStore(initial) {
     set(next) {
       if (
         state.active === next.active &&
+        state.accent === next.accent &&
         state.iconBrand === next.iconBrand &&
         state.title === next.title &&
         state.customGreeting === next.customGreeting &&

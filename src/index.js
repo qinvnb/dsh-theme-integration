@@ -8,11 +8,12 @@ import z from '@deepseek-ai/schemastery';
 export const name = 'theme-integration';
 
 export const BRAND_PRESETS = ['deepseek', 'claude', 'chatgpt', 'codex', 'antigravity', 'cursor'];
-export const FONT_STYLES = ['auto', 'geist', 'jakarta', 'outfit', 'editorial', 'claude', 'kaiti', 'inter', 'mono', 'default'];
+export const FONT_STYLES = ['auto', 'geist', 'jakarta', 'outfit', 'editorial', 'claude', 'fangsong', 'kaiti', 'inter', 'mono', 'default'];
 export const CODE_FONT_STYLES = ['auto', 'jetbrains', 'fira', 'cascadia', 'inherit'];
 export const BACKGROUND_MODES = ['none', 'preset', 'image', 'url'];
-export const BACKGROUND_PRESETS = ['aurora', 'sunset', 'ocean', 'mist', 'midnight', 'paper'];
+export const BACKGROUND_PRESETS = ['aurora', 'sunset', 'ocean', 'mist', 'midnight', 'paper', 'sage', 'amber', 'slate'];
 export const BACKGROUND_FITS = ['cover', 'contain', 'tile'];
+export const PICKER_SURFACES = ['solid', 'frosted'];
 
 const FONT_ROUTE_PREFIX = '/dsh-theme-integration/fonts';
 const BG_ROUTE_PREFIX = '/dsh-theme-integration/bg';
@@ -52,6 +53,7 @@ export const Config = z.object({
   brandPreset: z.union(BRAND_PRESETS.map(id => z.const(id))).default('deepseek').volatile(),
   customTitle: z.string().default('').volatile(),
   customGreeting: z.string().default('').volatile(),
+  accentColor: z.string().default('auto').volatile(),
   fontStyle: z.union(FONT_STYLES.map(id => z.const(id))).default('auto').volatile(),
   customFontFamily: z.string().default('').volatile(),
   customFontFile: z.string().default('').volatile(),
@@ -69,7 +71,12 @@ export const Config = z.object({
   backgroundMaskColor: z.string().default('auto').volatile(),
   backgroundMaskOpacity: z.number().default(32).volatile(),
   backgroundRegions: z.string().default('main,sidebar,rightPanel,cards').volatile(),
+  cardOpacity: z.number().default(82).volatile(),
+  cardBlur: z.number().default(12).volatile(),
   enhancedModelPicker: z.boolean().default(true).volatile(),
+  pickerSurface: z.union(PICKER_SURFACES.map(id => z.const(id))).default('solid').volatile(),
+  pickerShowVendorPills: z.boolean().default(true).volatile(),
+  pickerShowDescriptions: z.boolean().default(true).volatile(),
 });
 
 export function detectImageExtension(buffer) {

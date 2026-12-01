@@ -87,26 +87,38 @@ var BRAND_COLORS = {
   antigravity: "#4285f4",
   generic: "currentColor"
 };
-var SERIF_FONT_STACK = '"DSH Theme Noto Serif","Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",Georgia,serif';
-var LORA_SERIF_STACK = '"DSH Theme Lora","Noto Serif SC","Source Han Serif SC","Songti SC","STSong",Georgia,serif';
-var KAITI_FONT_STACK = '"DSH Theme Lora","LXGW WenKai","LXGW WenKai Screen","STKaiti","KaiTi","Kaiti SC","BiauKai",Georgia,serif';
+var ACCENT_COLOR_PRESETS = Object.freeze([
+  { id: "auto", hex: null, label: "\u8DDF\u968F\u54C1\u724C", labelEn: "Match Brand" },
+  { id: "#d97757", hex: "#d97757", label: "\u6696\u9676\u6A59", labelEn: "Terracotta" },
+  { id: "#4d6bfe", hex: "#4d6bfe", label: "\u6DF1\u6D77\u84DD", labelEn: "Cobalt" },
+  { id: "#10a37f", hex: "#10a37f", label: "\u7FE1\u7FE0\u7EFF", labelEn: "Emerald" },
+  { id: "#6366f1", hex: "#6366f1", label: "\u661F\u591C\u975B", labelEn: "Indigo" },
+  { id: "#e11d48", hex: "#e11d48", label: "\u7EEF\u7EA2\u73AB", labelEn: "Crimson" },
+  { id: "#d97706", hex: "#d97706", label: "\u7425\u73C0\u91D1", labelEn: "Amber" }
+]);
 var GEIST_SANS_STACK = '"DSH Theme Geist","Noto Sans SC","Source Han Sans SC","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif';
-var JAKARTA_SANS_STACK = '"DSH Theme Plus Jakarta Sans","Noto Sans SC","DengXian","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif';
-var OUTFIT_SANS_STACK = '"DSH Theme Outfit","STXihei","Noto Sans SC","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif';
-var SANS_FONT_STACK = '"DSH Theme Inter","Noto Sans SC","Source Han Sans SC","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif';
-var OPENAI_SANS_STACK = '"OpenAI Sans","S\xF6hne","DSH Theme Plus Jakarta Sans","DSH Theme Inter","Noto Sans SC","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif';
-var GOOGLE_SANS_STACK = '"Google Sans","Product Sans","DSH Theme Outfit","DSH Theme Inter","Noto Sans SC","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif';
+var JAKARTA_SANS_STACK = '"DSH Theme Plus Jakarta Sans","DengXian","PingFang SC","Noto Sans SC","Microsoft YaHei UI",sans-serif';
+var OUTFIT_SANS_STACK = '"DSH Theme Outfit","STXihei","PingFang SC","Noto Sans SC","Microsoft YaHei UI",sans-serif';
+var SANS_FONT_STACK = '"DSH Theme Inter","Microsoft YaHei UI","Microsoft YaHei","PingFang SC","Noto Sans SC",system-ui,sans-serif';
+var SERIF_FONT_STACK = '"DSH Theme Noto Serif","Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",Georgia,serif';
+var LORA_SERIF_STACK = '"DSH Theme Lora","STZhongsong","Songti SC","STSong","Noto Serif SC","SimSun",Georgia,serif';
+var FANGSONG_FONT_STACK = '"DSH Theme Lora","STFangsong","FangSong","FangSong_GB2312","STSong","Noto Serif SC",Georgia,serif';
+var KAITI_FONT_STACK = '"DSH Theme Lora","LXGW WenKai","LXGW WenKai Screen","STKaiti","KaiTi","Kaiti SC","BiauKai",Georgia,serif';
+var OPENAI_SANS_STACK = '"OpenAI Sans","S\xF6hne","DSH Theme Plus Jakarta Sans","DengXian","Noto Sans SC","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif';
+var GOOGLE_SANS_STACK = '"Google Sans","Product Sans","DSH Theme Outfit","STXihei","Noto Sans SC","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif';
 var CURSOR_SANS_STACK = '"DSH Theme Geist","DSH Theme Inter","SF Pro Text","Segoe UI Variable","Noto Sans SC","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif';
 var MONO_FONT_STACK = '"DSH Theme JetBrains Mono","Cascadia Mono","Consolas","Noto Sans SC","Microsoft YaHei UI",ui-monospace,monospace';
-var FIRA_MONO_STACK = '"DSH Theme Fira Code","DSH Theme JetBrains Mono","Cascadia Code","Consolas","Noto Sans SC",ui-monospace,monospace';
+var FIRA_MONO_STACK = '"DSH Theme Fira Code","DSH Theme JetBrains Mono","Cascadia Code","Consolas","DengXian","Noto Sans SC",ui-monospace,monospace';
 var CASCADIA_MONO_STACK = '"Cascadia Code","Cascadia Mono","DSH Theme JetBrains Mono","Consolas","Noto Sans SC",ui-monospace,monospace';
 var QUICK_SYSTEM_FONTS = Object.freeze([
   { id: "Noto Sans SC", label: "\u601D\u6E90\u9ED1\u4F53", labelEn: "Noto Sans SC" },
   { id: "Noto Serif SC", label: "\u601D\u6E90\u5B8B\u4F53", labelEn: "Noto Serif SC" },
   { id: "DengXian", label: "\u7B49\u7EBF", labelEn: "DengXian" },
   { id: "STXihei", label: "\u534E\u6587\u7EC6\u9ED1", labelEn: "STXihei" },
-  { id: "STKaiti", label: "\u534E\u6587\u6977\u4F53", labelEn: "STKaiti" },
+  { id: "STZhongsong", label: "\u534E\u6587\u4E2D\u5B8B", labelEn: "STZhongsong" },
   { id: "STFangsong", label: "\u534E\u6587\u4EFF\u5B8B", labelEn: "STFangsong" },
+  { id: "STKaiti", label: "\u534E\u6587\u6977\u4F53", labelEn: "STKaiti" },
+  { id: "Microsoft YaHei UI", label: "\u5FAE\u8F6F\u96C5\u9ED1", labelEn: "Microsoft YaHei" },
   { id: "LXGW WenKai", label: "\u971E\u9E5C\u6587\u6977", labelEn: "LXGW WenKai" },
   { id: "Cascadia Code", label: "Cascadia Code", labelEn: "Cascadia Code" }
 ]);
@@ -122,60 +134,88 @@ var FONT_STYLE_META = Object.freeze({
   auto: {
     id: "auto",
     label: "\u8DDF\u968F\u54C1\u724C\u5DE5\u5177",
+    cjkTag: "\u968F\u54C1\u724C\u5207\u6362",
+    cjkTagEn: "Brand Matched",
     sampleFont: "inherit",
     desc: "\u81EA\u52A8\u5339\u914D\u6240\u9009\u54C1\u724C\u5B98\u65B9\u6392\u7248\uFF08Claude \u886C\u7EBF / ChatGPT\u30FBCursor\u30FBAntigravity \u73B0\u4EE3\u65E0\u886C\u7EBF / Codex \u79D1\u6280\u98CE\uFF09"
   },
   geist: {
     id: "geist",
-    label: "\u6781\u7B80\u79D1\u6280 (Geist)",
+    label: "\u6781\u7B80\u9ED1\u4F53 (Geist)",
+    cjkTag: "\u601D\u6E90\u9ED1\u4F53",
+    cjkTagEn: "Noto Sans SC",
     sampleFont: GEIST_SANS_STACK,
-    desc: "Vercel Geist + \u601D\u6E90\u9ED1\u4F53\uFF0C\u6781\u7B80\u9510\u5229\u3001\u6570\u5B57\u4E0E\u82F1\u6587\u6781\u5EA6\u6E05\u723D"
+    desc: "Vercel Geist + \u601D\u6E90\u9ED1\u4F53\uFF0C\u5229\u843D\u5DE5\u6574\u3001\u73B0\u4EE3\u9AD8\u5BF9\u6BD4\u5EA6\u9ED1\u4F53\u89C2\u611F"
   },
   jakarta: {
     id: "jakarta",
-    label: "\u67D4\u548C\u73B0\u4EE3 (Jakarta)",
+    label: "\u7EA4\u7EC6\u7B49\u7EBF (Jakarta)",
+    cjkTag: "\u7B49\u7EBF\u4F53",
+    cjkTagEn: "DengXian",
     sampleFont: JAKARTA_SANS_STACK,
-    desc: "Plus Jakarta Sans + \u601D\u6E90\u9ED1\u4F53/\u7B49\u7EBF\uFF0C\u5706\u6DA6\u4EB2\u548C\u7684\u73B0\u4EE3\u5DE5\u4F5C\u53F0\u89C2\u611F"
+    desc: "Plus Jakarta Sans + \u7B49\u7EBF\uFF0C\u7B14\u753B\u7EA4\u7EC6\u8212\u5C55\u3001\u6E05\u65B0\u73B0\u4EE3\u7684\u5DE5\u4F5C\u53F0\u89C2\u611F"
   },
   outfit: {
     id: "outfit",
-    label: "\u8F7B\u76C8\u51E0\u4F55 (Outfit)",
+    label: "\u8F7B\u76C8\u7EC6\u9ED1 (Outfit)",
+    cjkTag: "\u534E\u6587\u7EC6\u9ED1",
+    cjkTagEn: "STXihei",
     sampleFont: OUTFIT_SANS_STACK,
-    desc: "Outfit + \u534E\u6587\u7EC6\u9ED1/\u601D\u6E90\u9ED1\u4F53\uFF0C\u8F7B\u5FEB\u901A\u900F\u3001\u89C6\u89C9\u8D1F\u62C5\u6781\u4F4E"
+    desc: "Outfit + \u534E\u6587\u7EC6\u9ED1\uFF0C\u6781\u7B80\u901A\u900F\u3001\u4F4E\u89C6\u89C9\u538B\u8FEB\u611F"
   },
-  editorial: {
-    id: "editorial",
-    label: "\u5178\u96C5\u4E66\u5377 (Lora)",
-    sampleFont: LORA_SERIF_STACK,
-    desc: "Lora \u4F18\u96C5\u886C\u7EBF + \u601D\u6E90\u5B8B\u4F53\uFF0C\u9002\u5408\u957F\u6587\u9605\u8BFB\u4E0E\u6DF1\u5EA6\u601D\u8003"
+  inter: {
+    id: "inter",
+    label: "\u7ECF\u5178\u96C5\u9ED1 (Inter)",
+    cjkTag: "\u5FAE\u8F6F\u96C5\u9ED1",
+    cjkTagEn: "YaHei UI",
+    sampleFont: SANS_FONT_STACK,
+    desc: "Inter Variable + \u5FAE\u8F6F\u96C5\u9ED1\uFF0C\u9AD8\u8FA8\u8BC6\u5EA6\u7ECF\u5178\u684C\u9762\u5C4F\u5E55\u6392\u7248"
   },
   claude: {
     id: "claude",
-    label: "Claude \u7ECF\u5178\u886C\u7EBF",
+    label: "Claude \u601D\u6E90\u5B8B\u4F53",
+    cjkTag: "\u601D\u6E90\u5B8B\u4F53",
+    cjkTagEn: "Noto Serif SC",
     sampleFont: SERIF_FONT_STACK,
-    desc: "Noto Serif + \u601D\u6E90\u5B8B\u4F53\u5168\u5C40\u886C\u7EBF\u6392\u7248\uFF0C\u4EE3\u7801\u5757\u4FDD\u6301\u7B49\u5BBD"
+    desc: "Noto Serif + \u601D\u6E90\u5B8B\u4F53\uFF0C\u6E05\u79C0\u9510\u5229\u7684\u73B0\u4EE3\u4E66\u520A\u886C\u7EBF\u98CE\u683C"
+  },
+  editorial: {
+    id: "editorial",
+    label: "\u520A\u7269\u4E2D\u5B8B (Lora)",
+    cjkTag: "\u534E\u6587\u4E2D\u5B8B",
+    cjkTagEn: "STZhongsong",
+    sampleFont: LORA_SERIF_STACK,
+    desc: "Lora + \u534E\u6587\u4E2D\u5B8B\uFF0C\u7B14\u753B\u6D51\u539A\u6C89\u7A33\uFF0C\u6D53\u90C1\u7684\u7EB8\u8D28\u51FA\u7248\u520A\u7269\u6C14\u8D28"
+  },
+  fangsong: {
+    id: "fangsong",
+    label: "\u6E05\u7626\u4EFF\u5B8B (\u4EFF\u5B8B)",
+    cjkTag: "\u534E\u6587\u4EFF\u5B8B",
+    cjkTagEn: "STFangsong",
+    sampleFont: FANGSONG_FONT_STACK,
+    desc: "Lora + \u534E\u6587\u4EFF\u5B8B\uFF0C\u4FEE\u957F\u52B2\u633A\u3001\u516C\u6587\u4E0E\u53E4\u7C4D\u9605\u8BFB\u7684\u72EC\u7279\u98CE\u9AA8"
   },
   kaiti: {
     id: "kaiti",
     label: "\u6E29\u6DA6\u6977\u4E66 (\u6977\u4F53)",
+    cjkTag: "\u534E\u6587\u6977\u4F53",
+    cjkTagEn: "STKaiti",
     sampleFont: KAITI_FONT_STACK,
-    desc: "Lora \u82F1\u6587 + \u971E\u9E5C\u6587\u6977 / \u534E\u6587\u6977\u4F53\uFF0C\u6E29\u6DA6\u67D4\u548C\u7684\u4E2D\u6587\u9605\u8BFB\u4F53\u9A8C"
-  },
-  inter: {
-    id: "inter",
-    label: "\u7ECF\u5178\u65E0\u886C\u7EBF (Inter)",
-    sampleFont: SANS_FONT_STACK,
-    desc: "Inter Variable + \u601D\u6E90\u9ED1\u4F53\uFF0C\u7ECF\u5178\u4E2D\u6027\u9AD8\u53EF\u8BFB\u6027\u754C\u9762\u5B57\u4F53"
+    desc: "Lora + \u971E\u9E5C\u6587\u6977 / \u534E\u6587\u6977\u4F53\uFF0C\u6E29\u6DA6\u67D4\u548C\u7684\u624B\u5199\u4E66\u5377\u6C14\u606F"
   },
   mono: {
     id: "mono",
     label: "\u5F00\u53D1\u8005\u7B49\u5BBD (Fira)",
+    cjkTag: "Fira \u7B49\u5BBD",
+    cjkTagEn: "Fira Code",
     sampleFont: FIRA_MONO_STACK,
     desc: "Fira Code / JetBrains Mono \u5168\u754C\u9762\u7B49\u5BBD\uFF0C\u6781\u5BA2\u7EC8\u7AEF\u98CE\u683C"
   },
   default: {
     id: "default",
     label: "DSH \u539F\u751F",
+    cjkTag: "\u7CFB\u7EDF\u9ED8\u8BA4",
+    cjkTagEn: "System Default",
     sampleFont: "var(--dsw-font-family, system-ui, sans-serif)",
     desc: "\u4FDD\u7559 DeepSeek Harness \u9ED8\u8BA4\u7CFB\u7EDF\u5B57\u4F53"
   }
@@ -220,7 +260,7 @@ var BRAND_PRESET_META = Object.freeze({
     title: "ChatGPT",
     iconBrand: "openai",
     accent: "#10a37f",
-    brandFontStyle: "inter",
+    brandFontStyle: "jakarta",
     brandFont: OPENAI_SANS_STACK,
     uiFont: OPENAI_SANS_STACK,
     proseFont: OPENAI_SANS_STACK,
@@ -236,7 +276,7 @@ var BRAND_PRESET_META = Object.freeze({
     title: "Codex",
     iconBrand: "openai",
     accent: "#2563eb",
-    brandFontStyle: "inter",
+    brandFontStyle: "geist",
     brandFont: CURSOR_SANS_STACK,
     uiFont: CURSOR_SANS_STACK,
     proseFont: CURSOR_SANS_STACK,
@@ -252,7 +292,7 @@ var BRAND_PRESET_META = Object.freeze({
     title: "Antigravity",
     iconBrand: "antigravity",
     accent: "#4285f4",
-    brandFontStyle: "inter",
+    brandFontStyle: "outfit",
     brandFont: GOOGLE_SANS_STACK,
     uiFont: GOOGLE_SANS_STACK,
     proseFont: GOOGLE_SANS_STACK,
@@ -260,7 +300,7 @@ var BRAND_PRESET_META = Object.freeze({
     wordmarkWeight: 500,
     wordmarkTracking: "-0.015em",
     heroGreeting: { zh: "\u4ECA\u5929\u60F3\u4E00\u8D77\u521B\u9020\u4EC0\u4E48\uFF1F", en: "What should we create today?" },
-    desc: "\u66FF\u6362\u4E3A Antigravity \u54C1\u724C\u56FE\u6807\u3001\u6807\u9898\u4E0E Google Sans / Inter \u5B57\u4F53"
+    desc: "\u66FF\u6362\u4E3A Antigravity \u54C1\u724C\u56FE\u6807\u3001\u6807\u9898\u4E0E Google Sans / \u7EC6\u9ED1\u5B57\u4F53"
   },
   cursor: {
     id: "cursor",
@@ -268,7 +308,7 @@ var BRAND_PRESET_META = Object.freeze({
     title: "Cursor",
     iconBrand: "cursor",
     accent: "#6366f1",
-    brandFontStyle: "inter",
+    brandFontStyle: "geist",
     brandFont: CURSOR_SANS_STACK,
     uiFont: CURSOR_SANS_STACK,
     proseFont: CURSOR_SANS_STACK,
@@ -276,7 +316,7 @@ var BRAND_PRESET_META = Object.freeze({
     wordmarkWeight: 600,
     wordmarkTracking: "-0.025em",
     heroGreeting: { zh: "\u89C4\u5212\u3001\u641C\u7D22\u3001\u6784\u5EFA\u4E00\u5207", en: "Plan, search, build anything" },
-    desc: "\u66FF\u6362\u4E3A Cursor \u54C1\u724C\u56FE\u6807\u3001\u6807\u9898\u4E0E Inter + JetBrains Mono \u5B57\u4F53"
+    desc: "\u66FF\u6362\u4E3A Cursor \u54C1\u724C\u56FE\u6807\u3001\u6807\u9898\u4E0E Geist + JetBrains Mono \u5B57\u4F53"
   }
 });
 var BRAND_PRESET_LIST = Object.freeze(Object.values(BRAND_PRESET_META));
@@ -342,6 +382,27 @@ var BACKGROUND_PRESET_META = Object.freeze({
     labelEn: "Warm Paper",
     light: "radial-gradient(110% 90% at 18% 14%, rgba(217,119,87,.16) 0%, transparent 56%), radial-gradient(95% 85% at 84% 84%, rgba(180,147,108,.18) 0%, transparent 58%), linear-gradient(150deg, #faf7f2 0%, #f5efe6 55%, #f3ece2 100%)",
     dark: "radial-gradient(110% 90% at 18% 14%, rgba(217,119,87,.22) 0%, transparent 56%), radial-gradient(95% 85% at 84% 84%, rgba(180,147,108,.18) 0%, transparent 58%), linear-gradient(150deg, #191614 0%, #1e1a16 55%, #181512 100%)"
+  },
+  sage: {
+    id: "sage",
+    label: "\u677E\u70DF\u9752\u7EFF",
+    labelEn: "Misty Sage",
+    light: "radial-gradient(110% 88% at 16% 16%, rgba(16,185,129,.20) 0%, transparent 56%), radial-gradient(95% 85% at 84% 82%, rgba(132,204,22,.16) 0%, transparent 56%), linear-gradient(150deg, #f3faf6 0%, #eef7f1 55%, #f4f7ef 100%)",
+    dark: "radial-gradient(110% 88% at 16% 16%, rgba(16,185,129,.26) 0%, transparent 56%), radial-gradient(95% 85% at 84% 82%, rgba(101,163,13,.20) 0%, transparent 56%), linear-gradient(150deg, #0d1714 0%, #111c18 55%, #131b15 100%)"
+  },
+  amber: {
+    id: "amber",
+    label: "\u6668\u66E6\u6696\u91D1",
+    labelEn: "Golden Dawn",
+    light: "radial-gradient(110% 88% at 22% 12%, rgba(245,158,11,.22) 0%, transparent 56%), radial-gradient(95% 85% at 82% 84%, rgba(217,119,87,.18) 0%, transparent 56%), linear-gradient(150deg, #fffbeb 0%, #fef7e8 55%, #fdf2e9 100%)",
+    dark: "radial-gradient(110% 88% at 22% 12%, rgba(245,158,11,.26) 0%, transparent 56%), radial-gradient(95% 85% at 82% 84%, rgba(217,119,87,.22) 0%, transparent 56%), linear-gradient(150deg, #1b160e 0%, #201911 55%, #1b1411 100%)"
+  },
+  slate: {
+    id: "slate",
+    label: "\u6781\u591C\u77F3\u58A8",
+    labelEn: "Graphite Slate",
+    light: "radial-gradient(115% 85% at 18% 14%, rgba(71,85,105,.18) 0%, transparent 58%), radial-gradient(95% 85% at 84% 82%, rgba(100,116,139,.16) 0%, transparent 56%), linear-gradient(150deg, #f3f5f8 0%, #eaeef3 55%, #e5e9f0 100%)",
+    dark: "radial-gradient(115% 85% at 18% 14%, rgba(148,163,184,.16) 0%, transparent 58%), radial-gradient(95% 85% at 84% 82%, rgba(71,85,105,.24) 0%, transparent 56%), linear-gradient(150deg, #0d0f13 0%, #13161c 55%, #0f1217 100%)"
   }
 });
 var BACKGROUND_PRESET_LIST = Object.freeze(Object.values(BACKGROUND_PRESET_META));
@@ -361,6 +422,7 @@ var STYLE_FONT_MAP = Object.freeze({
   outfit: { ui: OUTFIT_SANS_STACK, prose: OUTFIT_SANS_STACK, code: MONO_FONT_STACK },
   editorial: { ui: LORA_SERIF_STACK, prose: LORA_SERIF_STACK, code: MONO_FONT_STACK },
   claude: { ui: SERIF_FONT_STACK, prose: SERIF_FONT_STACK, code: MONO_FONT_STACK },
+  fangsong: { ui: FANGSONG_FONT_STACK, prose: FANGSONG_FONT_STACK, code: MONO_FONT_STACK },
   kaiti: { ui: KAITI_FONT_STACK, prose: KAITI_FONT_STACK, code: MONO_FONT_STACK },
   inter: { ui: SANS_FONT_STACK, prose: SANS_FONT_STACK, code: MONO_FONT_STACK },
   mono: { ui: FIRA_MONO_STACK, prose: FIRA_MONO_STACK, code: FIRA_MONO_STACK }
@@ -476,11 +538,16 @@ function resolveBrandIdentity(config) {
   const customTitle = typeof config?.customTitle === "string" ? config.customTitle.trim() : "";
   const customGreeting = typeof config?.customGreeting === "string" ? config.customGreeting.trim() : "";
   const customFontFamily = typeof config?.customFontFamily === "string" ? config.customFontFamily.trim() : "";
+  const rawAccent = typeof config?.accentColor === "string" ? config.accentColor.trim() : "";
+  const customAccent = /^#[0-9a-fA-F]{6}$/.test(rawAccent) ? rawAccent.toLowerCase() : null;
+  const accent = customAccent ?? preset.accent ?? null;
   const fontProfile = resolveFontProfile(config, preset.id);
   const active = preset.id !== "deepseek" || customTitle.length > 0 || customGreeting.length > 0;
   return {
     active,
     preset,
+    accent,
+    customAccent,
     iconBrand: preset.iconBrand,
     title: customTitle || preset.title,
     customGreeting,
@@ -589,6 +656,7 @@ var DEFAULT_THEME_CONFIG = Object.freeze({
   brandPreset: "deepseek",
   customTitle: "",
   customGreeting: "",
+  accentColor: "auto",
   fontStyle: "auto",
   customFontFamily: "",
   customFontFile: "",
@@ -606,13 +674,19 @@ var DEFAULT_THEME_CONFIG = Object.freeze({
   backgroundMaskColor: "auto",
   backgroundMaskOpacity: 32,
   backgroundRegions: ALL_BACKGROUND_REGIONS.join(","),
-  enhancedModelPicker: true
+  cardOpacity: 82,
+  cardBlur: 12,
+  enhancedModelPicker: true,
+  pickerSurface: "solid",
+  pickerShowVendorPills: true,
+  pickerShowDescriptions: true
 });
 var VALID_BG_MODES = /* @__PURE__ */ new Set(["none", "preset", "image", "url"]);
 var VALID_BG_FITS = /* @__PURE__ */ new Set(["cover", "contain", "tile"]);
 var VALID_BG_MASK_MODES = /* @__PURE__ */ new Set(["auto", "dark", "light", "accent"]);
 var VALID_CODE_FONT_STYLES = /* @__PURE__ */ new Set(["auto", "jetbrains", "fira", "cascadia", "inherit"]);
 var VALID_FONT_WEIGHTS = /* @__PURE__ */ new Set([0, 300, 350, 400, 500, 600]);
+var VALID_PICKER_SURFACES = /* @__PURE__ */ new Set(["solid", "frosted"]);
 var HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 var CUSTOM_FONT_URL_RE = /^\/dsh-theme-integration\/fonts\/custom\/[a-f0-9-]{36}\.(woff2|ttf|otf)$/;
 function clampNumber(value, min, max, fallback) {
@@ -626,6 +700,13 @@ function normalizeMaskColor(raw) {
   if (VALID_BG_MASK_MODES.has(trimmed)) return trimmed;
   if (HEX_COLOR_RE.test(trimmed)) return trimmed.toLowerCase();
   return DEFAULT_THEME_CONFIG.backgroundMaskColor;
+}
+function normalizeAccentColor(raw) {
+  if (typeof raw !== "string") return DEFAULT_THEME_CONFIG.accentColor;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed === "auto") return "auto";
+  if (HEX_COLOR_RE.test(trimmed)) return trimmed.toLowerCase();
+  return DEFAULT_THEME_CONFIG.accentColor;
 }
 function isSafeCustomFontUrl(raw) {
   return typeof raw === "string" && CUSTOM_FONT_URL_RE.test(raw.trim());
@@ -659,6 +740,7 @@ function normalizeThemeConfig(value) {
   const brandPreset = typeof value?.brandPreset === "string" && value.brandPreset ? value.brandPreset : DEFAULT_THEME_CONFIG.brandPreset;
   const customTitle = typeof value?.customTitle === "string" ? value.customTitle : "";
   const customGreeting = typeof value?.customGreeting === "string" ? value.customGreeting : "";
+  const accentColor = normalizeAccentColor(value?.accentColor);
   const fontStyle = typeof value?.fontStyle === "string" && value.fontStyle ? value.fontStyle : DEFAULT_THEME_CONFIG.fontStyle;
   const customFontFamily = typeof value?.customFontFamily === "string" ? value.customFontFamily : "";
   const customFontFile = isSafeCustomFontUrl(value?.customFontFile) ? value.customFontFile.trim() : "";
@@ -680,11 +762,17 @@ function normalizeThemeConfig(value) {
   const backgroundMaskColor = normalizeMaskColor(value?.backgroundMaskColor);
   const backgroundMaskOpacity = clampNumber(value?.backgroundMaskOpacity, 0, 95, DEFAULT_THEME_CONFIG.backgroundMaskOpacity);
   const backgroundRegions = value?.backgroundRegions === void 0 ? DEFAULT_THEME_CONFIG.backgroundRegions : serializeBackgroundRegions(value.backgroundRegions);
+  const cardOpacity = clampNumber(value?.cardOpacity, 40, 100, DEFAULT_THEME_CONFIG.cardOpacity);
+  const cardBlur = clampNumber(value?.cardBlur, 0, 24, DEFAULT_THEME_CONFIG.cardBlur);
   const enhancedModelPicker = value?.enhancedModelPicker !== false;
+  const pickerSurface = VALID_PICKER_SURFACES.has(value?.pickerSurface) ? value.pickerSurface : DEFAULT_THEME_CONFIG.pickerSurface;
+  const pickerShowVendorPills = value?.pickerShowVendorPills !== false;
+  const pickerShowDescriptions = value?.pickerShowDescriptions !== false;
   return {
     brandPreset,
     customTitle,
     customGreeting,
+    accentColor,
     fontStyle,
     customFontFamily,
     customFontFile,
@@ -702,7 +790,12 @@ function normalizeThemeConfig(value) {
     backgroundMaskColor,
     backgroundMaskOpacity,
     backgroundRegions,
-    enhancedModelPicker
+    cardOpacity,
+    cardBlur,
+    enhancedModelPicker,
+    pickerSurface,
+    pickerShowVendorPills,
+    pickerShowDescriptions
   };
 }
 function watchThemeConfig(child, onChange) {
@@ -828,9 +921,24 @@ function resolveBackgroundSpec(config, doc) {
   const blur = Number.isFinite(Number(config?.backgroundBlur)) ? Math.max(0, Math.min(24, Math.round(Number(config.backgroundBlur)))) : 0;
   const maskColor = normalizeMaskColor(config?.backgroundMaskColor);
   const maskOpacity = Number.isFinite(Number(config?.backgroundMaskOpacity)) ? Math.max(0, Math.min(95, Math.round(Number(config.backgroundMaskOpacity)))) : 32;
+  const cardOpacity = Number.isFinite(Number(config?.cardOpacity)) ? Math.max(40, Math.min(100, Math.round(Number(config.cardOpacity)))) : 82;
+  const cardBlur = Number.isFinite(Number(config?.cardBlur)) ? Math.max(0, Math.min(24, Math.round(Number(config.cardBlur)))) : 12;
   const regions = parseBackgroundRegions(config?.backgroundRegions);
   if (mode === "none" || regions.length === 0) {
-    return { active: false, mode, fit, opacity, blur, maskColor, maskOpacity, regions, lightCss: null, darkCss: null };
+    return {
+      active: false,
+      mode,
+      fit,
+      opacity,
+      blur,
+      maskColor,
+      maskOpacity,
+      cardOpacity,
+      cardBlur,
+      regions,
+      lightCss: null,
+      darkCss: null
+    };
   }
   if (mode === "preset") {
     const preset = BACKGROUND_PRESET_META[config?.backgroundPreset] ?? BACKGROUND_PRESET_META.aurora;
@@ -843,6 +951,8 @@ function resolveBackgroundSpec(config, doc) {
       blur,
       maskColor,
       maskOpacity,
+      cardOpacity,
+      cardBlur,
       regions,
       lightCss: preset.light,
       darkCss: preset.dark
@@ -850,7 +960,20 @@ function resolveBackgroundSpec(config, doc) {
   }
   const source = mode === "image" ? config?.backgroundImage : config?.backgroundUrl;
   if (!isSafeBackgroundUrl(source)) {
-    return { active: false, mode, fit, opacity, blur, maskColor, maskOpacity, regions, lightCss: null, darkCss: null };
+    return {
+      active: false,
+      mode,
+      fit,
+      opacity,
+      blur,
+      maskColor,
+      maskOpacity,
+      cardOpacity,
+      cardBlur,
+      regions,
+      lightCss: null,
+      darkCss: null
+    };
   }
   const resolved = resolveHostedUrl(source, doc);
   const bgUrl = `url("${escapeCssUrl(resolved)}")`;
@@ -863,6 +986,8 @@ function resolveBackgroundSpec(config, doc) {
     blur,
     maskColor,
     maskOpacity,
+    cardOpacity,
+    cardBlur,
     regions,
     lightCss: bgUrl,
     darkCss: bgUrl
@@ -924,11 +1049,22 @@ function buildBackgroundCss(spec) {
     );
   }
   if (hasCards) {
+    const cardAlpha = Number((Math.max(40, Math.min(100, spec.cardOpacity ?? 82)) / 100).toFixed(3));
+    const settingsAlpha = Number(Math.max(0.35, cardAlpha - 0.04).toFixed(3));
+    const blurPx = Math.max(0, Math.min(24, Number(spec.cardBlur ?? 12)));
     rules.push(
-      `html[${BG_ACTIVE_ATTR}="true"],html[${BG_ACTIVE_ATTR}="true"] body{--dsw-alias-bg-layer-1:rgba(255,255,255,.72)!important;--dsw-alias-settings-card-fill:rgba(255,255,255,.70)!important}`,
-      `html[${BG_ACTIVE_ATTR}="true"] body[data-ds-dark-theme],html[${BG_ACTIVE_ATTR}="true"] [data-ds-dark-theme]{--dsw-alias-bg-layer-1:rgba(24,26,32,.72)!important;--dsw-alias-settings-card-fill:rgba(24,26,32,.70)!important}`,
-      `html[${BG_ACTIVE_ATTR}="true"] [data-plugin-panel]{background-color:transparent!important}`
+      `html[${BG_ACTIVE_ATTR}="true"],html[${BG_ACTIVE_ATTR}="true"] body{--dsw-alias-bg-layer-1:rgba(255,255,255,${cardAlpha})!important;--dsw-alias-settings-card-fill:rgba(255,255,255,${settingsAlpha})!important}`,
+      `html[${BG_ACTIVE_ATTR}="true"] body[data-ds-dark-theme],html[${BG_ACTIVE_ATTR}="true"] [data-ds-dark-theme]{--dsw-alias-bg-layer-1:rgba(24,26,32,${cardAlpha})!important;--dsw-alias-settings-card-fill:rgba(24,26,32,${settingsAlpha})!important}`,
+      `html[${BG_ACTIVE_ATTR}="true"] [data-plugin-panel]{background-color:transparent!important}`,
+      // Protect floating overlays/popovers from becoming see-through
+      `html[${BG_ACTIVE_ATTR}="true"] :is([popover],.ti-popup-panel,.ci-popup-panel,[role="menu"],[role="listbox"]){--dsw-alias-bg-layer-1:#ffffff!important}`,
+      `html[${BG_ACTIVE_ATTR}="true"] body[data-ds-dark-theme] :is([popover],.ti-popup-panel,.ci-popup-panel,[role="menu"],[role="listbox"]),html[${BG_ACTIVE_ATTR}="true"] [data-ds-dark-theme] :is([popover],.ti-popup-panel,.ci-popup-panel,[role="menu"],[role="listbox"]){--dsw-alias-bg-layer-1:#232324!important}`
     );
+    if (blurPx > 0 && cardAlpha < 1) {
+      rules.push(
+        `html[${BG_ACTIVE_ATTR}="true"] :is(.ti-section,.ti-subcard){backdrop-filter:blur(${blurPx}px) saturate(135%);-webkit-backdrop-filter:blur(${blurPx}px) saturate(135%)}`
+      );
+    }
   }
   return rules.join("\n");
 }
@@ -1341,7 +1477,8 @@ function buildTypographyCss(identity, doc) {
   const rules = [buildFontFaceRules(fontsBaseUrl, fontProfile.customFontFile, doc)];
   const hasTypographyOverride = fontProfile.effectiveStyle !== "default";
   const hasMetricOverride = (fontProfile.fontSize ?? 0) > 0 || (fontProfile.fontLineHeight ?? 0) > 0 || (fontProfile.fontWeight ?? 0) > 0;
-  const hasAccentOverride = Boolean(preset.accent);
+  const effectiveAccent = identity.accent ?? preset.accent ?? null;
+  const hasAccentOverride = Boolean(effectiveAccent);
   if (active) {
     rules.push(
       brandStyles.trim(),
@@ -1360,8 +1497,8 @@ function buildTypographyCss(identity, doc) {
       `--ti-brand-weight:${preset.wordmarkWeight ?? 500}`,
       `--ti-brand-tracking:${preset.wordmarkTracking ?? "-0.015em"}`
     ];
-    if (preset.accent) {
-      rootDecls.push(`--ti-accent:${preset.accent}`);
+    if (effectiveAccent) {
+      rootDecls.push(`--ti-accent:${effectiveAccent}`);
     }
     if (fontProfile.uiFont) {
       rootDecls.push(`--ti-font-ui:${fontProfile.uiFont}`);
@@ -1449,7 +1586,7 @@ function createIdentityStore(initial) {
       return () => listeners.delete(fn);
     },
     set(next) {
-      if (state.active === next.active && state.iconBrand === next.iconBrand && state.title === next.title && state.customGreeting === next.customGreeting && state.customFontFamily === next.customFontFamily && state.fontStyle === next.fontStyle && state.fontProfile?.effectiveStyle === next.fontProfile?.effectiveStyle && state.fontProfile?.uiFont === next.fontProfile?.uiFont && state.fontProfile?.proseFont === next.fontProfile?.proseFont && state.fontProfile?.codeFont === next.fontProfile?.codeFont && state.fontProfile?.customFontFile === next.fontProfile?.customFontFile && state.fontProfile?.codeFontStyle === next.fontProfile?.codeFontStyle && state.fontProfile?.fontSize === next.fontProfile?.fontSize && state.fontProfile?.fontLineHeight === next.fontProfile?.fontLineHeight && state.fontProfile?.fontWeight === next.fontProfile?.fontWeight && state.preset.id === next.preset.id) {
+      if (state.active === next.active && state.accent === next.accent && state.iconBrand === next.iconBrand && state.title === next.title && state.customGreeting === next.customGreeting && state.customFontFamily === next.customFontFamily && state.fontStyle === next.fontStyle && state.fontProfile?.effectiveStyle === next.fontProfile?.effectiveStyle && state.fontProfile?.uiFont === next.fontProfile?.uiFont && state.fontProfile?.proseFont === next.fontProfile?.proseFont && state.fontProfile?.codeFont === next.fontProfile?.codeFont && state.fontProfile?.customFontFile === next.fontProfile?.customFontFile && state.fontProfile?.codeFontStyle === next.fontProfile?.codeFontStyle && state.fontProfile?.fontSize === next.fontProfile?.fontSize && state.fontProfile?.fontLineHeight === next.fontProfile?.fontLineHeight && state.fontProfile?.fontWeight === next.fontProfile?.fontWeight && state.preset.id === next.preset.id) {
         return;
       }
       state = next;
@@ -1728,6 +1865,8 @@ var paths = {
   check: ["m5 12 4 4L19 6"],
   search: ["M10.5 3a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15", "m16 16 5 5"],
   x: ["M18 6 6 18", "m6 6 12 12"],
+  chevronDown: ["m6 9 6 6 6-6"],
+  chevronRight: ["m9 6 6 6-6 6"],
   palette: [
     "M12 2a10 10 0 0 0 0 20c1.4 0 2.5-1.1 2.5-2.5 0-.6-.2-1.2-.6-1.6-.4-.4-.6-.9-.6-1.5 0-1.4 1.1-2.4 2.5-2.4H18a4 4 0 0 0 4-4c0-4.4-4.5-8-10-8Z",
     "M7.5 10.5h.01",
@@ -1745,6 +1884,9 @@ var paths = {
     "M8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z",
     "m21 15-5-5L5 21"
   ],
+  layers: ["m12 2 10 5-10 5L2 7l10-5Z", "m2 12 10 5 10-5", "m2 17 10 5 10-5"],
+  droplet: ["M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"],
+  eye: ["M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z", "M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"],
   upload: ["M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4", "m17 8-5-5-5 5", "M12 3v12"],
   trash: ["M3 6h18", "M8 6V4h8v2", "M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6", "M10 11v6", "M14 11v6"],
   link: [
@@ -1822,17 +1964,26 @@ function useUiLocale(ctx) {
 var MESSAGES = Object.freeze({
   zh: {
     sectionTitle: "\u4E3B\u9898\u96C6\u6210",
-    settingsSubtitle: "\u54C1\u724C\u6807\u8BC6\u3001\u5168\u5C40\u5B57\u4F53\u66FF\u6362\u3001\u81EA\u5B9A\u4E49\u80CC\u666F\u4E0E\u6A21\u578B\u9009\u62E9\u5668\uFF0C\u6240\u6709\u66F4\u6539\u5747\u5B9E\u65F6\u751F\u6548\u3002",
-    tabBrand: "\u54C1\u724C\u4E0E\u6B22\u8FCE\u8BED",
+    settingsSubtitle: "\u54C1\u724C\u6807\u8BC6\u3001\u5DEE\u5F02\u5316\u4E2D\u82F1\u5B57\u4F53\u3001\u81EA\u5B9A\u4E49\u80CC\u666F\u4E0E\u6A21\u578B\u9009\u62E9\u5668\uFF0C\u6240\u6709\u66F4\u6539\u5B9E\u65F6\u751F\u6548\u3002",
+    tabBrand: "\u54C1\u724C\u4E0E\u5F3A\u8C03\u8272",
     tabFont: "\u5168\u5C40\u5B57\u4F53",
     tabBackground: "\u81EA\u5B9A\u4E49\u80CC\u666F",
     tabPicker: "\u6A21\u578B\u9009\u62E9\u5668",
     tabsAria: "\u4E3B\u9898\u8BBE\u7F6E\u5206\u533A",
     resetAll: "\u6062\u590D\u5168\u90E8\u9ED8\u8BA4",
+    resetAllConfirm: "\u786E\u8BA4\u91CD\u7F6E\u5168\u90E8",
+    cancel: "\u53D6\u6D88",
+    dismiss: "\u5173\u95ED\u63D0\u793A",
     resetAllDone: "\u5DF2\u6062\u590D\u5168\u90E8\u4E3B\u9898\u3001\u5B57\u4F53\u3001\u80CC\u666F\u4E0E\u6A21\u578B\u9009\u62E9\u5668\u9ED8\u8BA4\u8BBE\u7F6E\u3002",
     brandHeading: "\u54C1\u724C\u9884\u8BBE",
+    brandCustomHeading: "\u4E2A\u6027\u5316\u6807\u8BC6\u4E0E\u5F3A\u8C03\u8272",
     brandGroupAria: "\u54C1\u724C\u9884\u8BBE",
     brandPreviewLabel: "\u5B9E\u65F6\u9884\u89C8",
+    accentLabel: "\u5168\u5C40\u5F3A\u8C03\u8272",
+    accentAria: "\u9009\u62E9\u5168\u5C40\u5F3A\u8C03\u8272",
+    accentCustom: "\u81EA\u5B9A\u4E49",
+    accentCustomAria: "\u81EA\u5B9A\u4E49\u5F3A\u8C03\u8272",
+    accentSaved: "\u5DF2\u66F4\u65B0\u5168\u5C40\u5F3A\u8C03\u8272\u3002",
     customTitleLabel: "\u81EA\u5B9A\u4E49\u6807\u9898",
     customTitleAria: "\u81EA\u5B9A\u4E49\u6807\u9898",
     customTitlePlaceholder: "\u7559\u7A7A\u5219\u4F7F\u7528\u5F53\u524D\u9884\u8BBE\u300C{title}\u300D",
@@ -1842,26 +1993,32 @@ var MESSAGES = Object.freeze({
     customGreetingPlaceholder: "\u7559\u7A7A\u5219\u4F7F\u7528\u300C{greeting}\u300D",
     applyGreeting: "\u5E94\u7528\u6B22\u8FCE\u8BED",
     resetDefault: "\u6062\u590D\u9ED8\u8BA4\u54C1\u724C",
-    brandNote: "\u540C\u6B65\u66FF\u6362\u5DE6\u4E0A\u89D2\u4FA7\u8FB9\u680F\u56FE\u6807\u4E0E\u54C1\u724C\u540D\u3001\u65B0\u5EFA\u5BF9\u8BDD\u9875\u5C45\u4E2D\u5927\u56FE\u6807\u4E0E\u6B22\u8FCE\u8BED\uFF0C\u5E76\u540C\u6B65\u66F4\u65B0\u7A97\u53E3\u6807\u9898\u680F\u4E0E\u4E13\u5C5E\u5F3A\u8C03\u8272\u3002",
+    brandNote: "\u540C\u6B65\u66FF\u6362\u5DE6\u4E0A\u89D2\u4FA7\u8FB9\u680F\u56FE\u6807\u4E0E\u54C1\u724C\u540D\u3001\u65B0\u5EFA\u5BF9\u8BDD\u9875\u5C45\u4E2D\u5927\u56FE\u6807\u4E0E\u6B22\u8FCE\u8BED\uFF0C\u5E76\u540C\u6B65\u66F4\u65B0\u7A97\u53E3\u6807\u9898\u680F\u4E0E\u5F3A\u8C03\u8272\u3002",
     fontHeading: "\u5168\u5C40\u5B57\u4F53\u65B9\u6848",
     fontGroupAria: "\u5B57\u4F53\u98CE\u683C",
-    fontSample: "Aa \u63A2\u7D22\u4EE3\u7801 123",
+    fontSample: "Aa \u660E\u6708\u677E\u95F4\u7167 123",
+    fontOverrideBanner: "\u5F53\u524D\u7531\u81EA\u5B9A\u4E49\u5B57\u4F53\u300C{name}\u300D\u4F18\u5148\u8986\u76D6\uFF08\u4E0A\u65B9\u9884\u8BBE\u4EC5\u4F5C\u56DE\u9000\u5B57\u4F53\uFF09\u3002",
+    fontOverrideClear: "\u6E05\u9664\u8986\u76D6\uFF0C\u4F7F\u7528\u9884\u8BBE",
+    fontCustomSection: "\u81EA\u5B9A\u4E49\u7CFB\u7EDF\u5B57\u4F53\u4E0E\u672C\u5730\u5B57\u4F53\u6587\u4EF6",
     customFontLabel: "\u81EA\u5B9A\u4E49\u7CFB\u7EDF\u5B57\u4F53\uFF08\u53EF\u9009\uFF09",
     customFontAria: "\u81EA\u5B9A\u4E49\u7CFB\u7EDF\u5B57\u4F53",
-    customFontPlaceholder: "\u8F93\u5165\u672C\u673A\u5DF2\u5B89\u88C5\u5B57\u4F53\uFF0C\u5982 LXGW WenKai, STKaiti, Noto Serif SC",
+    customFontPlaceholder: "\u8F93\u5165\u672C\u673A\u5DF2\u5B89\u88C5\u5B57\u4F53\uFF0C\u5982 STZhongsong, STKaiti, LXGW WenKai",
     quickFontsLabel: "\u5FEB\u6377\u9009\u62E9\u672C\u673A\u5B57\u4F53",
+    fontNotInstalled: "\u672A\u5B89\u88C5",
+    fontInstalledTitle: "\u672C\u673A\u5DF2\u5B89\u88C5\uFF0C\u70B9\u51FB\u7ACB\u5373\u5E94\u7528",
+    fontMissingTitle: "\u672A\u68C0\u6D4B\u5230\u672C\u673A\u5B89\u88C5\u8BE5\u5B57\u4F53\uFF0C\u9009\u62E9\u540E\u53EF\u80FD\u56DE\u9000\u4E3A\u7CFB\u7EDF\u9ED8\u8BA4\u5B57\u4F53",
     applyFont: "\u5E94\u7528\u5B57\u4F53",
     clearFont: "\u6E05\u9664",
     fontCustomSaved: "\u5DF2\u5E94\u7528\u81EA\u5B9A\u4E49\u5B57\u4F53\u300C{value}\u300D\uFF0C\u5168\u754C\u9762\u5DF2\u7ACB\u5373\u66FF\u6362\u3002",
-    fontCustomCleared: "\u5DF2\u6E05\u9664\u81EA\u5B9A\u4E49\u5B57\u4F53\u540D\u79F0\u3002",
-    fontNote: "\u5F00\u542F\u540E\u5C06\u5B8C\u6574\u8986\u76D6 DSH \u5168\u90E8\u754C\u9762\u63A7\u4EF6\u3001\u4FA7\u8FB9\u680F\u3001\u5F39\u7A97\u3001\u5BF9\u8BDD\u6B63\u6587\u4E0E\u4EE3\u7801\u5757\u5B57\u4F53\uFF08\u4FDD\u7559\u516C\u5F0F\u4E0E SVG \u56FE\u6807\uFF09\uFF1B\u5207\u56DE\u300CDSH \u539F\u751F\u300D\u5E76\u6E05\u7A7A\u81EA\u5B9A\u4E49\u5B57\u4F53\u5373\u53EF\u5B8C\u5168\u8FD8\u539F\u3002",
-    bgHeading: "\u80CC\u666F\u6765\u6E90",
+    fontCustomCleared: "\u5DF2\u6E05\u9664\u81EA\u5B9A\u4E49\u5B57\u4F53\u8986\u76D6\u3002",
+    fontNote: "\u6BCF\u5957\u65B9\u6848\u5747\u642D\u914D\u5DEE\u5F02\u5316\u7684\u4E2D\u6587\u5B57\u4F53\u4E0E\u5185\u7F6E\u897F\u6587\u5B57\u4F53\uFF0C\u8986\u76D6\u5168\u90E8\u754C\u9762\u3001\u5BF9\u8BDD\u6B63\u6587\u4E0E\u4EE3\u7801\u5757\uFF08\u4FDD\u7559\u516C\u5F0F\u4E0E SVG \u56FE\u6807\uFF09\u3002",
+    bgHeading: "\u80CC\u666F\u6765\u6E90\u4E0E\u9884\u89C8",
     bgModeNone: "\u5173\u95ED\u80CC\u666F",
     bgModePreset: "\u5185\u7F6E\u6E10\u53D8",
     bgModeImage: "\u672C\u5730\u56FE\u7247",
     bgModeUrl: "\u56FE\u7247\u94FE\u63A5",
     bgModeAria: "\u80CC\u666F\u6A21\u5F0F",
-    bgPresetsHeading: "\u7CBE\u9009\u5F25\u6563\u80CC\u666F",
+    bgPresetsHeading: "\u7CBE\u9009\u5F25\u6563\u80CC\u666F\uFF089 \u5957\uFF09",
     bgPresetsAria: "\u5185\u7F6E\u80CC\u666F\u9884\u8BBE",
     bgUploadTitle: "\u70B9\u51FB\u9009\u62E9\u6216\u62D6\u5165\u80CC\u666F\u56FE\u7247",
     bgUploadHint: "\u652F\u6301 PNG / JPEG / WebP / GIF / AVIF\uFF0C\u6700\u5927 20 MB\uFF0C\u81EA\u52A8\u4FDD\u5B58\u5230\u672C\u673A DSH \u6570\u636E\u76EE\u5F55",
@@ -1876,22 +2033,25 @@ var MESSAGES = Object.freeze({
     bgApplyUrl: "\u5E94\u7528\u94FE\u63A5",
     bgUrlInvalid: "\u8BF7\u8F93\u5165\u6709\u6548\u7684 http:// \u6216 https:// \u56FE\u7247\u94FE\u63A5\u3002",
     bgUrlSaved: "\u5DF2\u5E94\u7528\u7F51\u7EDC\u80CC\u666F\u56FE\u7247\u3002",
-    bgRegionsHeading: "\u751F\u6548\u533A\u57DF\uFF08\u53EF\u591A\u9009\uFF09",
+    bgRegionsHeading: "\u751F\u6548\u533A\u57DF\u4E0E\u5361\u7247\u6750\u8D28",
     bgRegionsAria: "\u80CC\u666F\u751F\u6548\u533A\u57DF",
     bgRegionMain: "\u4E3B\u5BF9\u8BDD\u533A",
     bgRegionSidebar: "\u5DE6\u4FA7\u8FB9\u680F",
     bgRegionRightPanel: "\u53F3\u4FA7\u9762\u677F",
-    bgRegionCards: "\u5361\u7247\u4E0E\u6D6E\u5C42",
+    bgRegionCards: "\u8BBE\u7F6E\u4E0E\u5361\u7247",
     bgRegionQuickAll: "\u5168\u90E8\u533A\u57DF",
     bgRegionQuickMain: "\u4EC5\u4E3B\u5BF9\u8BDD\u533A",
     bgRegionQuickSidebar: "\u4EC5\u4FA7\u8FB9\u680F",
-    bgMaskHeading: "\u80CC\u666F\u8499\u7248\u8C03\u8282",
+    bgCardOpacityLabel: "\u5361\u7247\u4E0D\u900F\u660E\u5EA6",
+    bgCardBlurLabel: "\u5361\u7247\u6BDB\u73BB\u7483\u6A21\u7CCA",
+    bgCardHint: "\u8C03\u8282\u8BBE\u7F6E\u9875\u4E0E\u9762\u677F\u5361\u7247\u7684\u900F\u5149\u5EA6\uFF1B\u6A21\u578B\u9009\u62E9\u5668\u4E0E\u63A8\u7406\u5F3A\u5EA6\u7B49\u60AC\u6D6E\u5F39\u7A97\u59CB\u7EC8\u4FDD\u6301\u6E05\u6670\u4E0D\u900F\u5B57\u3002",
+    bgMaskHeading: "\u80CC\u666F\u8499\u7248\u4E0E\u56FE\u5C42\u7CBE\u8C03",
     bgMaskColorLabel: "\u8499\u7248\u8272\u8C03",
     bgMaskColorAria: "\u8499\u7248\u8272\u8C03",
     bgMaskAuto: "\u8DDF\u968F\u4E3B\u9898",
     bgMaskDark: "\u6DF1\u8272\u6697\u5E55",
     bgMaskLight: "\u6D45\u8272\u67D4\u96FE",
-    bgMaskAccent: "\u54C1\u724C\u8272\u8C03",
+    bgMaskAccent: "\u5F3A\u8C03\u8272\u8C03",
     bgMaskCustom: "\u81EA\u5B9A\u4E49\u8272",
     bgMaskCustomAria: "\u9009\u62E9\u81EA\u5B9A\u4E49\u8499\u7248\u989C\u8272",
     bgMaskOpacityLabel: "\u8499\u7248\u906E\u7F69\u6D53\u5EA6",
@@ -1903,15 +2063,26 @@ var MESSAGES = Object.freeze({
     bgOpacityLabel: "\u80CC\u666F\u53EF\u89C1\u5EA6",
     bgBlurLabel: "\u80CC\u666F\u6A21\u7CCA\u5EA6",
     bgModeSaved: "\u80CC\u666F\u8BBE\u7F6E\u5DF2\u66F4\u65B0\u3002",
-    bgNote: "\u4EC5\u52FE\u9009\u7684\u533A\u57DF\u4F1A\u900F\u660E\u900F\u51FA\u80CC\u666F\u4E0E\u8499\u7248\uFF0C\u672A\u52FE\u9009\u533A\u57DF\u4FDD\u6301 DSH \u539F\u751F\u4E0D\u900F\u660E\u5E95\u8272\uFF1B\u914D\u5408\u8499\u7248\u8272\u8C03\u4E0E\u6D53\u5EA6\u6ED1\u5757\u53EF\u81EA\u7531\u5E73\u8861\u6C1B\u56F4\u611F\u4E0E\u6587\u5B57\u5BF9\u6BD4\u5EA6\u3002",
+    bgNote: "\u4EC5\u52FE\u9009\u7684\u533A\u57DF\u4F1A\u900F\u51FA\u81EA\u5B9A\u4E49\u80CC\u666F\u4E0E\u8499\u7248\uFF0C\u672A\u52FE\u9009\u533A\u57DF\u4FDD\u6301 DSH \u539F\u751F\u4E0D\u900F\u660E\u5E95\u8272\uFF1B\u914D\u5408\u8499\u7248\u6D53\u5EA6\u4E0E\u5361\u7247\u4E0D\u900F\u660E\u5EA6\u53EF\u81EA\u7531\u5E73\u8861\u6C1B\u56F4\u611F\u4E0E\u53EF\u8BFB\u6027\u3002",
     pickerHeading: "Claude \u98CE\u683C\u6A21\u578B\u9009\u62E9\u5668",
+    pickerAppearanceHeading: "\u5F39\u7A97\u6750\u8D28\u4E0E\u663E\u793A\u9009\u9879",
     pickerToggleAria: "\u542F\u7528\u4F18\u5316\u6A21\u578B\u9009\u62E9\u5668",
     pickerToggleLabel: "\u542F\u7528\u589E\u5F3A\u578B\u6A21\u578B\u9009\u62E9\u5668",
     pickerToggleDesc: "\u5728\u8F93\u5165\u6846\u5DE5\u5177\u680F\u63D0\u4F9B\u5E26\u5382\u5546\u56FE\u6807\u3001\u5FEB\u6377\u7B5B\u9009\u80F6\u56CA\u3001\u641C\u7D22\u4E0E\u63A8\u7406\u7B49\u7EA7\u6ED1\u5757\u7684\u547D\u4EE4\u5F0F\u4E0B\u62C9\u83DC\u5355\u3002",
-    pickerShortcutsHeading: "\u652F\u6301\u7279\u6027\u4E0E\u5FEB\u6377\u952E",
-    pickerFeature1: "\u652F\u6301\u6309\u5382\u5546\u80F6\u56CA\u4E00\u952E\u7B5B\u9009\u4E0E\u5173\u952E\u5B57\u5B9E\u65F6\u641C\u7D22",
-    pickerFeature2: "\u6253\u5F00\u81EA\u52A8\u805A\u7126\u641C\u7D22\u6846\uFF0C\u652F\u6301 \u2191 / \u2193 / Enter / Esc \u5168\u952E\u76D8\u64CD\u4F5C",
-    pickerFeature3: "\u5F3A\u8C03\u8272\u4E0E\u5F53\u524D\u6240\u9009\u54C1\u724C\u81EA\u52A8\u8054\u52A8\uFF0C\u5B50\u4EE3\u7406\u4F1A\u8BDD\u81EA\u52A8\u7981\u7528\u5E76\u63D0\u793A",
+    pickerSurfaceLabel: "\u5F39\u7A97\u9762\u677F\u6750\u8D28",
+    pickerSurfaceAria: "\u6A21\u578B\u9009\u62E9\u5668\u5F39\u7A97\u6750\u8D28",
+    pickerSurfaceSolid: "\u7EAF\u5B9E\u5E95\uFF08\u6E05\u6670\u4E0D\u900F\u5B57\uFF09",
+    pickerSurfaceFrosted: "\u67D4\u548C\u6BDB\u73BB\u7483",
+    pickerSurfaceSaved: "\u5DF2\u66F4\u65B0\u6A21\u578B\u9009\u62E9\u5668\u663E\u793A\u9009\u9879\u3002",
+    pickerVendorPillsLabel: "\u663E\u793A\u5382\u5546\u5FEB\u6377\u7B5B\u9009\u680F",
+    pickerVendorPillsDesc: "\u5728\u6A21\u578B\u641C\u7D22\u6846\u4E0B\u65B9\u663E\u793A\u6309 Claude / OpenAI / Gemini \u7B49\u5382\u5546\u4E00\u952E\u7B5B\u9009\u7684\u80F6\u56CA\u3002",
+    pickerDescriptionsLabel: "\u663E\u793A\u6A21\u578B\u7B80\u4ECB\u526F\u6807\u9898",
+    pickerDescriptionsDesc: "\u5728\u6A21\u578B\u540D\u79F0\u4E0B\u65B9\u5C55\u793A\u6A21\u578B\u80FD\u529B\u6216\u4E0A\u4E0B\u6587\u8BF4\u660E\uFF1B\u5173\u95ED\u540E\u5217\u8868\u66F4\u7D27\u51D1\u3002",
+    pickerPreviewLabel: "\u5F39\u7A97\u5916\u89C2\u5B9E\u65F6\u9884\u89C8",
+    pickerShortcutsHeading: "\u5FEB\u6377\u64CD\u4F5C",
+    pickerFeature1: "\u5382\u5546\u80F6\u56CA\u4E00\u952E\u7B5B\u9009 + \u5173\u952E\u5B57\u5B9E\u65F6\u641C\u7D22",
+    pickerFeature2: "\u2191 / \u2193 / Enter / Esc \u5168\u952E\u76D8\u5BFC\u822A\uFF0C\u6253\u5F00\u81EA\u52A8\u805A\u7126\u641C\u7D22\u6846",
+    pickerFeature3: "\u5F3A\u8C03\u8272\u4E0E\u54C1\u724C/\u81EA\u5B9A\u4E49\u5F3A\u8C03\u8272\u8054\u52A8\uFF0C\u5B50\u4EE3\u7406\u4F1A\u8BDD\u81EA\u52A8\u9501\u5B9A\u9632\u8BEF\u6539",
     pickerNote: "\u5173\u95ED\u540E\u7ACB\u5373\u6062\u590D DSH \u539F\u751F\u6A21\u578B\u9009\u62E9\u5668\uFF0C\u65E0\u9700\u91CD\u542F\u3002",
     saveFailed: "\u4FDD\u5B58\u5931\u8D25\uFF0C\u8BF7\u5237\u65B0\u914D\u7F6E\u540E\u91CD\u8BD5\u3002",
     titleSaved: "\u5DF2\u5C06\u6807\u9898\u8BBE\u4E3A\u300C{value}\u300D\u3002",
@@ -1919,7 +2090,7 @@ var MESSAGES = Object.freeze({
     greetingSaved: "\u5DF2\u5C06\u65B0\u5BF9\u8BDD\u6B22\u8FCE\u8BED\u8BBE\u4E3A\u300C{value}\u300D\u3002",
     greetingCleared: "\u5DF2\u6062\u590D\u9884\u8BBE\u9ED8\u8BA4\u6B22\u8FCE\u8BED\u3002",
     presetSwitched: "\u5DF2\u5207\u6362\u4E3A\u300C{label}\u300D\uFF0C\u7ACB\u5373\u751F\u6548\u3002",
-    resetDone: "\u5DF2\u6062\u590D DeepSeek \u539F\u751F\u6807\u9898\u3001\u6B22\u8FCE\u8BED\u4E0E\u56FE\u6807\u3002",
+    resetDone: "\u5DF2\u6062\u590D DeepSeek \u539F\u751F\u6807\u9898\u3001\u6B22\u8FCE\u8BED\u3001\u56FE\u6807\u4E0E\u5F3A\u8C03\u8272\u3002",
     fontSwitched: "\u5168\u5C40\u5B57\u4F53\u5DF2\u5207\u6362\u4E3A\u300C{label}\u300D\u3002",
     pickerEnabled: "\u5DF2\u542F\u7528\u589E\u5F3A\u578B\u6A21\u578B\u9009\u62E9\u5668\u3002",
     pickerDisabled: "\u5DF2\u5173\u95ED\u589E\u5F3A\u578B\u6A21\u578B\u9009\u62E9\u5668\uFF0C\u5DF2\u6062\u590D DSH \u539F\u751F\u9009\u62E9\u5668\u3002",
@@ -1927,20 +2098,22 @@ var MESSAGES = Object.freeze({
     presetDeepSeekLabel: "DeepSeek\uFF08\u9ED8\u8BA4\uFF09",
     fontAutoLabel: "\u8DDF\u968F\u54C1\u724C\u5DE5\u5177",
     fontAutoDesc: "\u81EA\u52A8\u5339\u914D\u6240\u9009\u54C1\u724C\u5B98\u65B9\u6392\u7248\uFF08Claude \u886C\u7EBF / ChatGPT\u30FBCursor\u30FBAntigravity \u73B0\u4EE3\u65E0\u886C\u7EBF / Codex \u79D1\u6280\u98CE\uFF09",
-    fontGeistLabel: "\u6781\u7B80\u79D1\u6280 (Geist)",
-    fontGeistDesc: "Vercel Geist + \u601D\u6E90\u9ED1\u4F53\uFF0C\u6781\u7B80\u9510\u5229\u3001\u6570\u5B57\u4E0E\u82F1\u6587\u6781\u5EA6\u6E05\u723D",
-    fontJakartaLabel: "\u67D4\u548C\u73B0\u4EE3 (Jakarta)",
-    fontJakartaDesc: "Plus Jakarta Sans + \u601D\u6E90\u9ED1\u4F53/\u7B49\u7EBF\uFF0C\u5706\u6DA6\u4EB2\u548C\u7684\u73B0\u4EE3\u5DE5\u4F5C\u53F0\u89C2\u611F",
-    fontOutfitLabel: "\u8F7B\u76C8\u51E0\u4F55 (Outfit)",
-    fontOutfitDesc: "Outfit + \u534E\u6587\u7EC6\u9ED1/\u601D\u6E90\u9ED1\u4F53\uFF0C\u8F7B\u5FEB\u901A\u900F\u3001\u89C6\u89C9\u8D1F\u62C5\u6781\u4F4E",
-    fontEditorialLabel: "\u5178\u96C5\u4E66\u5377 (Lora)",
-    fontEditorialDesc: "Lora \u4F18\u96C5\u886C\u7EBF + \u601D\u6E90\u5B8B\u4F53\uFF0C\u9002\u5408\u957F\u6587\u9605\u8BFB\u4E0E\u6DF1\u5EA6\u601D\u8003",
-    fontClaudeLabel: "Claude \u7ECF\u5178\u886C\u7EBF",
-    fontClaudeDesc: "Noto Serif + \u601D\u6E90\u5B8B\u4F53\u5168\u5C40\u886C\u7EBF\u6392\u7248\uFF0C\u4EE3\u7801\u5757\u4FDD\u6301\u7B49\u5BBD",
+    fontGeistLabel: "\u6781\u7B80\u9ED1\u4F53 (Geist)",
+    fontGeistDesc: "Vercel Geist + \u601D\u6E90\u9ED1\u4F53\uFF0C\u5229\u843D\u5DE5\u6574\u3001\u73B0\u4EE3\u9AD8\u5BF9\u6BD4\u5EA6\u9ED1\u4F53\u89C2\u611F",
+    fontJakartaLabel: "\u7EA4\u7EC6\u7B49\u7EBF (Jakarta)",
+    fontJakartaDesc: "Plus Jakarta Sans + \u7B49\u7EBF\u4F53\uFF0C\u7B14\u753B\u7EA4\u7EC6\u8212\u5C55\u3001\u6E05\u65B0\u73B0\u4EE3\u7684\u5DE5\u4F5C\u53F0\u89C2\u611F",
+    fontOutfitLabel: "\u8F7B\u76C8\u7EC6\u9ED1 (Outfit)",
+    fontOutfitDesc: "Outfit + \u534E\u6587\u7EC6\u9ED1\uFF0C\u6781\u7B80\u901A\u900F\u3001\u4F4E\u89C6\u89C9\u538B\u8FEB\u611F",
+    fontInterLabel: "\u7ECF\u5178\u96C5\u9ED1 (Inter)",
+    fontInterDesc: "Inter Variable + \u5FAE\u8F6F\u96C5\u9ED1\uFF0C\u9AD8\u8FA8\u8BC6\u5EA6\u7ECF\u5178\u684C\u9762\u5C4F\u5E55\u6392\u7248",
+    fontClaudeLabel: "Claude \u601D\u6E90\u5B8B\u4F53",
+    fontClaudeDesc: "Noto Serif + \u601D\u6E90\u5B8B\u4F53\uFF0C\u6E05\u79C0\u9510\u5229\u7684\u73B0\u4EE3\u4E66\u520A\u886C\u7EBF\u98CE\u683C",
+    fontEditorialLabel: "\u520A\u7269\u4E2D\u5B8B (Lora)",
+    fontEditorialDesc: "Lora + \u534E\u6587\u4E2D\u5B8B\uFF0C\u7B14\u753B\u6D51\u539A\u6C89\u7A33\uFF0C\u6D53\u90C1\u7684\u7EB8\u8D28\u51FA\u7248\u520A\u7269\u6C14\u8D28",
+    fontFangsongLabel: "\u6E05\u7626\u4EFF\u5B8B (\u4EFF\u5B8B)",
+    fontFangsongDesc: "Lora + \u534E\u6587\u4EFF\u5B8B\uFF0C\u4FEE\u957F\u52B2\u633A\u3001\u516C\u6587\u4E0E\u53E4\u7C4D\u9605\u8BFB\u7684\u72EC\u7279\u98CE\u9AA8",
     fontKaitiLabel: "\u6E29\u6DA6\u6977\u4E66 (\u6977\u4F53)",
-    fontKaitiDesc: "Lora \u82F1\u6587 + \u971E\u9E5C\u6587\u6977 / \u534E\u6587\u6977\u4F53\uFF0C\u6E29\u6DA6\u67D4\u548C\u7684\u4E2D\u6587\u9605\u8BFB\u4F53\u9A8C",
-    fontInterLabel: "\u7ECF\u5178\u65E0\u886C\u7EBF (Inter)",
-    fontInterDesc: "Inter Variable + \u601D\u6E90\u9ED1\u4F53\uFF0C\u7ECF\u5178\u4E2D\u6027\u9AD8\u53EF\u8BFB\u6027\u754C\u9762\u5B57\u4F53",
+    fontKaitiDesc: "Lora + \u971E\u9E5C\u6587\u6977 / \u534E\u6587\u6977\u4F53\uFF0C\u6E29\u6DA6\u67D4\u548C\u7684\u624B\u5199\u4E66\u5377\u6C14\u606F",
     fontMonoLabel: "\u5F00\u53D1\u8005\u7B49\u5BBD (Fira)",
     fontMonoDesc: "Fira Code / JetBrains Mono \u5168\u754C\u9762\u7B49\u5BBD\uFF0C\u6781\u5BA2\u7EC8\u7AEF\u98CE\u683C",
     fontDefaultLabel: "DSH \u539F\u751F",
@@ -1996,17 +2169,26 @@ var MESSAGES = Object.freeze({
   },
   en: {
     sectionTitle: "Theme Integration",
-    settingsSubtitle: "Brand identity, complete global font replacement, custom backgrounds, and an enhanced model picker \u2014 all applied live.",
-    tabBrand: "Brand & Greeting",
+    settingsSubtitle: "Brand identity, distinct CJK & Latin typography, custom backgrounds, and an enhanced model picker \u2014 applied live.",
+    tabBrand: "Brand & Accent",
     tabFont: "Global Fonts",
     tabBackground: "Background",
     tabPicker: "Model Picker",
     tabsAria: "Theme settings sections",
     resetAll: "Reset All",
+    resetAllConfirm: "Confirm Reset",
+    cancel: "Cancel",
+    dismiss: "Dismiss",
     resetAllDone: "Restored all brand, font, background, and model picker defaults.",
     brandHeading: "Brand Presets",
+    brandCustomHeading: "Custom Identity & Accent Color",
     brandGroupAria: "Brand presets",
     brandPreviewLabel: "Live Preview",
+    accentLabel: "Accent Color",
+    accentAria: "Choose global accent color",
+    accentCustom: "Custom",
+    accentCustomAria: "Pick custom accent color",
+    accentSaved: "Updated global accent color.",
     customTitleLabel: "Custom Title",
     customTitleAria: "Custom title",
     customTitlePlaceholder: 'Blank uses preset "{title}"',
@@ -2016,26 +2198,32 @@ var MESSAGES = Object.freeze({
     customGreetingPlaceholder: 'Blank uses "{greeting}"',
     applyGreeting: "Apply Greeting",
     resetDefault: "Reset Brand",
-    brandNote: "Replaces the sidebar brand mark/wordmark, empty-chat hero icon and greeting, window title bar, and active brand accent.",
+    brandNote: "Replaces the sidebar brand mark/wordmark, empty-chat hero icon and greeting, window title bar, and active accent color.",
     fontHeading: "Global Typography",
     fontGroupAria: "Font styles",
-    fontSample: "Aa Code 123",
+    fontSample: "Aa \u660E\u6708\u677E\u95F4\u7167 123",
+    fontOverrideBanner: 'Custom font "{name}" currently overrides presets as the primary face.',
+    fontOverrideClear: "Clear override",
+    fontCustomSection: "Custom System Font & Local Font Upload",
     customFontLabel: "Custom System Font (Optional)",
     customFontAria: "Custom system font",
-    customFontPlaceholder: "Installed font name, e.g. LXGW WenKai, STKaiti, Noto Serif SC",
+    customFontPlaceholder: "Installed font name, e.g. STZhongsong, STKaiti, LXGW WenKai",
     quickFontsLabel: "Quick Local Fonts",
+    fontNotInstalled: "Not installed",
+    fontInstalledTitle: "Installed on this system \u2014 click to apply",
+    fontMissingTitle: "Not detected on this system \u2014 may fall back to default font",
     applyFont: "Apply Font",
     clearFont: "Clear",
     fontCustomSaved: 'Applied custom font "{value}" across the entire UI.',
-    fontCustomCleared: "Cleared custom font family.",
-    fontNote: 'Replaces fonts across all DSH UI controls, sidebars, dialogs, chat prose, headings, and code blocks (while preserving math & SVG icons). Choose "DSH Native" with no custom font to revert.',
-    bgHeading: "Background Source",
+    fontCustomCleared: "Cleared custom font override.",
+    fontNote: "Every preset pairs a distinct Latin typeface with a distinct CJK typeface across UI controls, prose, and code blocks (preserving math & SVG icons).",
+    bgHeading: "Background Source & Preview",
     bgModeNone: "Off",
     bgModePreset: "Gradients",
     bgModeImage: "Local Image",
     bgModeUrl: "Image URL",
     bgModeAria: "Background mode",
-    bgPresetsHeading: "Curated Ambient Backgrounds",
+    bgPresetsHeading: "Curated Ambient Backgrounds (9)",
     bgPresetsAria: "Built-in background presets",
     bgUploadTitle: "Click or drop a background image here",
     bgUploadHint: "Supports PNG / JPEG / WebP / GIF / AVIF up to 20 MB, saved locally in DSH storage",
@@ -2050,22 +2238,25 @@ var MESSAGES = Object.freeze({
     bgApplyUrl: "Apply URL",
     bgUrlInvalid: "Please enter a valid http:// or https:// image URL.",
     bgUrlSaved: "Applied remote background image.",
-    bgRegionsHeading: "Target Regions (Multi-select)",
+    bgRegionsHeading: "Target Regions & Card Surface",
     bgRegionsAria: "Background target regions",
     bgRegionMain: "Main Chat",
     bgRegionSidebar: "Left Sidebar",
     bgRegionRightPanel: "Right Panel",
-    bgRegionCards: "Cards & Surfaces",
+    bgRegionCards: "Settings & Cards",
     bgRegionQuickAll: "All Regions",
     bgRegionQuickMain: "Chat Only",
     bgRegionQuickSidebar: "Sidebar Only",
-    bgMaskHeading: "Background Mask / Overlay",
+    bgCardOpacityLabel: "Card Opacity",
+    bgCardBlurLabel: "Card Frosted Blur",
+    bgCardHint: "Controls translucency for settings cards; floating popovers like the model picker and effort slider always stay crisp.",
+    bgMaskHeading: "Overlay Mask & Layer Controls",
     bgMaskColorLabel: "Mask Tint",
     bgMaskColorAria: "Mask tint",
     bgMaskAuto: "Auto",
     bgMaskDark: "Dark",
     bgMaskLight: "Light",
-    bgMaskAccent: "Brand",
+    bgMaskAccent: "Accent",
     bgMaskCustom: "Custom",
     bgMaskCustomAria: "Pick custom mask color",
     bgMaskOpacityLabel: "Mask Opacity",
@@ -2079,13 +2270,24 @@ var MESSAGES = Object.freeze({
     bgModeSaved: "Background settings updated.",
     bgNote: "Only checked regions reveal the custom background and mask; unchecked regions stay solid native DSH surfaces.",
     pickerHeading: "Claude-Style Model Picker",
+    pickerAppearanceHeading: "Popup Surface & Display Options",
     pickerToggleAria: "Enable enhanced model picker",
     pickerToggleLabel: "Enable Enhanced Model Picker",
     pickerToggleDesc: "Replaces the composer model menu with vendor icons, quick filter pills, search, and a segmented reasoning effort slider.",
-    pickerShortcutsHeading: "Features & Shortcuts",
+    pickerSurfaceLabel: "Popup Panel Surface",
+    pickerSurfaceAria: "Model picker popup surface",
+    pickerSurfaceSolid: "Solid Opaque (Recommended)",
+    pickerSurfaceFrosted: "Soft Frosted Glass",
+    pickerSurfaceSaved: "Updated model picker display options.",
+    pickerVendorPillsLabel: "Show Vendor Filter Pills",
+    pickerVendorPillsDesc: "Display one-click vendor filter chips (Claude, OpenAI, Gemini, etc.) below the search box.",
+    pickerDescriptionsLabel: "Show Model Descriptions",
+    pickerDescriptionsDesc: "Display capability or context subtitles under model names; turn off for a denser list.",
+    pickerPreviewLabel: "Live Popup Surface Preview",
+    pickerShortcutsHeading: "Quick Shortcuts",
     pickerFeature1: "Quick vendor filter pills and instant search with clear button",
     pickerFeature2: "Auto-focus search with full \u2191 / \u2193 / Enter / Esc keyboard navigation",
-    pickerFeature3: "Syncs accent colors with the active brand and disables cleanly on locked sessions",
+    pickerFeature3: "Syncs with brand/custom accent color and disables cleanly on locked sessions",
     pickerNote: "Turn off anytime to immediately restore the built-in DSH model picker.",
     saveFailed: "Failed to save changes. Please refresh settings and try again.",
     titleSaved: 'Title set to "{value}".',
@@ -2093,7 +2295,7 @@ var MESSAGES = Object.freeze({
     greetingSaved: 'New chat greeting set to "{value}".',
     greetingCleared: "Restored preset default greeting.",
     presetSwitched: 'Switched to "{label}" immediately.',
-    resetDone: "Restored default DeepSeek branding, greeting, and icon.",
+    resetDone: "Restored default DeepSeek branding, greeting, icon, and accent.",
     fontSwitched: 'Global font switched to "{label}".',
     pickerEnabled: "Enabled the enhanced model picker.",
     pickerDisabled: "Disabled the enhanced model picker; native DSH picker restored.",
@@ -2101,20 +2303,22 @@ var MESSAGES = Object.freeze({
     presetDeepSeekLabel: "DeepSeek (Default)",
     fontAutoLabel: "Match Brand",
     fontAutoDesc: "Automatically match typography to the active brand preset",
-    fontGeistLabel: "Geist Tech",
-    fontGeistDesc: "Vercel Geist + Noto Sans SC \u2014 crisp, minimal, modern technical feel",
-    fontJakartaLabel: "Plus Jakarta",
-    fontJakartaDesc: "Plus Jakarta Sans + clean CJK sans \u2014 smooth contemporary workspace",
-    fontOutfitLabel: "Outfit Geometric",
-    fontOutfitDesc: "Outfit + light CJK sans \u2014 airy, rounded, and effortless to scan",
-    fontEditorialLabel: "Lora Editorial",
-    fontEditorialDesc: "Lora serif + Noto Serif SC \u2014 refined bookish elegance for reading",
-    fontClaudeLabel: "Claude Serif",
-    fontClaudeDesc: "Noto Serif + Noto Serif SC globally with monospace code blocks",
-    fontKaitiLabel: "Kaiti Brush",
-    fontKaitiDesc: "Lora Latin + LXGW WenKai / STKaiti for warm Chinese reading",
+    fontGeistLabel: "Geist Sans",
+    fontGeistDesc: "Vercel Geist + Noto Sans SC \u2014 crisp, minimal, high-clarity sans",
+    fontJakartaLabel: "Jakarta Light",
+    fontJakartaDesc: "Plus Jakarta Sans + DengXian \u2014 light, smooth contemporary workspace",
+    fontOutfitLabel: "Outfit Airy",
+    fontOutfitDesc: "Outfit + STXihei \u2014 airy geometric strokes with low visual fatigue",
     fontInterLabel: "Classic Inter",
-    fontInterDesc: "Inter Variable + Noto Sans SC \u2014 neutral, high-clarity UI typeface",
+    fontInterDesc: "Inter Variable + Microsoft YaHei \u2014 familiar high-clarity desktop UI",
+    fontClaudeLabel: "Claude Serif",
+    fontClaudeDesc: "Noto Serif + Noto Serif SC \u2014 clean modern editorial serif",
+    fontEditorialLabel: "Lora Zhongsong",
+    fontEditorialDesc: "Lora + STZhongsong \u2014 rich, bold book & magazine serif presence",
+    fontFangsongLabel: "FangSong Classic",
+    fontFangsongDesc: "Lora + STFangsong \u2014 slender, crisp traditional document serif",
+    fontKaitiLabel: "Kaiti Brush",
+    fontKaitiDesc: "Lora Latin + LXGW WenKai / STKaiti for warm brush-style Chinese reading",
     fontMonoLabel: "Fira Mono",
     fontMonoDesc: "Fira Code / JetBrains Mono across the entire interface",
     fontDefaultLabel: "DSH Native",
@@ -2274,10 +2478,12 @@ var styles = `
 .ti-popup[data-disabled=true]>summary:hover{background:transparent}
 .ti-popup>summary:focus-visible{outline:2px solid var(--ti-accent,var(--dsw-alias-state-business-primary));outline-offset:2px}
 .ti-popup>summary svg{flex:none}
-.ti-popup-panel{position:fixed;inset:auto;margin:0;z-index:1100;width:300px;max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);overflow:auto;box-sizing:border-box;padding:10px;border:1px solid var(--dsw-alias-border-l1,#e5e7eb);border-radius:12px;background:var(--dsw-alias-bg-layer-1,#ffffff);color:var(--dsw-alias-label-primary,#161616);box-shadow:0 10px 32px rgba(15,23,42,.12),0 2px 8px rgba(15,23,42,.06);font-size:13px;line-height:20px;text-align:left}
+.ti-popup-panel{position:fixed;inset:auto;margin:0;z-index:1100;width:300px;max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);overflow:auto;box-sizing:border-box;padding:10px;border:1px solid var(--dsw-alias-border-l1,#e5e7eb);border-radius:12px;background:var(--dsw-alias-bg-layer-2,#ffffff);color:var(--dsw-alias-label-primary,#161616);box-shadow:0 10px 32px rgba(15,23,42,.12),0 2px 8px rgba(15,23,42,.06);font-size:13px;line-height:20px;text-align:left}
 body[data-ds-dark-theme] .ti-popup-panel,[data-ds-dark-theme] .ti-popup-panel{background:var(--dsw-alias-bg-layer-2,#262628);border-color:var(--dsw-alias-border-l2,#3a3a3d);box-shadow:0 8px 28px rgba(0,0,0,.65),0 2px 8px rgba(0,0,0,.45)}
+.ti-popup[data-surface=frosted]>.ti-popup-panel{background:rgba(255,255,255,.90);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%)}
+body[data-ds-dark-theme] .ti-popup[data-surface=frosted]>.ti-popup-panel,[data-ds-dark-theme] .ti-popup[data-surface=frosted]>.ti-popup-panel{background:rgba(34,36,42,.88);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%)}
 `;
-function Popup({ label, title, trigger, children, className, disabled = false, onOpenChange }) {
+function Popup({ label, title, trigger, children, className, surface = "solid", disabled = false, onOpenChange }) {
   useManagedStyle("popup", styles);
   const root = import_react6.default.useRef(null);
   const onOpenChangeRef = import_react6.default.useRef(onOpenChange);
@@ -2344,6 +2550,7 @@ function Popup({ label, title, trigger, children, className, disabled = false, o
       ref: root,
       className: className ? "ti-popup " + className : "ti-popup",
       name: "dsh-theme-integration-popup",
+      "data-surface": surface === "frosted" ? "frosted" : "solid",
       "data-disabled": disabled ? "true" : void 0
     },
     h3("summary", {
@@ -2402,24 +2609,25 @@ var pickerStyles = `
 .ti-mp-effort-trigger[data-effort-accent=medium],.ti-mp-effort-trigger[data-effort-accent=high]{color:var(--ti-accent,var(--dsw-alias-state-business-primary,#d97757))}
 .ti-mp-effort-trigger[data-effort-accent=apex]{color:#8b7ad0}
 .ti-mp-chev{width:13px!important;height:13px!important;color:var(--dsw-alias-label-tertiary);flex:none}
-.ti-mp-model-popup>.ti-popup-panel{width:324px;padding:0;overflow:hidden;border:1px solid var(--dsw-alias-border-l1,#e5e7eb);border-radius:13px;background:var(--dsw-alias-bg-layer-1,#ffffff);box-shadow:0 12px 34px rgba(15,23,42,.14),0 2px 8px rgba(15,23,42,.06)}
-.ti-mp-effort-popup>.ti-popup-panel{width:272px;padding:10px 12px 11px;border:1px solid var(--dsw-alias-border-l1,#e5e7eb);border-radius:13px;background:var(--dsw-alias-bg-layer-1,#ffffff);box-shadow:0 12px 34px rgba(15,23,42,.14),0 2px 8px rgba(15,23,42,.06)}
+.ti-mp-model-popup>.ti-popup-panel{width:352px;padding:0;overflow:hidden;border:1px solid var(--dsw-alias-border-l1,#e5e7eb);border-radius:13px;background:var(--dsw-alias-bg-layer-2,#ffffff);box-shadow:0 12px 34px rgba(15,23,42,.14),0 2px 8px rgba(15,23,42,.06)}
+.ti-mp-effort-popup>.ti-popup-panel{width:272px;padding:10px 12px 11px;border:1px solid var(--dsw-alias-border-l1,#e5e7eb);border-radius:13px;background:var(--dsw-alias-bg-layer-2,#ffffff);box-shadow:0 12px 34px rgba(15,23,42,.14),0 2px 8px rgba(15,23,42,.06)}
 body[data-ds-dark-theme] .ti-mp-model-popup>.ti-popup-panel,body[data-ds-dark-theme] .ti-mp-effort-popup>.ti-popup-panel,[data-ds-dark-theme] .ti-mp-model-popup>.ti-popup-panel,[data-ds-dark-theme] .ti-mp-effort-popup>.ti-popup-panel{background:var(--dsw-alias-bg-layer-2,#262628);border-color:var(--dsw-alias-border-l2,#3a3a3d);box-shadow:0 10px 30px rgba(0,0,0,.68),0 2px 8px rgba(0,0,0,.45)}
+.ti-mp-model-popup[data-surface=frosted]>.ti-popup-panel,.ti-mp-effort-popup[data-surface=frosted]>.ti-popup-panel{background:rgba(255,255,255,.90);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%)}
+body[data-ds-dark-theme] .ti-mp-model-popup[data-surface=frosted]>.ti-popup-panel,body[data-ds-dark-theme] .ti-mp-effort-popup[data-surface=frosted]>.ti-popup-panel,[data-ds-dark-theme] .ti-mp-model-popup[data-surface=frosted]>.ti-popup-panel,[data-ds-dark-theme] .ti-mp-effort-popup[data-surface=frosted]>.ti-popup-panel{background:rgba(34,36,42,.88);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%)}
 .ti-mp-menu{display:flex;flex-direction:column;min-width:0;max-height:inherit}
-.ti-mp-head{display:flex;flex-direction:column;gap:6px;padding:8px 8px 6px;border-bottom:1px solid var(--dsw-alias-border-l1,rgba(128,128,128,.14))}
+.ti-mp-head{flex:none;display:flex;flex-direction:column;gap:7px;padding:8px 8px 7px;border-bottom:1px solid var(--dsw-alias-border-l1,rgba(128,128,128,.14))}
 .ti-mp-search-wrap{position:relative;display:flex;align-items:center}
 .ti-mp-search-wrap>.ti-mp-search-icon{position:absolute;left:9px;width:13px;height:13px;color:var(--dsw-alias-label-tertiary);pointer-events:none}
 .ti-mp-search{width:100%;height:32px;box-sizing:border-box;padding:0 28px 0 28px;border:1px solid transparent;border-radius:8px;background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.05));color:var(--dsw-alias-label-primary);font:inherit;font-size:12.5px;outline:none;transition:border-color 120ms ease,background-color 120ms ease}
-.ti-mp-search:focus{border-color:var(--ti-accent,var(--dsw-alias-border-l3));background:var(--dsw-alias-bg-layer-1,#ffffff)}
+.ti-mp-search:focus{border-color:var(--ti-accent,var(--dsw-alias-border-l3));background:var(--dsw-alias-bg-layer-2,#ffffff)}
 body[data-ds-dark-theme] .ti-mp-search:focus{background:var(--dsw-alias-bg-layer-3,#323236)}
 .ti-mp-clear{position:absolute;right:5px;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;padding:0;border:0;border-radius:5px;background:transparent;color:var(--dsw-alias-label-tertiary);cursor:pointer}
 .ti-mp-clear:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.08));color:var(--dsw-alias-label-primary)}
-.ti-mp-pills{display:flex;align-items:center;gap:4px;overflow-x:auto;scrollbar-width:none;padding-bottom:1px}
-.ti-mp-pills::-webkit-scrollbar{display:none}
-.ti-mp-pill{display:inline-flex;align-items:center;gap:4px;flex:none;height:24px;padding:0 8px;border:1px solid transparent;border-radius:999px;background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.04));color:var(--dsw-alias-label-secondary);font:inherit;font-size:11px;font-weight:500;cursor:pointer;transition:background-color 100ms ease,color 100ms ease,border-color 100ms ease}
+.ti-mp-pills{display:flex;flex-wrap:wrap;align-items:center;gap:5px 4px;padding:0 1px}
+.ti-mp-pill{display:inline-flex;align-items:center;gap:4px;flex:none;height:23px;padding:0 8px;border:1px solid transparent;border-radius:999px;background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.04));color:var(--dsw-alias-label-secondary);font:inherit;font-size:11px;line-height:14px;font-weight:500;white-space:nowrap;cursor:pointer;transition:background-color 100ms ease,color 100ms ease,border-color 100ms ease}
 .ti-mp-pill:hover{color:var(--dsw-alias-label-primary)}
 .ti-mp-pill[aria-pressed=true]{border-color:color-mix(in srgb,var(--ti-accent,var(--dsw-alias-state-business-primary,#d97757)) 55%,transparent);background:color-mix(in srgb,var(--ti-accent,var(--dsw-alias-state-business-primary,#d97757)) 12%,transparent);color:var(--dsw-alias-label-primary)}
-.ti-mp-list{display:flex;flex-direction:column;gap:2px;max-height:320px;overflow-y:auto;padding:6px}
+.ti-mp-list{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:2px;max-height:320px;overflow-y:auto;padding:6px}
 .ti-mp-rule{display:flex;align-items:center;gap:6px;margin:6px 6px 3px;flex:none}
 .ti-mp-rule:first-child{margin-top:2px}
 .ti-mp-rule-name{flex:none;font-size:11px;line-height:14px;font-weight:500;color:var(--dsw-alias-label-tertiary,#91888a);letter-spacing:.02em}
@@ -2436,7 +2644,7 @@ body[data-ds-dark-theme] .ti-mp-search:focus{background:var(--dsw-alias-bg-layer
 .ti-mp-item-desc{font-size:11px;line-height:14px;color:var(--dsw-alias-label-tertiary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ti-mp-item-check{flex:none;color:var(--ti-accent,var(--dsw-alias-state-business-primary,#d97757))}
 .ti-mp-empty{padding:20px 8px;text-align:center;font-size:12px;color:var(--dsw-alias-label-tertiary)}
-.ti-mp-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-top:1px solid var(--dsw-alias-border-l1,rgba(128,128,128,.14));font-size:10.5px;line-height:14px;color:var(--dsw-alias-label-tertiary)}
+.ti-mp-foot{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-top:1px solid var(--dsw-alias-border-l1,rgba(128,128,128,.14));font-size:10.5px;line-height:14px;color:var(--dsw-alias-label-tertiary)}
 .ti-mp-effort{display:flex;flex-direction:column;gap:4px;min-width:0;user-select:none;-webkit-user-select:none}
 .ti-mp-effort-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-width:0}
 .ti-mp-effort-label{font-size:12.5px;line-height:16px;color:var(--dsw-alias-label-secondary)}
@@ -2603,6 +2811,29 @@ function readUiSessionKey(ctx) {
   if (typeof current?.getSnapshot === "function") return current.getSnapshot()?.key ?? null;
   return current?.value?.key ?? null;
 }
+var DEFAULT_PICKER_PREFS = Object.freeze({
+  surface: "solid",
+  showVendorPills: true,
+  showDescriptions: true
+});
+function createPickerPrefsStore(initial = DEFAULT_PICKER_PREFS) {
+  let state = initial;
+  const listeners = /* @__PURE__ */ new Set();
+  return {
+    getSnapshot: () => state,
+    subscribe: (fn) => {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
+    set(next) {
+      if (state.surface === next.surface && state.showVendorPills === next.showVendorPills && state.showDescriptions === next.showDescriptions) {
+        return;
+      }
+      state = next;
+      for (const fn of [...listeners]) fn();
+    }
+  };
+}
 function ModelPicker({
   ctx,
   sessionId: propSessionId,
@@ -2613,10 +2844,17 @@ function ModelPicker({
   available = true,
   locked = false,
   modelDirectories: propModelDirs,
-  disabled: propDisabled
+  disabled: propDisabled,
+  prefsStore
 } = {}) {
   useManagedStyle("model-picker", pickerStyles);
   const locale = useUiLocale(ctx);
+  const pickerPrefs = import_react7.default.useSyncExternalStore(
+    (listener) => typeof prefsStore?.subscribe === "function" ? prefsStore.subscribe(listener) : () => {
+    },
+    () => prefsStore?.getSnapshot?.() ?? DEFAULT_PICKER_PREFS,
+    () => prefsStore?.getSnapshot?.() ?? DEFAULT_PICKER_PREFS
+  );
   const listboxId = import_react7.default.useId();
   const searchInputRef = import_react7.default.useRef(null);
   const optionRefs = import_react7.default.useRef(/* @__PURE__ */ new Map());
@@ -2675,8 +2913,10 @@ function ModelPicker({
     label: VENDOR_LABELS[brand] ?? brand,
     count
   }));
-  const showVendorPills = vendorPills.length >= 2;
-  const activeVendorFilter = vendorFilter === "all" || vendorCounts.has(vendorFilter) ? vendorFilter : "all";
+  const showVendorPills = pickerPrefs.showVendorPills !== false && vendorPills.length >= 2;
+  const showDescriptions = pickerPrefs.showDescriptions !== false;
+  const popupSurface = pickerPrefs.surface === "frosted" ? "frosted" : "solid";
+  const activeVendorFilter = !showVendorPills || vendorFilter === "all" || vendorCounts.has(vendorFilter) ? showVendorPills ? vendorFilter : "all" : "all";
   const keyword = query.trim().toLowerCase();
   const filteredGroups = groups.map((group) => {
     const models = group.models.filter((model) => {
@@ -2796,6 +3036,7 @@ function ModelPicker({
     { className: "ti-mp-seat", "data-ti-enhanced-model-picker": "true" },
     h4(Popup, {
       className: "ti-mp-model-popup",
+      surface: popupSurface,
       label: disabledReason ? t(locale, "disabledModelAria", { reason: disabledReason, name: displayName }) : t(locale, "selectModelAria", { name: displayName }),
       title: disabledReason,
       disabled: isDisabled,
@@ -2925,7 +3166,7 @@ function ModelPicker({
                   model.fast === true ? h4("span", { className: "ti-mp-item-tag" }, "Fast") : null,
                   hasReasoning ? h4("span", { className: "ti-mp-item-tag ti-mp-item-tag-reason" }, t(locale, "reasoningTag")) : null
                 ),
-                model.description ? h4("span", { className: "ti-mp-item-desc" }, model.description) : null
+                showDescriptions && model.description ? h4("span", { className: "ti-mp-item-desc" }, model.description) : null
               ),
               selected ? h4(Icon, { name: "check", size: 14, className: "ti-mp-item-check" }) : null
             );
@@ -2941,6 +3182,7 @@ function ModelPicker({
     )),
     effortState.efforts.length > 0 && h4(Popup, {
       className: "ti-mp-effort-popup",
+      surface: popupSurface,
       label: disabledReason ? t(locale, "disabledEffortAria", { reason: disabledReason, label: activeEffortLabel }) : t(locale, "adjustEffortAria", { label: activeEffortLabel }),
       title: disabledReason,
       disabled: isDisabled,
@@ -2960,6 +3202,7 @@ function mountModelPicker(ctx) {
     const slots = readService(child, "slots");
     const modelDirs = readService(child, "modelDirectories");
     if (!slots || typeof modelDirs?.directoryFor !== "function") return;
+    const prefsStore = createPickerPrefsStore();
     let unregisterSlot = null;
     let stopped = false;
     const syncEnabled = (enabled) => {
@@ -2985,14 +3228,21 @@ function mountModelPicker(ctx) {
                 select: (selection) => available ? Promise.resolve(dir?.select?.(selection)) : Promise.resolve(void 0)
               };
             }
-          }, (props) => h4(ModelPicker, { ...props, ctx: child, modelDirectories: modelDirs }));
+          }, (props) => h4(ModelPicker, { ...props, ctx: child, modelDirectories: modelDirs, prefsStore }));
         });
       } else if (!enabled && unregisterSlot) {
         unregisterSlot();
         unregisterSlot = null;
       }
     };
-    const stopWatch = watchThemeConfig(child, (cfg) => syncEnabled(cfg.enhancedModelPicker));
+    const stopWatch = watchThemeConfig(child, (cfg) => {
+      prefsStore.set({
+        surface: cfg.pickerSurface === "frosted" ? "frosted" : "solid",
+        showVendorPills: cfg.pickerShowVendorPills !== false,
+        showDescriptions: cfg.pickerShowDescriptions !== false
+      });
+      syncEnabled(cfg.enhancedModelPicker);
+    });
     child.effect?.(() => () => {
       stopped = true;
       stopWatch();
@@ -3016,92 +3266,151 @@ var sheet = `
 .ti-settings h2{font-size:17px;line-height:24px;font-weight:600;letter-spacing:-.01em}
 .ti-settings-badges{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px}
 .ti-badge{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:999px;background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.05));color:var(--dsw-alias-label-secondary);font-size:11px;line-height:16px;font-weight:500}
+.ti-badge-accent{background:color-mix(in srgb,var(--ti-accent,var(--dsw-alias-state-business-primary,#4d6bfe)) 14%,transparent);color:var(--ti-accent,var(--dsw-alias-state-business-primary,#4d6bfe))}
 .ti-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;border:1px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-xl,12px);background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.04))}
 @media(max-width:620px){.ti-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .ti-tab{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:6px 10px;border:0;border-radius:var(--dsw-radius-md,8px);background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:12.5px;font-weight:500;cursor:pointer;transition:background-color 120ms ease,color 120ms ease,box-shadow 120ms ease}
 .ti-tab:hover{color:var(--dsw-alias-label-primary)}
-.ti-tab[aria-selected=true]{background:var(--dsw-alias-bg-layer-1,#ffffff);color:var(--dsw-alias-label-primary);box-shadow:0 1px 3px rgba(15,23,42,.08),0 0 0 1px color-mix(in srgb,var(--ti-accent,var(--dsw-alias-state-business-primary,#4d6bfe)) 32%,transparent)}
-body[data-ds-dark-theme] .ti-tab[aria-selected=true],[data-ds-dark-theme] .ti-tab[aria-selected=true]{background:var(--dsw-alias-bg-layer-2,#262628);box-shadow:0 1px 4px rgba(0,0,0,.35),0 0 0 1px color-mix(in srgb,var(--ti-accent,var(--dsw-alias-state-business-primary,#4d6bfe)) 40%,transparent)}
+.ti-tab[aria-selected=true]{background:var(--dsw-alias-bg-layer-2,#ffffff);color:var(--dsw-alias-label-primary);box-shadow:0 1px 3px rgba(15,23,42,.08),0 0 0 1px color-mix(in srgb,var(--ti-accent,var(--dsw-alias-state-business-primary,#4d6bfe)) 34%,transparent)}
+body[data-ds-dark-theme] .ti-tab[aria-selected=true],[data-ds-dark-theme] .ti-tab[aria-selected=true]{background:var(--dsw-alias-bg-layer-2,#262628);box-shadow:0 1px 4px rgba(0,0,0,.35),0 0 0 1px color-mix(in srgb,var(--ti-accent,var(--dsw-alias-state-business-primary,#4d6bfe)) 42%,transparent)}
 .ti-tab svg{flex:none}
 .ti-panel{display:grid;gap:14px}
 .ti-section{display:grid;gap:12px;padding:16px;border:1px solid var(--dsw-alias-settings-card-stroke,var(--dsw-alias-border-l3));border-radius:var(--dsw-radius-xl,12px);background:var(--dsw-alias-settings-card-fill,var(--dsw-alias-bg-layer-1))}
+.ti-section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .ti-section h3{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;color:var(--dsw-alias-label-primary)}
 .ti-section h3 svg{color:var(--ti-accent,var(--dsw-alias-state-business-primary));flex:none}
-.ti-preview-card{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;border:1px dashed var(--dsw-alias-border-l3);border-radius:10px;background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.03))}
-.ti-preview-brand{display:flex;align-items:center;gap:9px;min-width:0}
-.ti-preview-title{font-size:17px;line-height:22px;font-weight:600;color:var(--dsw-alias-label-primary)}
+.ti-details{border:1px solid var(--dsw-alias-settings-card-stroke,var(--dsw-alias-border-l3));border-radius:var(--dsw-radius-xl,12px);background:var(--dsw-alias-settings-card-fill,var(--dsw-alias-bg-layer-1));overflow:hidden}
+.ti-details>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 16px;cursor:pointer;list-style:none;font-size:13.5px;font-weight:600;color:var(--dsw-alias-label-primary)}
+.ti-details>summary::-webkit-details-marker{display:none}
+.ti-details>summary .ti-details-title{display:inline-flex;align-items:center;gap:8px}
+.ti-details>summary .ti-details-title svg{color:var(--ti-accent,var(--dsw-alias-state-business-primary))}
+.ti-details>summary .ti-details-chev{color:var(--dsw-alias-label-tertiary);transition:transform 140ms ease}
+.ti-details[open]>summary .ti-details-chev{transform:rotate(180deg)}
+.ti-details-body{display:grid;gap:12px;padding:0 16px 16px;border-top:1px solid var(--dsw-alias-border-l4,rgba(128,128,128,.12));padding-top:14px}
+.ti-preview-card{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 16px;border:1px solid color-mix(in srgb,var(--ti-accent,var(--dsw-alias-state-business-primary,#4d6bfe)) 22%,var(--dsw-alias-border-l3));border-radius:11px;background:linear-gradient(135deg,color-mix(in srgb,var(--ti-accent,var(--dsw-alias-state-business-primary,#4d6bfe)) 7%,transparent),var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.02)))}
+.ti-preview-brand{display:flex;align-items:center;gap:10px;min-width:0}
+.ti-preview-title{font-size:18px;line-height:24px;font-weight:600;color:var(--dsw-alias-label-primary)}
 .ti-preview-greeting{font-size:12.5px;color:var(--dsw-alias-label-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
-.ti-presets,.ti-fonts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ti-presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ti-fonts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
 .ti-bg-presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-@media(max-width:620px){.ti-presets,.ti-fonts,.ti-bg-presets{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.ti-preset,.ti-font-btn{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 10px;border:1px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-md,8px);background:var(--dsw-alias-bg-layer-1,transparent);color:inherit;font:inherit;text-align:left;cursor:pointer;transition:background-color 120ms ease,border-color 120ms ease,transform 100ms ease}
-.ti-preset:hover:enabled,.ti-font-btn:hover:enabled{background:var(--dsw-alias-interactive-bg-hover)}
-.ti-preset[aria-pressed=true],.ti-font-btn[aria-pressed=true]{border-color:var(--ti-accent,var(--dsw-alias-state-business-primary));background:color-mix(in srgb,var(--ti-accent,var(--dsw-alias-state-business-primary,#4d6bfe)) 8%,var(--dsw-alias-bg-layer-1,transparent))}
-.ti-preset:focus-visible,.ti-font-btn:focus-visible,.ti-tab:focus-visible,.ti-seg-btn:focus-visible,.ti-bg-card:focus-visible,.ti-settings input:focus-visible,.ti-settings button:focus-visible{outline:2px solid var(--ti-accent,var(--dsw-alias-state-business-primary));outline-offset:2px}
+@media(max-width:620px){.ti-presets,.ti-bg-presets{grid-template-columns:repeat(2,minmax(0,1fr))}.ti-fonts{grid-template-columns:1fr}}
+.ti-preset,.ti-font-btn{display:flex;align-items:center;gap:9px;min-height:44px;padding:9px 11px;border:1px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-md,9px);background:var(--dsw-alias-bg-layer-2,transparent);color:inherit;font:inherit;text-align:left;cursor:pointer;transition:background-color 120ms ease,border-color 120ms ease,box-shadow 120ms ease,transform 100ms ease}
+.ti-font-btn{align-items:flex-start;min-height:62px;padding:10px 12px}
+.ti-preset:hover:enabled,.ti-font-btn:hover:enabled{background:var(--dsw-alias-interactive-bg-hover);border-color:color-mix(in srgb,var(--ti-accent,var(--dsw-alias-state-business-primary,#4d6bfe)) 36%,var(--dsw-alias-border-l3))}
+.ti-preset[aria-pressed=true],.ti-font-btn[aria-pressed=true]{border-color:var(--ti-accent,var(--dsw-alias-state-business-primary));background:color-mix(in srgb,var(--ti-accent,var(--dsw-alias-state-business-primary,#4d6bfe)) 8%,var(--dsw-alias-bg-layer-2,transparent));box-shadow:0 0 0 1px color-mix(in srgb,var(--ti-accent,var(--dsw-alias-state-business-primary,#4d6bfe)) 30%,transparent)}
+.ti-preset:focus-visible,.ti-font-btn:focus-visible,.ti-tab:focus-visible,.ti-seg-btn:focus-visible,.ti-bg-card:focus-visible,.ti-accent-dot:focus-visible,.ti-settings input:focus-visible,.ti-settings button:focus-visible{outline:2px solid var(--ti-accent,var(--dsw-alias-state-business-primary));outline-offset:2px}
 .ti-preset-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
-.ti-font-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.ti-font-sample{font-size:13.5px;line-height:18px;font-weight:600;color:var(--dsw-alias-label-primary)}
-.ti-font-label{font-size:11px;line-height:15px;color:var(--dsw-alias-label-secondary)}
+.ti-font-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.ti-font-sample{font-size:14.5px;line-height:20px;font-weight:400;color:var(--dsw-alias-label-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ti-font-meta-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ti-font-label{font-size:11.5px;line-height:15px;color:var(--dsw-alias-label-secondary);font-weight:500}
+.ti-font-cjk-tag{display:inline-flex;align-items:center;height:17px;padding:0 5px;border-radius:4px;font-size:10px;line-height:14px;background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.06));color:var(--dsw-alias-label-tertiary)}
 .ti-preset-check{flex:none;color:var(--ti-accent,var(--dsw-alias-state-business-primary))}
+.ti-override-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:9px 12px;border-radius:9px;border:1px solid color-mix(in srgb,var(--dsw-alias-state-warn-primary,#d97706) 42%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-warn-primary,#d97706) 9%,transparent);font-size:12px;color:var(--dsw-alias-label-primary)}
+.ti-override-copy{display:inline-flex;align-items:center;gap:7px;min-width:0}
+.ti-override-copy svg{color:var(--dsw-alias-state-warn-primary,#d97706);flex:none}
+.ti-accent-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ti-accent-dot{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px 0 7px;border:1px solid var(--dsw-alias-border-l3);border-radius:999px;background:var(--dsw-alias-bg-layer-2,transparent);color:var(--dsw-alias-label-secondary);font:inherit;font-size:12px;font-weight:500;cursor:pointer;transition:border-color 120ms ease,background-color 120ms ease,color 120ms ease}
+.ti-accent-dot:hover:enabled{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
+.ti-accent-dot[aria-pressed=true]{border-color:var(--ti-accent,var(--dsw-alias-state-business-primary));color:var(--dsw-alias-label-primary);box-shadow:0 0 0 1px color-mix(in srgb,var(--ti-accent,var(--dsw-alias-state-business-primary,#4d6bfe)) 32%,transparent)}
+.ti-accent-swatch{width:14px;height:14px;border-radius:50%;flex:none;border:1px solid rgba(128,128,128,.25)}
 .ti-field{display:grid;gap:6px}
 .ti-field-label{font-size:12px;font-weight:500;color:var(--dsw-alias-label-secondary)}
 .ti-inline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.ti-title-input{flex:1;min-width:180px;height:34px;padding:0 10px;border:1px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-md,7px);background:var(--dsw-alias-bg-layer-1,transparent);color:inherit;font:inherit}
-.ti-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:6px 12px;border:1px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-md,7px);background:var(--dsw-alias-bg-layer-1,transparent);color:inherit;font:inherit;font-size:12.5px;font-weight:500;cursor:pointer;transition:background-color 120ms ease,filter 120ms ease}
+.ti-title-input{flex:1;min-width:180px;height:34px;padding:0 10px;border:1px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-md,7px);background:var(--dsw-alias-bg-layer-2,transparent);color:inherit;font:inherit}
+.ti-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:32px;padding:5px 11px;border:1px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-md,7px);background:var(--dsw-alias-bg-layer-2,transparent);color:inherit;font:inherit;font-size:12px;font-weight:500;cursor:pointer;transition:background-color 120ms ease,filter 120ms ease,border-color 120ms ease}
 .ti-btn:hover:enabled{background:var(--dsw-alias-interactive-bg-hover)}
-.ti-btn:disabled,.ti-preset:disabled,.ti-font-btn:disabled,.ti-seg-btn:disabled,.ti-bg-card:disabled{opacity:.5;cursor:default}
+.ti-btn:disabled,.ti-preset:disabled,.ti-font-btn:disabled,.ti-seg-btn:disabled,.ti-bg-card:disabled,.ti-accent-dot:disabled{opacity:.5;cursor:default}
 .ti-primary{background:var(--ti-accent,var(--dsw-alias-state-business-primary));border-color:transparent;color:#fff}
 .ti-primary:hover:enabled{filter:brightness(.94);background:var(--ti-accent,var(--dsw-alias-state-business-primary))}
+.ti-danger{color:var(--dsw-alias-state-error-primary,#dc2626);border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary,#dc2626) 42%,transparent)}
+.ti-danger:hover:enabled{background:color-mix(in srgb,var(--dsw-alias-state-error-primary,#dc2626) 10%,transparent)}
 .ti-seg{display:inline-flex;flex-wrap:wrap;gap:4px;padding:3px;border:1px solid var(--dsw-alias-border-l3);border-radius:9px;background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.04))}
-.ti-seg-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:30px;padding:4px 12px;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:12.5px;font-weight:500;cursor:pointer;transition:background-color 120ms ease,color 120ms ease}
-.ti-seg-btn[aria-pressed=true]{background:var(--dsw-alias-bg-layer-1,#ffffff);color:var(--dsw-alias-label-primary);box-shadow:0 1px 2px rgba(15,23,42,.1)}
-body[data-ds-dark-theme] .ti-seg-btn[aria-pressed=true],[data-ds-dark-theme] .ti-seg-btn[aria-pressed=true]{background:var(--dsw-alias-bg-layer-2,#262628)}
-.ti-bg-card{display:flex;flex-direction:column;gap:6px;padding:6px;border:1px solid var(--dsw-alias-border-l3);border-radius:10px;background:var(--dsw-alias-bg-layer-1,transparent);color:inherit;font:inherit;cursor:pointer;text-align:left;transition:border-color 120ms ease,transform 100ms ease}
+.ti-seg-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:29px;padding:4px 11px;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:12px;font-weight:500;cursor:pointer;transition:background-color 120ms ease,color 120ms ease}
+.ti-seg-btn[aria-pressed=true]{background:var(--dsw-alias-bg-layer-2,#ffffff);color:var(--dsw-alias-label-primary);box-shadow:0 1px 2px rgba(15,23,42,.1)}
+body[data-ds-dark-theme] .ti-seg-btn[aria-pressed=true],[data-ds-dark-theme] .ti-seg-btn[aria-pressed=true]{background:var(--dsw-alias-bg-layer-3,#353638)}
+.ti-bg-card{display:flex;flex-direction:column;gap:6px;padding:6px;border:1px solid var(--dsw-alias-border-l3);border-radius:10px;background:var(--dsw-alias-bg-layer-2,transparent);color:inherit;font:inherit;cursor:pointer;text-align:left;transition:border-color 120ms ease,transform 100ms ease,box-shadow 120ms ease}
+.ti-bg-card:hover:enabled{border-color:color-mix(in srgb,var(--ti-accent,var(--dsw-alias-state-business-primary,#4d6bfe)) 45%,var(--dsw-alias-border-l3))}
 .ti-bg-card[aria-pressed=true]{border-color:var(--ti-accent,var(--dsw-alias-state-business-primary));box-shadow:0 0 0 1px var(--ti-accent,var(--dsw-alias-state-business-primary))}
-.ti-bg-swatch{width:100%;height:56px;border-radius:6px;border:1px solid rgba(128,128,128,.18)}
+.ti-bg-swatch{position:relative;width:100%;height:62px;border-radius:7px;border:1px solid rgba(128,128,128,.2);overflow:hidden;display:flex}
+.ti-mini-side{width:24%;height:100%;padding:5px 4px;display:flex;flex-direction:column;gap:3px;border-right:1px solid rgba(128,128,128,.16)}
+.ti-mini-main{flex:1;height:100%;padding:5px 6px;display:flex;flex-direction:column;justify-content:space-between}
+.ti-mini-bar{height:4px;border-radius:99px;background:rgba(128,128,128,.35)}
+.ti-mini-bubble{height:9px;width:68%;border-radius:4px;background:rgba(255,255,255,.72);border:1px solid rgba(128,128,128,.14)}
+.ti-mini-bubble-short{height:8px;width:44%;border-radius:4px;align-self:flex-end;background:color-mix(in srgb,var(--ti-accent,#4d6bfe) 24%,rgba(255,255,255,.75))}
+body[data-ds-dark-theme] .ti-mini-bubble,[data-ds-dark-theme] .ti-mini-bubble{background:rgba(30,32,38,.72)}
+body[data-ds-dark-theme] .ti-mini-bubble-short,[data-ds-dark-theme] .ti-mini-bubble-short{background:color-mix(in srgb,var(--ti-accent,#4d6bfe) 35%,rgba(30,32,38,.75))}
 .ti-bg-card-foot{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 2px;font-size:12px;font-weight:500}
 .ti-dropzone{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:18px 14px;border:1.5px dashed var(--dsw-alias-border-l3);border-radius:10px;background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.02));text-align:center;transition:border-color 120ms ease,background-color 120ms ease}
 .ti-dropzone[data-drag=true]{border-color:var(--ti-accent,var(--dsw-alias-state-business-primary));background:color-mix(in srgb,var(--ti-accent,var(--dsw-alias-state-business-primary,#4d6bfe)) 8%,transparent)}
-.ti-bg-thumb-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px;border:1px solid var(--dsw-alias-border-l3);border-radius:10px;background:var(--dsw-alias-bg-layer-1,transparent)}
+.ti-bg-thumb-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px;border:1px solid var(--dsw-alias-border-l3);border-radius:10px;background:var(--dsw-alias-bg-layer-2,transparent)}
 .ti-bg-thumb{width:96px;height:56px;border-radius:6px;object-fit:cover;border:1px solid rgba(128,128,128,.2);flex:none}
-.ti-slider-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ti-slider-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 @media(max-width:620px){.ti-slider-grid{grid-template-columns:1fr}}
-.ti-slider-row{display:grid;gap:6px}
-.ti-slider-head{display:flex;align-items:center;justify-content:space-between;font-size:12px}
-.ti-slider-val{font-variant-numeric:tabular-nums;font-weight:600;color:var(--ti-accent,var(--dsw-alias-state-business-primary))}
-.ti-range{width:100%;accent-color:var(--ti-accent,var(--dsw-alias-state-business-primary));cursor:pointer}
+.ti-slider-row{display:grid;gap:7px}
+.ti-slider-head{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--dsw-alias-label-secondary)}
+.ti-slider-val{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:999px;font-variant-numeric:tabular-nums;font-size:11.5px;font-weight:600;background:color-mix(in srgb,var(--ti-accent,var(--dsw-alias-state-business-primary,#4d6bfe)) 12%,transparent);color:var(--ti-accent,var(--dsw-alias-state-business-primary))}
+.ti-range{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:999px;outline:none;cursor:pointer;background:linear-gradient(to right,var(--ti-accent,var(--dsw-alias-state-business-primary,#4d6bfe)) 0%,var(--ti-accent,var(--dsw-alias-state-business-primary,#4d6bfe)) var(--ti-pct,50%),var(--dsw-alias-border-l3,rgba(128,128,128,.25)) var(--ti-pct,50%),var(--dsw-alias-border-l3,rgba(128,128,128,.25)) 100%)}
+.ti-range::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:16px;height:16px;border-radius:50%;background:#ffffff;border:2px solid var(--ti-accent,var(--dsw-alias-state-business-primary,#4d6bfe));box-shadow:0 1px 4px rgba(0,0,0,.22);transition:transform 100ms ease}
+.ti-range::-webkit-slider-thumb:hover{transform:scale(1.12)}
+.ti-range::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#ffffff;border:2px solid var(--ti-accent,var(--dsw-alias-state-business-primary,#4d6bfe));box-shadow:0 1px 4px rgba(0,0,0,.22)}
 .ti-chips{display:flex;flex-wrap:wrap;gap:6px}
-.ti-chip{display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:3px 10px;border:1px solid var(--dsw-alias-border-l3);border-radius:999px;background:var(--dsw-alias-bg-layer-1,transparent);color:var(--dsw-alias-label-secondary);font:inherit;font-size:12px;font-weight:500;cursor:pointer;transition:background-color 120ms ease,border-color 120ms ease,color 120ms ease}
+.ti-chip{display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:3px 10px;border:1px solid var(--dsw-alias-border-l3);border-radius:999px;background:var(--dsw-alias-bg-layer-2,transparent);color:var(--dsw-alias-label-secondary);font:inherit;font-size:12px;font-weight:500;cursor:pointer;transition:background-color 120ms ease,border-color 120ms ease,color 120ms ease}
 .ti-chip:hover:enabled{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
-.ti-chip[aria-pressed=true]{border-color:var(--ti-accent,var(--dsw-alias-state-business-primary));background:color-mix(in srgb,var(--ti-accent,var(--dsw-alias-state-business-primary,#4d6bfe)) 10%,var(--dsw-alias-bg-layer-1,transparent));color:var(--dsw-alias-label-primary)}
+.ti-chip[aria-pressed=true]{border-color:var(--ti-accent,var(--dsw-alias-state-business-primary));background:color-mix(in srgb,var(--ti-accent,var(--dsw-alias-state-business-primary,#4d6bfe)) 10%,var(--dsw-alias-bg-layer-2,transparent));color:var(--dsw-alias-label-primary)}
+.ti-chip-missing{opacity:.6;border-style:dashed}
+.ti-chip-dot{width:6px;height:6px;border-radius:50%;background:#16a34a;flex:none}
+.ti-chip-tag{font-size:10px;opacity:.75}
 .ti-regions-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 @media(max-width:620px){.ti-regions-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.ti-region-btn{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:36px;padding:6px 10px;border:1px solid var(--dsw-alias-border-l3);border-radius:8px;background:var(--dsw-alias-bg-layer-1,transparent);color:var(--dsw-alias-label-secondary);font:inherit;font-size:12.5px;font-weight:500;cursor:pointer;transition:background-color 120ms ease,border-color 120ms ease,color 120ms ease}
+.ti-region-btn{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:36px;padding:6px 10px;border:1px solid var(--dsw-alias-border-l3);border-radius:8px;background:var(--dsw-alias-bg-layer-2,transparent);color:var(--dsw-alias-label-secondary);font:inherit;font-size:12.5px;font-weight:500;cursor:pointer;transition:background-color 120ms ease,border-color 120ms ease,color 120ms ease}
 .ti-region-btn:hover:enabled{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
-.ti-region-btn[aria-pressed=true]{border-color:var(--ti-accent,var(--dsw-alias-state-business-primary));background:color-mix(in srgb,var(--ti-accent,var(--dsw-alias-state-business-primary,#4d6bfe)) 10%,var(--dsw-alias-bg-layer-1,transparent));color:var(--dsw-alias-label-primary)}
-.ti-color-pick{width:32px;height:30px;padding:2px;border:1px solid var(--dsw-alias-border-l3);border-radius:6px;background:transparent;cursor:pointer}
+.ti-region-btn[aria-pressed=true]{border-color:var(--ti-accent,var(--dsw-alias-state-business-primary));background:color-mix(in srgb,var(--ti-accent,var(--dsw-alias-state-business-primary,#4d6bfe)) 10%,var(--dsw-alias-bg-layer-2,transparent));color:var(--dsw-alias-label-primary)}
+.ti-color-pick{width:30px;height:28px;padding:2px;border:1px solid var(--dsw-alias-border-l3);border-radius:6px;background:transparent;cursor:pointer}
 .ti-subcard{display:grid;gap:10px;padding:12px;border:1px solid var(--dsw-alias-border-l3);border-radius:10px;background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.02))}
-.ti-font-preview{display:grid;gap:6px;padding:12px 14px;border:1px dashed var(--dsw-alias-border-l3);border-radius:10px;background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.03))}
-.ti-font-preview-head{font-size:15px;font-weight:600;color:var(--dsw-alias-label-primary)}
+.ti-font-preview{display:grid;gap:6px;padding:14px 16px;border:1px dashed var(--dsw-alias-border-l3);border-radius:10px;background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.03))}
+.ti-font-preview-head{font-size:15.5px;font-weight:600;color:var(--dsw-alias-label-primary)}
 .ti-font-preview-body{color:var(--dsw-alias-label-secondary)}
 .ti-font-preview-code{display:inline-block;width:fit-content;max-width:100%;padding:3px 8px;border-radius:6px;background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.06));color:var(--dsw-alias-label-primary);font-size:12px;overflow-x:auto}
-.ti-bg-preview{position:relative;height:96px;border-radius:10px;overflow:hidden;border:1px solid var(--dsw-alias-border-l3);background:var(--dsw-alias-bg-layer-1,#f8fafc)}
+.ti-bg-preview{position:relative;height:124px;border-radius:11px;overflow:hidden;border:1px solid var(--dsw-alias-border-l3);background:var(--dsw-alias-bg-layer-2,#f8fafc)}
 .ti-bg-preview-img{position:absolute;inset:0;background-position:center;pointer-events:none}
 .ti-bg-preview-mask{position:absolute;inset:0;pointer-events:none}
-.ti-bg-preview-label{position:relative;z-index:1;display:flex;align-items:flex-end;justify-content:space-between;height:100%;padding:10px 12px;font-size:12px;font-weight:500;color:var(--dsw-alias-label-primary)}
+.ti-bg-stage{position:relative;z-index:1;display:flex;height:100%;width:100%}
+.ti-bg-stage-side{width:26%;height:100%;padding:10px 8px;display:flex;flex-direction:column;gap:5px;border-right:1px solid rgba(128,128,128,.18)}
+.ti-bg-stage-main{flex:1;height:100%;padding:10px 12px;display:flex;flex-direction:column;justify-content:space-between}
+.ti-bg-stage-card{padding:7px 10px;border-radius:8px;border:1px solid rgba(128,128,128,.2);font-size:11.5px;color:var(--dsw-alias-label-primary)}
+.ti-bg-stage-badges{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
 .ti-switch-row{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.ti-switch-row+.ti-switch-row{padding-top:10px;border-top:1px solid var(--dsw-alias-border-l4,rgba(128,128,128,.12))}
 .ti-switch-copy{display:grid;gap:2px;min-width:0}
-.ti-switch-title{font-size:13.5px;font-weight:600;color:var(--dsw-alias-label-primary)}
+.ti-switch-title{font-size:13px;font-weight:600;color:var(--dsw-alias-label-primary)}
 .ti-switch-desc{font-size:12px;color:var(--dsw-alias-label-secondary)}
 .ti-switch{position:relative;flex:none;width:42px;height:24px;padding:0;border:0;border-radius:999px;background:var(--dsw-alias-border-l3,#9ca3af);cursor:pointer;transition:background-color 140ms ease}
 .ti-switch[aria-checked=true]{background:var(--ti-accent,var(--dsw-alias-state-business-primary,#4d6bfe))}
 .ti-switch:disabled{opacity:.5;cursor:default}
 .ti-switch-knob{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#ffffff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform 140ms ease}
 .ti-switch[aria-checked=true] .ti-switch-knob{transform:translateX(18px)}
-.ti-feature-list{display:grid;gap:6px;margin:0;padding-left:18px;font-size:12.5px;color:var(--dsw-alias-label-secondary)}
+.ti-picker-mockup{position:relative;padding:14px;border-radius:11px;border:1px solid var(--dsw-alias-border-l3);overflow:hidden;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--ti-accent,#4d6bfe) 9%,transparent) 0 12px,transparent 12px 24px)}
+.ti-picker-mock-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.85fr);gap:10px;align-items:end}
+@media(max-width:620px){.ti-picker-mock-grid{grid-template-columns:1fr}}
+.ti-picker-mock-card{border:1px solid var(--dsw-alias-border-l2,rgba(128,128,128,.22));border-radius:11px;padding:8px;box-shadow:0 8px 22px rgba(15,23,42,.12);display:grid;gap:6px}
+.ti-picker-mock-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 7px;border-radius:7px;font-size:12px}
+.ti-picker-mock-row-active{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.06))}
+.ti-picker-mock-sub{font-size:10.5px;color:var(--dsw-alias-label-tertiary)}
+.ti-kbd-grid{display:grid;gap:7px}
+.ti-kbd-row{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--dsw-alias-label-secondary)}
+.ti-kbd{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 6px;border-radius:5px;border:1px solid var(--dsw-alias-border-l3);background:var(--dsw-alias-bg-layer-2,transparent);font-family:var(--ds-font-family-code,monospace);font-size:10.5px;font-weight:600;color:var(--dsw-alias-label-primary)}
 .ti-note{display:flex;align-items:flex-start;gap:8px;color:var(--dsw-alias-label-tertiary);font-size:12px;line-height:18px}
 .ti-note svg{flex:none;margin-top:2px}
-.ti-notice{padding:10px 12px;border-radius:var(--dsw-radius-md,8px);border:1px solid var(--dsw-alias-border-l3);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-secondary)}
+.ti-notice{position:sticky;top:6px;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border-radius:var(--dsw-radius-md,9px);border:1px solid color-mix(in srgb,var(--ti-accent,var(--dsw-alias-state-business-primary,#4d6bfe)) 36%,var(--dsw-alias-border-l3));background:var(--dsw-alias-bg-layer-2,#ffffff);color:var(--dsw-alias-label-primary);box-shadow:0 4px 16px rgba(15,23,42,.08);font-size:12px;line-height:18px}
+body[data-ds-dark-theme] .ti-notice,[data-ds-dark-theme] .ti-notice{background:var(--dsw-alias-bg-layer-2,#262628);box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.ti-notice-main{display:inline-flex;align-items:center;gap:8px;min-width:0}
+.ti-notice-main svg{flex:none;color:var(--ti-accent,var(--dsw-alias-state-business-primary))}
+.ti-notice-err{border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary,#dc2626) 50%,transparent);color:var(--dsw-alias-state-error-primary,#dc2626)}
+.ti-notice-err .ti-notice-main svg{color:var(--dsw-alias-state-error-primary,#dc2626)}
+.ti-notice-close{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;padding:0;border:0;border-radius:5px;background:transparent;color:var(--dsw-alias-label-tertiary);cursor:pointer;flex:none}
+.ti-notice-close:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
 `;
 var heading = (name, label) => h5("h3", null, h5(Icon, { name, size: 15 }), label);
 var note = (text) => h5("p", { className: "ti-note" }, h5(Icon, { name: "info", size: 14 }), text);
@@ -3110,10 +3419,11 @@ var FONT_I18N_KEYS = Object.freeze({
   geist: { label: "fontGeistLabel", desc: "fontGeistDesc" },
   jakarta: { label: "fontJakartaLabel", desc: "fontJakartaDesc" },
   outfit: { label: "fontOutfitLabel", desc: "fontOutfitDesc" },
-  editorial: { label: "fontEditorialLabel", desc: "fontEditorialDesc" },
-  claude: { label: "fontClaudeLabel", desc: "fontClaudeDesc" },
-  kaiti: { label: "fontKaitiLabel", desc: "fontKaitiDesc" },
   inter: { label: "fontInterLabel", desc: "fontInterDesc" },
+  claude: { label: "fontClaudeLabel", desc: "fontClaudeDesc" },
+  editorial: { label: "fontEditorialLabel", desc: "fontEditorialDesc" },
+  fangsong: { label: "fontFangsongLabel", desc: "fontFangsongDesc" },
+  kaiti: { label: "fontKaitiLabel", desc: "fontKaitiDesc" },
   mono: { label: "fontMonoLabel", desc: "fontMonoDesc" },
   default: { label: "fontDefaultLabel", desc: "fontDefaultDesc" }
 });
@@ -3131,11 +3441,57 @@ function isDarkThemeActive() {
     document.body?.hasAttribute?.("data-ds-dark-theme") || document.documentElement?.hasAttribute?.("data-ds-dark-theme")
   );
 }
+function useDarkTheme() {
+  return import_react8.default.useSyncExternalStore(
+    (listener) => {
+      if (typeof document === "undefined" || typeof MutationObserver !== "function") return () => {
+      };
+      const obs = new MutationObserver(() => listener());
+      if (document.body) obs.observe(document.body, { attributes: true, attributeFilter: ["data-ds-dark-theme"] });
+      if (document.documentElement) obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-ds-dark-theme"] });
+      return () => obs.disconnect();
+    },
+    isDarkThemeActive,
+    isDarkThemeActive
+  );
+}
+var localFontDetectCache = /* @__PURE__ */ new Map();
+function checkLocalFontInstalled(fontName) {
+  if (localFontDetectCache.has(fontName)) return localFontDetectCache.get(fontName);
+  if (typeof document === "undefined" || typeof document.createElement !== "function") return null;
+  try {
+    const canvas = document.createElement("canvas");
+    const ctx2d = canvas?.getContext?.("2d");
+    if (!ctx2d || typeof ctx2d.measureText !== "function") return null;
+    const probe = "\u660E\u6708\u677E\u95F4\u7167\u6C38\u56FD\u6D4B\u8BD5WiMl10@#";
+    let installed = false;
+    for (const base of ["monospace", "sans-serif", "serif"]) {
+      ctx2d.font = `32px ${base}`;
+      const baseWidth = ctx2d.measureText(probe).width;
+      ctx2d.font = `32px "${fontName}", ${base}`;
+      const testWidth = ctx2d.measureText(probe).width;
+      if (Math.abs(testWidth - baseWidth) > 0.5) {
+        installed = true;
+        break;
+      }
+    }
+    localFontDetectCache.set(fontName, installed);
+    return installed;
+  } catch {
+    return null;
+  }
+}
+function rangePct(value, min, max) {
+  if (max <= min) return "0%";
+  const ratio = Math.max(0, Math.min(1, (value - min) / (max - min)));
+  return `${Math.round(ratio * 100)}%`;
+}
 function mountSettings(ctx) {
   const sectionId = "theme-integration";
   function Panel({ scope, view, ctx: panelCtx }) {
     useManagedStyle("settings", sheet);
     const locale = useUiLocale(panelCtx);
+    const dark = useDarkTheme();
     const isZh = locale !== "en";
     const snapshot = import_react8.default.useSyncExternalStore(
       (fn) => scope.subscribe(fn),
@@ -3159,8 +3515,10 @@ function mountSettings(ctx) {
     const [fontUploading, setFontUploading] = import_react8.default.useState(false);
     const [notice, setNotice] = import_react8.default.useState(null);
     const [busy, setBusy] = import_react8.default.useState(false);
+    const [cardOpacityDraft, setCardOpacityDraft] = import_react8.default.useState(null);
+    const [cardBlurDraft, setCardBlurDraft] = import_react8.default.useState(null);
+    const [confirmResetAll, setConfirmResetAll] = import_react8.default.useState(false);
     if (view === "summary") return t(locale, "sectionTitle");
-    const dark = isDarkThemeActive();
     const cfg = normalizeThemeConfig(snapshot.value);
     const brandPreset = BRAND_PRESET_META[cfg.brandPreset] ? cfg.brandPreset : "deepseek";
     const fontStyle = FONT_STYLE_META[cfg.fontStyle] ? cfg.fontStyle : "auto";
@@ -3173,18 +3531,24 @@ function mountSettings(ctx) {
     const displayOpacity = opacityDraft ?? cfg.backgroundOpacity;
     const displayBlur = blurDraft ?? cfg.backgroundBlur;
     const displayMaskOpacity = maskOpacityDraft ?? cfg.backgroundMaskOpacity;
+    const displayCardOpacity = cardOpacityDraft ?? cfg.cardOpacity;
+    const displayCardBlur = cardBlurDraft ?? cfg.cardBlur;
     const displayFontSize = fontSizeDraft ?? cfg.fontSize;
     const displayLineHeight = lineHeightDraft ?? cfg.fontLineHeight;
     const activeRegions = parseBackgroundRegions(cfg.backgroundRegions);
     const activeRegionSet = new Set(activeRegions);
     const isCustomMaskHex = /^#[0-9a-f]{6}$/i.test(cfg.backgroundMaskColor);
     const customMaskHexValue = isCustomMaskHex ? cfg.backgroundMaskColor : dark ? "#0a0c10" : "#ffffff";
+    const isCustomAccentHex = /^#[0-9a-f]{6}$/i.test(cfg.accentColor);
     const presetMeta = BRAND_PRESET_META[brandPreset];
+    const effectiveAccentHex = isCustomAccentHex ? cfg.accentColor : presetMeta.accent ?? "#4d6bfe";
     const fontMeta = FONT_STYLE_META[fontStyle];
     const activeFontProfile = resolveFontProfile(cfg, brandPreset);
     const presetGreeting = resolveHeroGreeting({ preset: presetMeta, customGreeting: "" }, { isZh }) ?? t(locale, "defaultGreetingFallback");
     const previewTitle = draftTitle.trim() || presetMeta.title;
     const previewGreeting = draftGreeting.trim() || presetGreeting;
+    const hasCustomFontOverride = Boolean(cfg.customFontFamily || cfg.customFontFile);
+    const customFontOverrideName = cfg.customFontFile ? cfg.customFontFamily ? `${t(locale, "fontUploadActive")} + ${cfg.customFontFamily}` : t(locale, "fontUploadActive") : cfg.customFontFamily;
     async function mutate(operations, successNotice) {
       if (disabled) return false;
       setBusy(true);
@@ -3329,7 +3693,22 @@ function mountSettings(ctx) {
         });
       }
     };
+    const clearAllCustomFonts = async () => {
+      const prevFontFile = cfg.customFontFile;
+      const ok = await mutate([
+        { op: "set", path: ["customFontFamily"], value: "" },
+        { op: "set", path: ["customFontFile"], value: "" }
+      ], t(locale, "fontCustomCleared"));
+      if (ok) {
+        setFontDraft(null);
+        if (prevFontFile && prevFontFile.startsWith("/dsh-theme-integration/fonts/custom/")) {
+          fetch(prevFontFile, { method: "DELETE", credentials: "same-origin" }).catch(() => {
+          });
+        }
+      }
+    };
     const resetAll = async () => {
+      setConfirmResetAll(false);
       const ok = await mutate(
         Object.entries(DEFAULT_THEME_CONFIG).map(([key, value]) => ({ op: "set", path: [key], value })),
         t(locale, "resetAllDone")
@@ -3342,6 +3721,8 @@ function mountSettings(ctx) {
         setOpacityDraft(null);
         setBlurDraft(null);
         setMaskOpacityDraft(null);
+        setCardOpacityDraft(null);
+        setCardBlurDraft(null);
         setFontSizeDraft(null);
         setLineHeightDraft(null);
       }
@@ -3380,14 +3761,35 @@ function mountSettings(ctx) {
       h5(
         "section",
         { className: "ti-section" },
-        heading("palette", t(locale, "brandHeading")),
+        h5(
+          "div",
+          { className: "ti-section-head" },
+          heading("palette", t(locale, "brandHeading")),
+          h5("button", {
+            type: "button",
+            className: "ti-btn",
+            disabled: disabled || brandPreset === "deepseek" && !cfg.customTitle && !draftTitle && !cfg.customGreeting && !draftGreeting && cfg.accentColor === "auto",
+            onClick: async () => {
+              const ok = await mutate([
+                { op: "set", path: ["brandPreset"], value: "deepseek" },
+                { op: "set", path: ["customTitle"], value: "" },
+                { op: "set", path: ["customGreeting"], value: "" },
+                { op: "set", path: ["accentColor"], value: "auto" }
+              ], t(locale, "resetDone"));
+              if (ok) {
+                setTitleDraft(null);
+                setGreetingDraft(null);
+              }
+            }
+          }, h5(Icon, { name: "refresh", size: 13 }), t(locale, "resetDefault"))
+        ),
         h5(
           "div",
           { className: "ti-preview-card", "aria-label": t(locale, "brandPreviewLabel") },
           h5(
             "div",
             { className: "ti-preview-brand" },
-            h5(BrandIcon, { brand: presetMeta.iconBrand, size: 26 }),
+            h5(BrandIcon, { brand: presetMeta.iconBrand, size: 28 }),
             h5("span", { className: "ti-preview-title" }, previewTitle)
           ),
           h5("span", { className: "ti-preview-greeting" }, previewGreeting)
@@ -3416,6 +3818,57 @@ function mountSettings(ctx) {
               selected ? h5(Icon, { name: "check", size: 14, className: "ti-preset-check" }) : null
             );
           })
+        ),
+        note(t(locale, "brandNote"))
+      ),
+      h5(
+        "section",
+        { className: "ti-section" },
+        heading("sparkles", t(locale, "brandCustomHeading")),
+        h5(
+          "div",
+          { className: "ti-field" },
+          h5("span", { className: "ti-field-label" }, t(locale, "accentLabel")),
+          h5(
+            "div",
+            { className: "ti-accent-row", role: "group", "aria-label": t(locale, "accentAria") },
+            ...ACCENT_COLOR_PRESETS.map((item) => {
+              const pressed = item.id === "auto" ? cfg.accentColor === "auto" : cfg.accentColor.toLowerCase() === item.id.toLowerCase();
+              const dotColor = item.hex ?? (presetMeta.accent ?? "#4d6bfe");
+              return h5(
+                "button",
+                {
+                  key: item.id,
+                  type: "button",
+                  className: "ti-accent-dot",
+                  disabled,
+                  "aria-pressed": pressed,
+                  onClick: () => mutate(
+                    [{ op: "set", path: ["accentColor"], value: item.id }],
+                    t(locale, "accentSaved")
+                  )
+                },
+                h5("span", { className: "ti-accent-swatch", style: { background: dotColor } }),
+                h5("span", null, isZh ? item.label : item.labelEn)
+              );
+            }),
+            h5(
+              "label",
+              { className: "ti-inline", style: { gap: "6px" } },
+              h5("span", { className: "ti-field-label" }, t(locale, "accentCustom")),
+              h5("input", {
+                type: "color",
+                className: "ti-color-pick",
+                disabled,
+                "aria-label": t(locale, "accentCustomAria"),
+                value: effectiveAccentHex,
+                onChange: (event) => mutate(
+                  [{ op: "set", path: ["accentColor"], value: event.target.value }],
+                  t(locale, "accentSaved")
+                )
+              })
+            )
+          )
         ),
         h5(
           "div",
@@ -3480,26 +3933,9 @@ function mountSettings(ctx) {
               className: "ti-btn ti-primary",
               disabled,
               onClick: applyGreeting
-            }, h5(Icon, { name: "check", size: 14 }), t(locale, "applyGreeting")),
-            h5("button", {
-              type: "button",
-              className: "ti-btn",
-              disabled: disabled || brandPreset === "deepseek" && !cfg.customTitle && !draftTitle && !cfg.customGreeting && !draftGreeting,
-              onClick: async () => {
-                const ok = await mutate([
-                  { op: "set", path: ["brandPreset"], value: "deepseek" },
-                  { op: "set", path: ["customTitle"], value: "" },
-                  { op: "set", path: ["customGreeting"], value: "" }
-                ], t(locale, "resetDone"));
-                if (ok) {
-                  setTitleDraft(null);
-                  setGreetingDraft(null);
-                }
-              }
-            }, h5(Icon, { name: "refresh", size: 14 }), t(locale, "resetDefault"))
+            }, h5(Icon, { name: "check", size: 14 }), t(locale, "applyGreeting"))
           )
-        ),
-        note(t(locale, "brandNote"))
+        )
       )
     );
     const fontWeights = [
@@ -3543,6 +3979,22 @@ function mountSettings(ctx) {
           h5("span", { className: "ti-font-preview-body", style: { fontFamily: activeFontProfile.proseFont || void 0 } }, t(locale, "fontPreviewBody")),
           h5("code", { className: "ti-font-preview-code", style: { fontFamily: activeFontProfile.codeFont || void 0 } }, t(locale, "fontPreviewCode"))
         ),
+        hasCustomFontOverride && h5(
+          "div",
+          { className: "ti-override-bar" },
+          h5(
+            "span",
+            { className: "ti-override-copy" },
+            h5(Icon, { name: "warning", size: 14 }),
+            t(locale, "fontOverrideBanner", { name: customFontOverrideName })
+          ),
+          h5("button", {
+            type: "button",
+            className: "ti-btn",
+            disabled,
+            onClick: clearAllCustomFonts
+          }, t(locale, "fontOverrideClear"))
+        ),
         h5(
           "div",
           { className: "ti-fonts", role: "group", "aria-label": t(locale, "fontGroupAria") },
@@ -3551,6 +4003,7 @@ function mountSettings(ctx) {
             const keys = FONT_I18N_KEYS[item.id];
             const itemLabel = keys ? t(locale, keys.label) : item.label;
             const itemDesc = keys ? t(locale, keys.desc) : item.desc;
+            const cjkTag = isZh ? item.cjkTag : item.cjkTagEn;
             return h5(
               "button",
               {
@@ -3569,242 +4022,272 @@ function mountSettings(ctx) {
                 "span",
                 { className: "ti-font-copy" },
                 h5("span", { className: "ti-font-sample", style: { fontFamily: item.sampleFont } }, t(locale, "fontSample")),
-                h5("span", { className: "ti-font-label" }, itemLabel)
+                h5(
+                  "span",
+                  { className: "ti-font-meta-row" },
+                  h5("span", { className: "ti-font-label" }, itemLabel),
+                  cjkTag ? h5("span", { className: "ti-font-cjk-tag" }, cjkTag) : null
+                )
               ),
               selected ? h5(Icon, { name: "check", size: 14, className: "ti-preset-check" }) : null
             );
           })
         ),
+        note(t(locale, "fontNote"))
+      ),
+      h5(
+        "section",
+        { className: "ti-section" },
+        heading("sliders", t(locale, "fontTuningHeading")),
         h5(
           "div",
-          { className: "ti-subcard" },
-          h5("span", { className: "ti-field-label" }, t(locale, "fontTuningHeading")),
+          { className: "ti-field" },
+          h5("span", { className: "ti-field-label" }, t(locale, "codeFontLabel")),
           h5(
             "div",
-            { className: "ti-field" },
-            h5("span", { className: "ti-field-label" }, t(locale, "codeFontLabel")),
-            h5(
-              "div",
-              { className: "ti-seg", role: "group", "aria-label": t(locale, "codeFontAria") },
-              ...CODE_FONT_STYLE_LIST.map((item) => h5("button", {
-                key: item.id,
-                type: "button",
-                className: "ti-seg-btn",
-                disabled,
-                "aria-pressed": cfg.codeFontStyle === item.id,
-                onClick: () => mutate(
-                  [{ op: "set", path: ["codeFontStyle"], value: item.id }],
-                  t(locale, "fontMetricsSaved")
-                )
-              }, isZh ? item.label : item.labelEn))
-            )
-          ),
+            { className: "ti-seg", role: "group", "aria-label": t(locale, "codeFontAria") },
+            ...CODE_FONT_STYLE_LIST.map((item) => h5("button", {
+              key: item.id,
+              type: "button",
+              className: "ti-seg-btn",
+              disabled,
+              "aria-pressed": cfg.codeFontStyle === item.id,
+              onClick: () => mutate(
+                [{ op: "set", path: ["codeFontStyle"], value: item.id }],
+                t(locale, "fontMetricsSaved")
+              )
+            }, isZh ? item.label : item.labelEn))
+          )
+        ),
+        h5(
+          "div",
+          { className: "ti-field" },
+          h5("span", { className: "ti-field-label" }, t(locale, "fontWeightLabel")),
           h5(
             "div",
-            { className: "ti-field" },
-            h5("span", { className: "ti-field-label" }, t(locale, "fontWeightLabel")),
-            h5(
-              "div",
-              { className: "ti-seg", role: "group", "aria-label": t(locale, "fontWeightAria") },
-              ...fontWeights.map((item) => h5("button", {
-                key: item.id,
-                type: "button",
-                className: "ti-seg-btn",
-                disabled,
-                "aria-pressed": cfg.fontWeight === item.id,
-                onClick: () => mutate(
-                  [{ op: "set", path: ["fontWeight"], value: item.id }],
-                  t(locale, "fontMetricsSaved")
-                )
-              }, item.label))
-            )
-          ),
+            { className: "ti-seg", role: "group", "aria-label": t(locale, "fontWeightAria") },
+            ...fontWeights.map((item) => h5("button", {
+              key: item.id,
+              type: "button",
+              className: "ti-seg-btn",
+              disabled,
+              "aria-pressed": cfg.fontWeight === item.id,
+              onClick: () => mutate(
+                [{ op: "set", path: ["fontWeight"], value: item.id }],
+                t(locale, "fontMetricsSaved")
+              )
+            }, item.label))
+          )
+        ),
+        h5(
+          "div",
+          { className: "ti-slider-grid" },
           h5(
-            "div",
-            { className: "ti-slider-grid" },
+            "label",
+            { className: "ti-slider-row" },
             h5(
-              "label",
-              { className: "ti-slider-row" },
-              h5(
-                "span",
-                { className: "ti-slider-head" },
-                h5("span", null, t(locale, "fontSizeLabel")),
-                h5("span", { className: "ti-slider-val" }, displayFontSize > 0 ? `${displayFontSize}px` : t(locale, "fontMetricDefault"))
-              ),
-              h5("input", {
-                type: "range",
-                className: "ti-range",
-                min: 11,
-                max: 20,
-                step: 1,
-                disabled,
-                "aria-label": t(locale, "fontSizeLabel"),
-                value: displayFontSize > 0 ? displayFontSize : 11,
-                onChange: (event) => {
-                  const raw = Number(event.target.value);
-                  setFontSizeDraft(raw <= 11 ? 0 : raw);
-                },
-                onPointerUp: (event) => {
-                  const raw = Number(event.currentTarget.value);
-                  const val = raw <= 11 ? 0 : raw;
-                  mutate([{ op: "set", path: ["fontSize"], value: val }]).then((ok) => {
-                    if (ok) setFontSizeDraft(null);
-                  });
-                },
-                onBlur: (event) => {
-                  if (fontSizeDraft === null) return;
-                  const raw = Number(event.currentTarget.value);
-                  const val = raw <= 11 ? 0 : raw;
-                  mutate([{ op: "set", path: ["fontSize"], value: val }]).then((ok) => {
-                    if (ok) setFontSizeDraft(null);
-                  });
-                }
-              })
+              "span",
+              { className: "ti-slider-head" },
+              h5("span", null, t(locale, "fontSizeLabel")),
+              h5("span", { className: "ti-slider-val" }, displayFontSize > 0 ? `${displayFontSize}px` : t(locale, "fontMetricDefault"))
             ),
+            h5("input", {
+              type: "range",
+              className: "ti-range",
+              style: { "--ti-pct": rangePct(displayFontSize > 0 ? displayFontSize : 11, 11, 20) },
+              min: 11,
+              max: 20,
+              step: 1,
+              disabled,
+              "aria-label": t(locale, "fontSizeLabel"),
+              value: displayFontSize > 0 ? displayFontSize : 11,
+              onChange: (event) => {
+                const raw = Number(event.target.value);
+                setFontSizeDraft(raw <= 11 ? 0 : raw);
+              },
+              onPointerUp: (event) => {
+                const raw = Number(event.currentTarget.value);
+                const val = raw <= 11 ? 0 : raw;
+                mutate([{ op: "set", path: ["fontSize"], value: val }]).then((ok) => {
+                  if (ok) setFontSizeDraft(null);
+                });
+              },
+              onBlur: (event) => {
+                if (fontSizeDraft === null) return;
+                const raw = Number(event.currentTarget.value);
+                const val = raw <= 11 ? 0 : raw;
+                mutate([{ op: "set", path: ["fontSize"], value: val }]).then((ok) => {
+                  if (ok) setFontSizeDraft(null);
+                });
+              }
+            })
+          ),
+          h5(
+            "label",
+            { className: "ti-slider-row" },
             h5(
-              "label",
-              { className: "ti-slider-row" },
-              h5(
-                "span",
-                { className: "ti-slider-head" },
-                h5("span", null, t(locale, "fontLineHeightLabel")),
-                h5("span", { className: "ti-slider-val" }, displayLineHeight > 0 ? (displayLineHeight / 100).toFixed(2) : t(locale, "fontMetricDefault"))
-              ),
-              h5("input", {
-                type: "range",
-                className: "ti-range",
-                min: 125,
-                max: 210,
-                step: 5,
+              "span",
+              { className: "ti-slider-head" },
+              h5("span", null, t(locale, "fontLineHeightLabel")),
+              h5("span", { className: "ti-slider-val" }, displayLineHeight > 0 ? (displayLineHeight / 100).toFixed(2) : t(locale, "fontMetricDefault"))
+            ),
+            h5("input", {
+              type: "range",
+              className: "ti-range",
+              style: { "--ti-pct": rangePct(displayLineHeight > 0 ? displayLineHeight : 125, 125, 210) },
+              min: 125,
+              max: 210,
+              step: 5,
+              disabled,
+              "aria-label": t(locale, "fontLineHeightLabel"),
+              value: displayLineHeight > 0 ? displayLineHeight : 125,
+              onChange: (event) => {
+                const raw = Number(event.target.value);
+                setLineHeightDraft(raw <= 125 ? 0 : raw);
+              },
+              onPointerUp: (event) => {
+                const raw = Number(event.currentTarget.value);
+                const val = raw <= 125 ? 0 : raw;
+                mutate([{ op: "set", path: ["fontLineHeight"], value: val }]).then((ok) => {
+                  if (ok) setLineHeightDraft(null);
+                });
+              },
+              onBlur: (event) => {
+                if (lineHeightDraft === null) return;
+                const raw = Number(event.currentTarget.value);
+                const val = raw <= 125 ? 0 : raw;
+                mutate([{ op: "set", path: ["fontLineHeight"], value: val }]).then((ok) => {
+                  if (ok) setLineHeightDraft(null);
+                });
+              }
+            })
+          )
+        )
+      ),
+      h5(
+        "details",
+        { className: "ti-details", open: true },
+        h5(
+          "summary",
+          null,
+          h5("span", { className: "ti-details-title" }, h5(Icon, { name: "upload", size: 15 }), t(locale, "fontCustomSection")),
+          h5(Icon, { name: "chevronDown", size: 14, className: "ti-details-chev" })
+        ),
+        h5(
+          "div",
+          { className: "ti-details-body" },
+          h5(
+            "div",
+            { className: "ti-field" },
+            h5("span", { className: "ti-field-label" }, t(locale, "fontUploadLabel")),
+            h5("input", {
+              ref: fontFileInputRef,
+              type: "file",
+              accept: ".woff2,.ttf,.otf,font/woff2,font/ttf,font/otf",
+              style: { display: "none" },
+              onChange: (event) => handleUploadFontFile(event.target.files?.[0])
+            }),
+            h5(
+              "div",
+              { className: "ti-inline" },
+              h5("button", {
+                type: "button",
+                className: "ti-btn ti-primary",
                 disabled,
-                "aria-label": t(locale, "fontLineHeightLabel"),
-                value: displayLineHeight > 0 ? displayLineHeight : 125,
-                onChange: (event) => {
-                  const raw = Number(event.target.value);
-                  setLineHeightDraft(raw <= 125 ? 0 : raw);
-                },
-                onPointerUp: (event) => {
-                  const raw = Number(event.currentTarget.value);
-                  const val = raw <= 125 ? 0 : raw;
-                  mutate([{ op: "set", path: ["fontLineHeight"], value: val }]).then((ok) => {
-                    if (ok) setLineHeightDraft(null);
-                  });
-                },
-                onBlur: (event) => {
-                  if (lineHeightDraft === null) return;
-                  const raw = Number(event.currentTarget.value);
-                  const val = raw <= 125 ? 0 : raw;
-                  mutate([{ op: "set", path: ["fontLineHeight"], value: val }]).then((ok) => {
-                    if (ok) setLineHeightDraft(null);
-                  });
-                }
+                onClick: () => fontFileInputRef.current?.click?.()
+              }, h5(Icon, { name: "upload", size: 14 }), fontUploading ? t(locale, "fontUploading") : t(locale, "fontUploadButton")),
+              cfg.customFontFile && h5("span", { className: "ti-badge ti-badge-accent" }, h5(Icon, { name: "check", size: 11 }), t(locale, "fontUploadActive")),
+              cfg.customFontFile && h5("button", {
+                type: "button",
+                className: "ti-btn",
+                disabled,
+                onClick: removeUploadedFontFile
+              }, h5(Icon, { name: "trash", size: 14 }), t(locale, "fontRemoveFile"))
+            )
+          ),
+          h5(
+            "div",
+            { className: "ti-field" },
+            h5("span", { className: "ti-field-label" }, t(locale, "quickFontsLabel")),
+            h5(
+              "div",
+              { className: "ti-chips" },
+              ...QUICK_SYSTEM_FONTS.map((font) => {
+                const active = cfg.customFontFamily.toLowerCase() === font.id.toLowerCase();
+                const installed = checkLocalFontInstalled(font.id);
+                const missing = installed === false;
+                return h5(
+                  "button",
+                  {
+                    key: font.id,
+                    type: "button",
+                    className: missing ? "ti-chip ti-font-sample ti-chip-missing" : "ti-chip ti-font-sample",
+                    style: { fontFamily: `"${font.id}", sans-serif` },
+                    disabled,
+                    title: missing ? t(locale, "fontMissingTitle") : t(locale, "fontInstalledTitle"),
+                    "aria-pressed": active,
+                    onClick: async () => {
+                      const next = active ? "" : font.id;
+                      const ok = await mutate(
+                        [{ op: "set", path: ["customFontFamily"], value: next }],
+                        next ? t(locale, "fontCustomSaved", { value: next }) : t(locale, "fontCustomCleared")
+                      );
+                      if (ok) setFontDraft(null);
+                    }
+                  },
+                  installed === true ? h5("span", { className: "ti-chip-dot" }) : null,
+                  h5("span", null, isZh ? font.label : font.labelEn),
+                  missing ? h5("span", { className: "ti-chip-tag" }, t(locale, "fontNotInstalled")) : null
+                );
               })
             )
-          )
-        ),
-        h5(
-          "div",
-          { className: "ti-field" },
-          h5("span", { className: "ti-field-label" }, t(locale, "fontUploadLabel")),
-          h5("input", {
-            ref: fontFileInputRef,
-            type: "file",
-            accept: ".woff2,.ttf,.otf,font/woff2,font/ttf,font/otf",
-            style: { display: "none" },
-            onChange: (event) => handleUploadFontFile(event.target.files?.[0])
-          }),
+          ),
           h5(
             "div",
-            { className: "ti-inline" },
-            h5("button", {
-              type: "button",
-              className: "ti-btn ti-primary",
-              disabled,
-              onClick: () => fontFileInputRef.current?.click?.()
-            }, h5(Icon, { name: "upload", size: 14 }), fontUploading ? t(locale, "fontUploading") : t(locale, "fontUploadButton")),
-            cfg.customFontFile && h5("span", { className: "ti-badge" }, h5(Icon, { name: "check", size: 11 }), t(locale, "fontUploadActive")),
-            cfg.customFontFile && h5("button", {
-              type: "button",
-              className: "ti-btn",
-              disabled,
-              onClick: removeUploadedFontFile
-            }, h5(Icon, { name: "trash", size: 14 }), t(locale, "fontRemoveFile"))
-          )
-        ),
-        h5(
-          "div",
-          { className: "ti-field" },
-          h5("span", { className: "ti-field-label" }, t(locale, "quickFontsLabel")),
-          h5(
-            "div",
-            { className: "ti-chips" },
-            ...QUICK_SYSTEM_FONTS.map((font) => {
-              const active = cfg.customFontFamily.toLowerCase() === font.id.toLowerCase();
-              return h5("button", {
-                key: font.id,
-                type: "button",
-                className: "ti-chip ti-font-sample",
-                style: { fontFamily: `"${font.id}", sans-serif` },
+            { className: "ti-field" },
+            h5("span", { className: "ti-field-label" }, t(locale, "customFontLabel")),
+            h5(
+              "div",
+              { className: "ti-inline" },
+              h5("input", {
+                type: "text",
+                className: "ti-title-input",
+                "aria-label": t(locale, "customFontAria"),
+                placeholder: t(locale, "customFontPlaceholder"),
                 disabled,
-                "aria-pressed": active,
+                value: draftFont,
+                onChange: (event) => {
+                  setFontDraft(event.target.value);
+                  setNotice(null);
+                },
+                onKeyDown: (event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    applyCustomFont();
+                  }
+                }
+              }),
+              h5("button", {
+                type: "button",
+                className: "ti-btn ti-primary",
+                disabled,
+                onClick: applyCustomFont
+              }, h5(Icon, { name: "check", size: 14 }), t(locale, "applyFont")),
+              cfg.customFontFamily || draftFont ? h5("button", {
+                type: "button",
+                className: "ti-btn",
+                disabled,
                 onClick: async () => {
-                  const next = active ? "" : font.id;
                   const ok = await mutate(
-                    [{ op: "set", path: ["customFontFamily"], value: next }],
-                    next ? t(locale, "fontCustomSaved", { value: next }) : t(locale, "fontCustomCleared")
+                    [{ op: "set", path: ["customFontFamily"], value: "" }],
+                    t(locale, "fontCustomCleared")
                   );
                   if (ok) setFontDraft(null);
                 }
-              }, isZh ? font.label : font.labelEn);
-            })
+              }, t(locale, "clearFont")) : null
+            )
           )
-        ),
-        h5(
-          "div",
-          { className: "ti-field" },
-          h5("span", { className: "ti-field-label" }, t(locale, "customFontLabel")),
-          h5(
-            "div",
-            { className: "ti-inline" },
-            h5("input", {
-              type: "text",
-              className: "ti-title-input",
-              "aria-label": t(locale, "customFontAria"),
-              placeholder: t(locale, "customFontPlaceholder"),
-              disabled,
-              value: draftFont,
-              onChange: (event) => {
-                setFontDraft(event.target.value);
-                setNotice(null);
-              },
-              onKeyDown: (event) => {
-                if (event.key === "Enter") {
-                  event.preventDefault();
-                  applyCustomFont();
-                }
-              }
-            }),
-            h5("button", {
-              type: "button",
-              className: "ti-btn ti-primary",
-              disabled,
-              onClick: applyCustomFont
-            }, h5(Icon, { name: "check", size: 14 }), t(locale, "applyFont")),
-            cfg.customFontFamily || draftFont ? h5("button", {
-              type: "button",
-              className: "ti-btn",
-              disabled,
-              onClick: async () => {
-                const ok = await mutate(
-                  [{ op: "set", path: ["customFontFamily"], value: "" }],
-                  t(locale, "fontCustomCleared")
-                );
-                if (ok) setFontDraft(null);
-              }
-            }, t(locale, "clearFont")) : null
-          )
-        ),
-        note(t(locale, "fontNote"))
+        )
       )
     );
     const renderBackgroundTab = () => {
@@ -3812,9 +4295,14 @@ function mountSettings(ctx) {
         ...cfg,
         backgroundOpacity: displayOpacity,
         backgroundBlur: displayBlur,
-        backgroundMaskOpacity: displayMaskOpacity
+        backgroundMaskOpacity: displayMaskOpacity,
+        cardOpacity: displayCardOpacity,
+        cardBlur: displayCardBlur
       });
       const liveMask = resolveMaskColors(liveBgSpec.maskColor, liveBgSpec.maskOpacity);
+      const cardPreviewBg = activeRegionSet.has("cards") ? dark ? `rgba(24,26,32,${(displayCardOpacity / 100).toFixed(2)})` : `rgba(255,255,255,${(displayCardOpacity / 100).toFixed(2)})` : dark ? "#232324" : "#ffffff";
+      const sidePreviewBg = activeRegionSet.has("sidebar") ? "transparent" : dark ? "#111318" : "#f7f8fa";
+      const mainPreviewBg = activeRegionSet.has("main") ? "transparent" : dark ? "#14161b" : "#ffffff";
       return h5(
         "div",
         { className: "ti-panel", role: "tabpanel" },
@@ -3857,9 +4345,31 @@ function mountSettings(ctx) {
             }),
             h5(
               "div",
-              { className: "ti-bg-preview-label" },
-              h5("span", { className: "ti-badge" }, `${t(locale, "bgOpacityLabel")} ${displayOpacity}%`),
-              h5("span", { className: "ti-badge" }, `${t(locale, "bgMaskOpacityLabel")} ${displayMaskOpacity}%`)
+              { className: "ti-bg-stage" },
+              h5(
+                "div",
+                { className: "ti-bg-stage-side", style: { background: sidePreviewBg } },
+                h5("span", { className: "ti-mini-bar", style: { width: "72%" } }),
+                h5("span", { className: "ti-mini-bar", style: { width: "54%", opacity: 0.65 } }),
+                h5("span", { className: "ti-mini-bar", style: { width: "64%", opacity: 0.5 } })
+              ),
+              h5(
+                "div",
+                { className: "ti-bg-stage-main", style: { background: mainPreviewBg } },
+                h5("div", {
+                  className: "ti-bg-stage-card",
+                  style: {
+                    background: cardPreviewBg,
+                    backdropFilter: activeRegionSet.has("cards") && displayCardBlur > 0 ? `blur(${Math.min(12, displayCardBlur)}px)` : void 0
+                  }
+                }, `${previewTitle} \xB7 ${t(locale, "brandPreviewLabel")}`),
+                h5(
+                  "div",
+                  { className: "ti-bg-stage-badges" },
+                  h5("span", { className: "ti-badge" }, `${t(locale, "bgOpacityLabel")} ${displayOpacity}%`),
+                  h5("span", { className: "ti-badge" }, `${t(locale, "bgMaskOpacityLabel")} ${displayMaskOpacity}%`)
+                )
+              )
             )
           ),
           cfg.backgroundMode === "preset" && h5(
@@ -3884,7 +4394,22 @@ function mountSettings(ctx) {
                       { op: "set", path: ["backgroundPreset"], value: item.id }
                     ], t(locale, "bgModeSaved"))
                   },
-                  h5("span", { className: "ti-bg-swatch", style: { backgroundImage: dark ? item.dark : item.light } }),
+                  h5(
+                    "span",
+                    { className: "ti-bg-swatch", style: { backgroundImage: dark ? item.dark : item.light } },
+                    h5(
+                      "span",
+                      { className: "ti-mini-side" },
+                      h5("span", { className: "ti-mini-bar", style: { width: "80%" } }),
+                      h5("span", { className: "ti-mini-bar", style: { width: "60%", opacity: 0.6 } })
+                    ),
+                    h5(
+                      "span",
+                      { className: "ti-mini-main" },
+                      h5("span", { className: "ti-mini-bubble" }),
+                      h5("span", { className: "ti-mini-bubble-short" })
+                    )
+                  ),
                   h5(
                     "span",
                     { className: "ti-bg-card-foot" },
@@ -3975,160 +4500,64 @@ function mountSettings(ctx) {
                 onClick: applyBgUrl
               }, h5(Icon, { name: "link", size: 14 }), t(locale, "bgApplyUrl"))
             )
-          ),
-          cfg.backgroundMode !== "none" && h5(
+          )
+        ),
+        cfg.backgroundMode !== "none" && h5(
+          "section",
+          { className: "ti-section" },
+          h5(
             "div",
-            { className: "ti-subcard" },
+            { className: "ti-section-head" },
+            heading("layers", t(locale, "bgRegionsHeading")),
             h5(
               "div",
-              { className: "ti-inline", style: { justifyContent: "space-between" } },
-              h5("span", { className: "ti-field-label" }, t(locale, "bgRegionsHeading")),
-              h5(
-                "div",
-                { className: "ti-chips" },
-                h5("button", {
-                  type: "button",
-                  className: "ti-chip",
-                  disabled,
-                  "aria-pressed": activeRegions.length === ALL_BACKGROUND_REGIONS.length,
-                  onClick: () => setRegionsPreset(ALL_BACKGROUND_REGIONS)
-                }, t(locale, "bgRegionQuickAll")),
-                h5("button", {
-                  type: "button",
-                  className: "ti-chip",
-                  disabled,
-                  "aria-pressed": activeRegions.length === 1 && activeRegionSet.has("main"),
-                  onClick: () => setRegionsPreset(["main"])
-                }, t(locale, "bgRegionQuickMain")),
-                h5("button", {
-                  type: "button",
-                  className: "ti-chip",
-                  disabled,
-                  "aria-pressed": activeRegions.length === 1 && activeRegionSet.has("sidebar"),
-                  onClick: () => setRegionsPreset(["sidebar"])
-                }, t(locale, "bgRegionQuickSidebar"))
-              )
-            ),
-            h5(
-              "div",
-              { className: "ti-regions-grid", role: "group", "aria-label": t(locale, "bgRegionsAria") },
-              ...regionItems.map((region) => {
-                const checked = activeRegionSet.has(region.id);
-                return h5(
-                  "button",
-                  {
-                    key: region.id,
-                    type: "button",
-                    className: "ti-region-btn",
-                    disabled,
-                    "aria-pressed": checked,
-                    onClick: () => toggleRegion(region.id)
-                  },
-                  h5("span", null, region.label),
-                  checked ? h5(Icon, { name: "check", size: 13, className: "ti-preset-check" }) : null
-                );
-              })
-            )
-          ),
-          cfg.backgroundMode !== "none" && h5(
-            "div",
-            { className: "ti-subcard" },
-            h5("span", { className: "ti-field-label" }, t(locale, "bgMaskHeading")),
-            h5(
-              "div",
-              { className: "ti-inline" },
-              h5("span", { className: "ti-field-label" }, t(locale, "bgMaskColorLabel")),
-              h5(
-                "div",
-                { className: "ti-seg", role: "group", "aria-label": t(locale, "bgMaskColorAria") },
-                ...maskColorModes.map((mode) => h5("button", {
-                  key: mode.id,
-                  type: "button",
-                  className: "ti-seg-btn",
-                  disabled,
-                  "aria-pressed": cfg.backgroundMaskColor === mode.id,
-                  onClick: () => mutate(
-                    [{ op: "set", path: ["backgroundMaskColor"], value: mode.id }],
-                    t(locale, "bgModeSaved")
-                  )
-                }, mode.label))
-              ),
-              h5(
-                "label",
-                { className: "ti-inline", style: { gap: "6px" } },
-                h5("span", { className: "ti-field-label" }, t(locale, "bgMaskCustom")),
-                h5("input", {
-                  type: "color",
-                  className: "ti-color-pick",
-                  disabled,
-                  "aria-label": t(locale, "bgMaskCustomAria"),
-                  value: customMaskHexValue,
-                  onChange: (event) => mutate(
-                    [{ op: "set", path: ["backgroundMaskColor"], value: event.target.value }],
-                    t(locale, "bgModeSaved")
-                  )
-                })
-              )
-            ),
-            h5(
-              "label",
-              { className: "ti-slider-row" },
-              h5(
-                "span",
-                { className: "ti-slider-head" },
-                h5("span", null, t(locale, "bgMaskOpacityLabel")),
-                h5("span", { className: "ti-slider-val" }, `${displayMaskOpacity}%`)
-              ),
-              h5("input", {
-                type: "range",
-                className: "ti-range",
-                min: 0,
-                max: 95,
-                step: 1,
+              { className: "ti-chips" },
+              h5("button", {
+                type: "button",
+                className: "ti-chip",
                 disabled,
-                "aria-label": t(locale, "bgMaskOpacityLabel"),
-                value: displayMaskOpacity,
-                onChange: (event) => setMaskOpacityDraft(Number(event.target.value)),
-                onPointerUp: (event) => {
-                  const val = Number(event.currentTarget.value);
-                  mutate([{ op: "set", path: ["backgroundMaskOpacity"], value: val }]).then((ok) => {
-                    if (ok) setMaskOpacityDraft(null);
-                  });
-                },
-                onBlur: (event) => {
-                  if (maskOpacityDraft === null) return;
-                  const val = Number(event.currentTarget.value);
-                  mutate([{ op: "set", path: ["backgroundMaskOpacity"], value: val }]).then((ok) => {
-                    if (ok) setMaskOpacityDraft(null);
-                  });
-                }
-              })
+                "aria-pressed": activeRegions.length === ALL_BACKGROUND_REGIONS.length,
+                onClick: () => setRegionsPreset(ALL_BACKGROUND_REGIONS)
+              }, t(locale, "bgRegionQuickAll")),
+              h5("button", {
+                type: "button",
+                className: "ti-chip",
+                disabled,
+                "aria-pressed": activeRegions.length === 1 && activeRegionSet.has("main"),
+                onClick: () => setRegionsPreset(["main"])
+              }, t(locale, "bgRegionQuickMain")),
+              h5("button", {
+                type: "button",
+                className: "ti-chip",
+                disabled,
+                "aria-pressed": activeRegions.length === 1 && activeRegionSet.has("sidebar"),
+                onClick: () => setRegionsPreset(["sidebar"])
+              }, t(locale, "bgRegionQuickSidebar"))
             )
           ),
-          cfg.backgroundMode !== "none" && h5(
+          h5(
+            "div",
+            { className: "ti-regions-grid", role: "group", "aria-label": t(locale, "bgRegionsAria") },
+            ...regionItems.map((region) => {
+              const checked = activeRegionSet.has(region.id);
+              return h5(
+                "button",
+                {
+                  key: region.id,
+                  type: "button",
+                  className: "ti-region-btn",
+                  disabled,
+                  "aria-pressed": checked,
+                  onClick: () => toggleRegion(region.id)
+                },
+                h5("span", null, region.label),
+                checked ? h5(Icon, { name: "check", size: 13, className: "ti-preset-check" }) : null
+              );
+            })
+          ),
+          activeRegionSet.has("cards") && h5(
             "div",
             { className: "ti-subcard" },
-            h5("span", { className: "ti-field-label" }, t(locale, "bgStyleHeading")),
-            (cfg.backgroundMode === "image" || cfg.backgroundMode === "url") && h5(
-              "div",
-              { className: "ti-inline" },
-              h5("span", { className: "ti-field-label" }, t(locale, "bgFitLabel")),
-              h5(
-                "div",
-                { className: "ti-seg", role: "group", "aria-label": t(locale, "bgFitLabel") },
-                ...bgFits.map((fit) => h5("button", {
-                  key: fit.id,
-                  type: "button",
-                  className: "ti-seg-btn",
-                  disabled,
-                  "aria-pressed": cfg.backgroundFit === fit.id,
-                  onClick: () => mutate(
-                    [{ op: "set", path: ["backgroundFit"], value: fit.id }],
-                    t(locale, "bgModeSaved")
-                  )
-                }, fit.label))
-              )
-            ),
             h5(
               "div",
               { className: "ti-slider-grid" },
@@ -4138,30 +4567,31 @@ function mountSettings(ctx) {
                 h5(
                   "span",
                   { className: "ti-slider-head" },
-                  h5("span", null, t(locale, "bgOpacityLabel")),
-                  h5("span", { className: "ti-slider-val" }, `${displayOpacity}%`)
+                  h5("span", null, t(locale, "bgCardOpacityLabel")),
+                  h5("span", { className: "ti-slider-val" }, `${displayCardOpacity}%`)
                 ),
                 h5("input", {
                   type: "range",
                   className: "ti-range",
-                  min: 10,
+                  style: { "--ti-pct": rangePct(displayCardOpacity, 40, 100) },
+                  min: 40,
                   max: 100,
                   step: 1,
                   disabled,
-                  "aria-label": t(locale, "bgOpacityLabel"),
-                  value: displayOpacity,
-                  onChange: (event) => setOpacityDraft(Number(event.target.value)),
+                  "aria-label": t(locale, "bgCardOpacityLabel"),
+                  value: displayCardOpacity,
+                  onChange: (event) => setCardOpacityDraft(Number(event.target.value)),
                   onPointerUp: (event) => {
                     const val = Number(event.currentTarget.value);
-                    mutate([{ op: "set", path: ["backgroundOpacity"], value: val }]).then((ok) => {
-                      if (ok) setOpacityDraft(null);
+                    mutate([{ op: "set", path: ["cardOpacity"], value: val }]).then((ok) => {
+                      if (ok) setCardOpacityDraft(null);
                     });
                   },
                   onBlur: (event) => {
-                    if (opacityDraft === null) return;
+                    if (cardOpacityDraft === null) return;
                     const val = Number(event.currentTarget.value);
-                    mutate([{ op: "set", path: ["backgroundOpacity"], value: val }]).then((ok) => {
-                      if (ok) setOpacityDraft(null);
+                    mutate([{ op: "set", path: ["cardOpacity"], value: val }]).then((ok) => {
+                      if (ok) setCardOpacityDraft(null);
                     });
                   }
                 })
@@ -4172,87 +4602,419 @@ function mountSettings(ctx) {
                 h5(
                   "span",
                   { className: "ti-slider-head" },
-                  h5("span", null, t(locale, "bgBlurLabel")),
-                  h5("span", { className: "ti-slider-val" }, `${displayBlur}px`)
+                  h5("span", null, t(locale, "bgCardBlurLabel")),
+                  h5("span", { className: "ti-slider-val" }, `${displayCardBlur}px`)
                 ),
                 h5("input", {
                   type: "range",
                   className: "ti-range",
+                  style: { "--ti-pct": rangePct(displayCardBlur, 0, 24) },
                   min: 0,
                   max: 24,
                   step: 1,
                   disabled,
-                  "aria-label": t(locale, "bgBlurLabel"),
-                  value: displayBlur,
-                  onChange: (event) => setBlurDraft(Number(event.target.value)),
+                  "aria-label": t(locale, "bgCardBlurLabel"),
+                  value: displayCardBlur,
+                  onChange: (event) => setCardBlurDraft(Number(event.target.value)),
                   onPointerUp: (event) => {
                     const val = Number(event.currentTarget.value);
-                    mutate([{ op: "set", path: ["backgroundBlur"], value: val }]).then((ok) => {
-                      if (ok) setBlurDraft(null);
+                    mutate([{ op: "set", path: ["cardBlur"], value: val }]).then((ok) => {
+                      if (ok) setCardBlurDraft(null);
                     });
                   },
                   onBlur: (event) => {
-                    if (blurDraft === null) return;
+                    if (cardBlurDraft === null) return;
                     const val = Number(event.currentTarget.value);
-                    mutate([{ op: "set", path: ["backgroundBlur"], value: val }]).then((ok) => {
-                      if (ok) setBlurDraft(null);
+                    mutate([{ op: "set", path: ["cardBlur"], value: val }]).then((ok) => {
+                      if (ok) setCardBlurDraft(null);
                     });
                   }
                 })
               )
+            ),
+            note(t(locale, "bgCardHint"))
+          )
+        ),
+        cfg.backgroundMode !== "none" && h5(
+          "section",
+          { className: "ti-section" },
+          heading("droplet", t(locale, "bgMaskHeading")),
+          h5(
+            "div",
+            { className: "ti-inline" },
+            h5("span", { className: "ti-field-label" }, t(locale, "bgMaskColorLabel")),
+            h5(
+              "div",
+              { className: "ti-seg", role: "group", "aria-label": t(locale, "bgMaskColorAria") },
+              ...maskColorModes.map((mode) => h5("button", {
+                key: mode.id,
+                type: "button",
+                className: "ti-seg-btn",
+                disabled,
+                "aria-pressed": cfg.backgroundMaskColor === mode.id,
+                onClick: () => mutate(
+                  [{ op: "set", path: ["backgroundMaskColor"], value: mode.id }],
+                  t(locale, "bgModeSaved")
+                )
+              }, mode.label))
+            ),
+            h5(
+              "label",
+              { className: "ti-inline", style: { gap: "6px" } },
+              h5("span", { className: "ti-field-label" }, t(locale, "bgMaskCustom")),
+              h5("input", {
+                type: "color",
+                className: "ti-color-pick",
+                disabled,
+                "aria-label": t(locale, "bgMaskCustomAria"),
+                value: customMaskHexValue,
+                onChange: (event) => mutate(
+                  [{ op: "set", path: ["backgroundMaskColor"], value: event.target.value }],
+                  t(locale, "bgModeSaved")
+                )
+              })
+            )
+          ),
+          h5(
+            "label",
+            { className: "ti-slider-row" },
+            h5(
+              "span",
+              { className: "ti-slider-head" },
+              h5("span", null, t(locale, "bgMaskOpacityLabel")),
+              h5("span", { className: "ti-slider-val" }, `${displayMaskOpacity}%`)
+            ),
+            h5("input", {
+              type: "range",
+              className: "ti-range",
+              style: { "--ti-pct": rangePct(displayMaskOpacity, 0, 95) },
+              min: 0,
+              max: 95,
+              step: 1,
+              disabled,
+              "aria-label": t(locale, "bgMaskOpacityLabel"),
+              value: displayMaskOpacity,
+              onChange: (event) => setMaskOpacityDraft(Number(event.target.value)),
+              onPointerUp: (event) => {
+                const val = Number(event.currentTarget.value);
+                mutate([{ op: "set", path: ["backgroundMaskOpacity"], value: val }]).then((ok) => {
+                  if (ok) setMaskOpacityDraft(null);
+                });
+              },
+              onBlur: (event) => {
+                if (maskOpacityDraft === null) return;
+                const val = Number(event.currentTarget.value);
+                mutate([{ op: "set", path: ["backgroundMaskOpacity"], value: val }]).then((ok) => {
+                  if (ok) setMaskOpacityDraft(null);
+                });
+              }
+            })
+          ),
+          (cfg.backgroundMode === "image" || cfg.backgroundMode === "url") && h5(
+            "div",
+            { className: "ti-inline" },
+            h5("span", { className: "ti-field-label" }, t(locale, "bgFitLabel")),
+            h5(
+              "div",
+              { className: "ti-seg", role: "group", "aria-label": t(locale, "bgFitLabel") },
+              ...bgFits.map((fit) => h5("button", {
+                key: fit.id,
+                type: "button",
+                className: "ti-seg-btn",
+                disabled,
+                "aria-pressed": cfg.backgroundFit === fit.id,
+                onClick: () => mutate(
+                  [{ op: "set", path: ["backgroundFit"], value: fit.id }],
+                  t(locale, "bgModeSaved")
+                )
+              }, fit.label))
+            )
+          ),
+          h5(
+            "div",
+            { className: "ti-slider-grid" },
+            h5(
+              "label",
+              { className: "ti-slider-row" },
+              h5(
+                "span",
+                { className: "ti-slider-head" },
+                h5("span", null, t(locale, "bgOpacityLabel")),
+                h5("span", { className: "ti-slider-val" }, `${displayOpacity}%`)
+              ),
+              h5("input", {
+                type: "range",
+                className: "ti-range",
+                style: { "--ti-pct": rangePct(displayOpacity, 10, 100) },
+                min: 10,
+                max: 100,
+                step: 1,
+                disabled,
+                "aria-label": t(locale, "bgOpacityLabel"),
+                value: displayOpacity,
+                onChange: (event) => setOpacityDraft(Number(event.target.value)),
+                onPointerUp: (event) => {
+                  const val = Number(event.currentTarget.value);
+                  mutate([{ op: "set", path: ["backgroundOpacity"], value: val }]).then((ok) => {
+                    if (ok) setOpacityDraft(null);
+                  });
+                },
+                onBlur: (event) => {
+                  if (opacityDraft === null) return;
+                  const val = Number(event.currentTarget.value);
+                  mutate([{ op: "set", path: ["backgroundOpacity"], value: val }]).then((ok) => {
+                    if (ok) setOpacityDraft(null);
+                  });
+                }
+              })
+            ),
+            h5(
+              "label",
+              { className: "ti-slider-row" },
+              h5(
+                "span",
+                { className: "ti-slider-head" },
+                h5("span", null, t(locale, "bgBlurLabel")),
+                h5("span", { className: "ti-slider-val" }, `${displayBlur}px`)
+              ),
+              h5("input", {
+                type: "range",
+                className: "ti-range",
+                style: { "--ti-pct": rangePct(displayBlur, 0, 24) },
+                min: 0,
+                max: 24,
+                step: 1,
+                disabled,
+                "aria-label": t(locale, "bgBlurLabel"),
+                value: displayBlur,
+                onChange: (event) => setBlurDraft(Number(event.target.value)),
+                onPointerUp: (event) => {
+                  const val = Number(event.currentTarget.value);
+                  mutate([{ op: "set", path: ["backgroundBlur"], value: val }]).then((ok) => {
+                    if (ok) setBlurDraft(null);
+                  });
+                },
+                onBlur: (event) => {
+                  if (blurDraft === null) return;
+                  const val = Number(event.currentTarget.value);
+                  mutate([{ op: "set", path: ["backgroundBlur"], value: val }]).then((ok) => {
+                    if (ok) setBlurDraft(null);
+                  });
+                }
+              })
             )
           ),
           note(t(locale, "bgNote"))
         )
       );
     };
-    const renderPickerTab = () => h5(
-      "div",
-      { className: "ti-panel", role: "tabpanel" },
-      h5(
-        "section",
-        { className: "ti-section" },
-        heading("sliders", t(locale, "pickerHeading")),
+    const renderPickerTab = () => {
+      const mockCardStyle = cfg.pickerSurface === "frosted" ? {
+        background: dark ? "rgba(34,36,42,.88)" : "rgba(255,255,255,.90)",
+        backdropFilter: "blur(16px) saturate(150%)",
+        WebkitBackdropFilter: "blur(16px) saturate(150%)"
+      } : {
+        background: dark ? "#262628" : "#ffffff"
+      };
+      const pickerSurfaces = [
+        { id: "solid", label: t(locale, "pickerSurfaceSolid") },
+        { id: "frosted", label: t(locale, "pickerSurfaceFrosted") }
+      ];
+      return h5(
+        "div",
+        { className: "ti-panel", role: "tabpanel" },
         h5(
-          "div",
-          { className: "ti-switch-row" },
+          "section",
+          { className: "ti-section" },
+          heading("sliders", t(locale, "pickerHeading")),
           h5(
             "div",
-            { className: "ti-switch-copy" },
-            h5("span", { className: "ti-switch-title" }, t(locale, "pickerToggleLabel")),
-            h5("span", { className: "ti-switch-desc" }, t(locale, "pickerToggleDesc"))
+            { className: "ti-switch-row" },
+            h5(
+              "div",
+              { className: "ti-switch-copy" },
+              h5("span", { className: "ti-switch-title" }, t(locale, "pickerToggleLabel")),
+              h5("span", { className: "ti-switch-desc" }, t(locale, "pickerToggleDesc"))
+            ),
+            h5("button", {
+              type: "button",
+              role: "switch",
+              className: "ti-switch",
+              "aria-label": t(locale, "pickerToggleAria"),
+              "aria-checked": cfg.enhancedModelPicker,
+              disabled,
+              onClick: () => {
+                const next = !cfg.enhancedModelPicker;
+                mutate(
+                  [{ op: "set", path: ["enhancedModelPicker"], value: next }],
+                  t(locale, next ? "pickerEnabled" : "pickerDisabled")
+                );
+              }
+            }, h5("span", { className: "ti-switch-knob" }))
           ),
-          h5("button", {
-            type: "button",
-            role: "switch",
-            className: "ti-switch",
-            "aria-label": t(locale, "pickerToggleAria"),
-            "aria-checked": cfg.enhancedModelPicker,
-            disabled,
-            onClick: () => {
-              const next = !cfg.enhancedModelPicker;
-              mutate(
-                [{ op: "set", path: ["enhancedModelPicker"], value: next }],
-                t(locale, next ? "pickerEnabled" : "pickerDisabled")
-              );
-            }
-          }, h5("span", { className: "ti-switch-knob" }))
+          cfg.enhancedModelPicker && h5(
+            "div",
+            { className: "ti-field" },
+            h5("span", { className: "ti-field-label" }, t(locale, "pickerPreviewLabel")),
+            h5(
+              "div",
+              { className: "ti-picker-mockup" },
+              h5(
+                "div",
+                { className: "ti-picker-mock-grid" },
+                h5(
+                  "div",
+                  { className: "ti-picker-mock-card", style: mockCardStyle },
+                  cfg.pickerShowVendorPills && h5(
+                    "div",
+                    { className: "ti-chips" },
+                    h5("span", { className: "ti-badge ti-badge-accent" }, t(locale, "allVendors")),
+                    h5("span", { className: "ti-badge" }, h5(BrandIcon, { brand: "claude", size: 11 }), "Claude"),
+                    h5("span", { className: "ti-badge" }, h5(BrandIcon, { brand: "gemini", size: 11 }), "Gemini")
+                  ),
+                  h5(
+                    "div",
+                    { className: "ti-picker-mock-row ti-picker-mock-row-active" },
+                    h5(
+                      "div",
+                      { style: { display: "flex", alignItems: "center", gap: "7px", minWidth: 0 } },
+                      h5(BrandIcon, { brand: "claude", size: 16 }),
+                      h5(
+                        "div",
+                        { style: { display: "grid" } },
+                        h5("span", { style: { fontWeight: 500 } }, "Claude Sonnet 4.5"),
+                        cfg.pickerShowDescriptions && h5("span", { className: "ti-picker-mock-sub" }, "200K \xB7 Balanced coding & reasoning")
+                      )
+                    ),
+                    h5(Icon, { name: "check", size: 13, className: "ti-preset-check" })
+                  ),
+                  h5(
+                    "div",
+                    { className: "ti-picker-mock-row" },
+                    h5(
+                      "div",
+                      { style: { display: "flex", alignItems: "center", gap: "7px", minWidth: 0 } },
+                      h5(BrandIcon, { brand: "gemini", size: 16 }),
+                      h5(
+                        "div",
+                        { style: { display: "grid" } },
+                        h5("span", { style: { fontWeight: 500 } }, "Gemini 4 Neon"),
+                        cfg.pickerShowDescriptions && h5("span", { className: "ti-picker-mock-sub" }, "Fast multimodal & tool use")
+                      )
+                    )
+                  )
+                ),
+                h5(
+                  "div",
+                  { className: "ti-picker-mock-card", style: mockCardStyle },
+                  h5(
+                    "div",
+                    { style: { display: "flex", justifyContent: "space-between", fontSize: "12px" } },
+                    h5("span", { style: { color: "var(--dsw-alias-label-secondary)" } }, t(locale, "effortLabel")),
+                    h5("span", { style: { fontWeight: 600, color: effectiveAccentHex } }, isZh ? "\u9AD8" : "High")
+                  ),
+                  h5(
+                    "div",
+                    { style: { height: "18px", borderRadius: "6px", background: "var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.08))", position: "relative", overflow: "hidden" } },
+                    h5("div", { style: { width: "68%", height: "100%", background: `color-mix(in srgb,${effectiveAccentHex} 28%,transparent)` } })
+                  ),
+                  h5(
+                    "div",
+                    { style: { display: "flex", justifyContent: "space-between", fontSize: "10.5px", color: "var(--dsw-alias-label-tertiary)" } },
+                    h5("span", null, isZh ? "\u4F4E" : "Low"),
+                    h5("span", null, isZh ? "\u4E2D" : "Med"),
+                    h5("span", { style: { fontWeight: 600, color: "var(--dsw-alias-label-primary)" } }, isZh ? "\u9AD8" : "High"),
+                    h5("span", null, isZh ? "\u6781\u9AD8" : "Max")
+                  )
+                )
+              )
+            )
+          ),
+          note(t(locale, "pickerNote"))
         ),
-        h5(
-          "div",
-          { className: "ti-field" },
-          h5("span", { className: "ti-field-label" }, t(locale, "pickerShortcutsHeading")),
+        cfg.enhancedModelPicker && h5(
+          "section",
+          { className: "ti-section" },
+          heading("eye", t(locale, "pickerAppearanceHeading")),
           h5(
-            "ul",
-            { className: "ti-feature-list" },
-            h5("li", null, t(locale, "pickerFeature1")),
-            h5("li", null, t(locale, "pickerFeature2")),
-            h5("li", null, t(locale, "pickerFeature3"))
+            "div",
+            { className: "ti-field" },
+            h5("span", { className: "ti-field-label" }, t(locale, "pickerSurfaceLabel")),
+            h5(
+              "div",
+              { className: "ti-seg", role: "group", "aria-label": t(locale, "pickerSurfaceAria") },
+              ...pickerSurfaces.map((opt) => h5("button", {
+                key: opt.id,
+                type: "button",
+                className: "ti-seg-btn",
+                disabled,
+                "aria-pressed": cfg.pickerSurface === opt.id,
+                onClick: () => mutate(
+                  [{ op: "set", path: ["pickerSurface"], value: opt.id }],
+                  t(locale, "pickerSurfaceSaved")
+                )
+              }, opt.label))
+            )
+          ),
+          h5(
+            "div",
+            { className: "ti-switch-row" },
+            h5(
+              "div",
+              { className: "ti-switch-copy" },
+              h5("span", { className: "ti-switch-title" }, t(locale, "pickerVendorPillsLabel")),
+              h5("span", { className: "ti-switch-desc" }, t(locale, "pickerVendorPillsDesc"))
+            ),
+            h5("button", {
+              type: "button",
+              role: "switch",
+              className: "ti-switch",
+              "aria-label": t(locale, "pickerVendorPillsLabel"),
+              "aria-checked": cfg.pickerShowVendorPills,
+              disabled,
+              onClick: () => mutate(
+                [{ op: "set", path: ["pickerShowVendorPills"], value: !cfg.pickerShowVendorPills }],
+                t(locale, "pickerSurfaceSaved")
+              )
+            }, h5("span", { className: "ti-switch-knob" }))
+          ),
+          h5(
+            "div",
+            { className: "ti-switch-row" },
+            h5(
+              "div",
+              { className: "ti-switch-copy" },
+              h5("span", { className: "ti-switch-title" }, t(locale, "pickerDescriptionsLabel")),
+              h5("span", { className: "ti-switch-desc" }, t(locale, "pickerDescriptionsDesc"))
+            ),
+            h5("button", {
+              type: "button",
+              role: "switch",
+              className: "ti-switch",
+              "aria-label": t(locale, "pickerDescriptionsLabel"),
+              "aria-checked": cfg.pickerShowDescriptions,
+              disabled,
+              onClick: () => mutate(
+                [{ op: "set", path: ["pickerShowDescriptions"], value: !cfg.pickerShowDescriptions }],
+                t(locale, "pickerSurfaceSaved")
+              )
+            }, h5("span", { className: "ti-switch-knob" }))
           )
         ),
-        note(t(locale, "pickerNote"))
-      )
-    );
+        h5(
+          "section",
+          { className: "ti-section" },
+          heading("sparkles", t(locale, "pickerShortcutsHeading")),
+          h5(
+            "div",
+            { className: "ti-kbd-grid" },
+            h5("div", { className: "ti-kbd-row" }, h5("kbd", { className: "ti-kbd" }, "\u2191\u2193"), h5("kbd", { className: "ti-kbd" }, "Enter"), h5("kbd", { className: "ti-kbd" }, "Esc"), h5("span", null, t(locale, "pickerFeature2"))),
+            h5("div", { className: "ti-kbd-row" }, h5("kbd", { className: "ti-kbd" }, "Filter"), h5("span", null, t(locale, "pickerFeature1"))),
+            h5("div", { className: "ti-kbd-row" }, h5("kbd", { className: "ti-kbd" }, "Sync"), h5("span", null, t(locale, "pickerFeature3")))
+          )
+        )
+      );
+    };
     return h5(
       "div",
       { className: "ti-settings" },
@@ -4272,11 +5034,26 @@ function mountSettings(ctx) {
             h5("span", { className: "ti-badge" }, h5(Icon, { name: "image", size: 11 }), cfg.backgroundMode === "none" ? t(locale, "statusBgOff") : t(locale, "statusBgOn"))
           )
         ),
-        h5("button", {
+        confirmResetAll ? h5(
+          "div",
+          { className: "ti-inline" },
+          h5("button", {
+            type: "button",
+            className: "ti-btn ti-danger",
+            disabled,
+            onClick: resetAll
+          }, h5(Icon, { name: "warning", size: 13 }), t(locale, "resetAllConfirm")),
+          h5("button", {
+            type: "button",
+            className: "ti-btn",
+            disabled,
+            onClick: () => setConfirmResetAll(false)
+          }, t(locale, "cancel"))
+        ) : h5("button", {
           type: "button",
           className: "ti-btn",
           disabled,
-          onClick: resetAll
+          onClick: () => setConfirmResetAll(true)
         }, h5(Icon, { name: "refresh", size: 13 }), t(locale, "resetAll"))
       ),
       h5(
@@ -4288,19 +5065,32 @@ function mountSettings(ctx) {
           role: "tab",
           className: "ti-tab",
           "aria-selected": activeTab === tab.id,
-          onClick: () => setActiveTab(tab.id)
+          onClick: () => {
+            setActiveTab(tab.id);
+            setConfirmResetAll(false);
+          }
         }, h5(Icon, { name: tab.icon, size: 14 }), tab.label))
       ),
+      notice ? h5(
+        "div",
+        { className: notice.error ? "ti-notice ti-notice-err" : "ti-notice", role: "status" },
+        h5(
+          "span",
+          { className: "ti-notice-main" },
+          h5(Icon, { name: notice.error ? "warning" : "check", size: 14 }),
+          h5("span", null, notice.text)
+        ),
+        h5("button", {
+          type: "button",
+          className: "ti-notice-close",
+          "aria-label": t(locale, "dismiss"),
+          onClick: () => setNotice(null)
+        }, h5(Icon, { name: "x", size: 12 }))
+      ) : null,
       activeTab === "brand" && renderBrandTab(),
       activeTab === "font" && renderFontTab(),
       activeTab === "background" && renderBackgroundTab(),
-      activeTab === "picker" && renderPickerTab(),
-      notice ? h5(
-        "p",
-        { className: "ti-note ti-notice", role: "status" },
-        h5(Icon, { name: notice.error ? "warning" : "check", size: 14 }),
-        notice.text
-      ) : null
+      activeTab === "picker" && renderPickerTab()
     );
   }
   ctx.inject(["configForms", "slots"], (child) => {
