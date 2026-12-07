@@ -2,7 +2,11 @@
 
 中文 | [English](./README.en.md)
 
-DeepSeek Harness（DSH）主题与界面增强插件：提供四分区实时设置页、多品牌外观与独立强调色、差异化中英全局字体替换、自定义渐变/图片背景与卡片透光度控制，以及可定制材质的命令式模型选择器。所有设置均为热更新（volatile），保存后立即生效。
+为 DeepSeek Harness（DSH）自定义主题、字体和背景，并增强模型选择与历史消息操作。外观设置实时生效。
+
+[安装](#安装) · [模型选择器](#4-命令式模型选择器与推理等级滑块) · [历史消息操作](#5-历史消息编辑与轮次操作)
+
+安装后打开 **设置 → 主题集成**。可以先选一个品牌和背景，在设置页预览中文、西文和代码字体，再按需要启用增强模型选择器与历史消息操作。
 
 ## 核心功能
 
@@ -37,11 +41,14 @@ DeepSeek Harness（DSH）主题与界面增强插件：提供四分区实时设�
 
 ### 方式一：通过 GitHub Release 预构建包安装（推荐）
 
-从 [GitHub Releases](https://github.com/qinvnb/dsh-theme-integration/releases/latest) 下载 `dsh-theme-integration-<version>.tgz`，在 DSH **设置 → 插件 → 添加插件** 中填写本地 `.tgz` 路径，或执行：
+1. 从 [最新 GitHub Release](https://github.com/qinvnb/dsh-theme-integration/releases/latest) 的 **Assets** 下载 `dsh-theme-integration-<version>.tgz`。
+2. 打开 DSH **设置 → 插件 → 添加插件**，填写下载包的本机绝对路径并安装。
 
 ```sh
-dsh plugin --profile web add https://github.com/qinvnb/dsh-theme-integration/releases/download/v0.6.1/dsh-theme-integration-0.6.1.tgz
+dsh plugin --profile web add "/absolute/path/to/dsh-theme-integration-<version>.tgz"
 ```
+
+通过 CLI 安装时，将示例路径替换为下载包的本机绝对路径。
 
 ### 方式二：通过 DSH 插件市场或 GitHub 仓库安装
 

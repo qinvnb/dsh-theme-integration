@@ -2,7 +2,11 @@
 
 [中文](./README.md) | English
 
-A theme and UI integration plugin for DeepSeek Harness (DSH): four-tab live settings, multi-brand identity and independent accent colors, differentiated CJK + Latin global typography, curated gradient and custom image backgrounds with card surface controls, and a customizable command-style model picker. All configuration fields are volatile and apply immediately.
+Customize the theme, fonts, and background in DeepSeek Harness (DSH), and add a keyboard-driven model picker and actions for past messages. Appearance settings apply immediately.
+
+[Install](#installation) · [Model picker](#4-command-style-model-picker--reasoning-effort-slider) · [Turn actions](#5-historical-message-editing--turn-actions)
+
+After installing, open **Settings → Theme Integration**. Try a brand preset and background, preview your CJK, Latin, and code fonts, then enable the model picker and turn actions as needed.
 
 ## Features
 
@@ -37,11 +41,14 @@ Requires **Node.js >= 24.9**.
 
 ### Option 1: Install from GitHub Release tarball (recommended)
 
-Download `dsh-theme-integration-<version>.tgz` from [GitHub Releases](https://github.com/qinvnb/dsh-theme-integration/releases/latest) and add it in DSH **Settings → Plugins → Add plugin**, or run:
+1. Download `dsh-theme-integration-<version>.tgz` from **Assets** on the [latest GitHub release](https://github.com/qinvnb/dsh-theme-integration/releases/latest).
+2. In DSH, open **Settings → Plugins → Add plugin** and enter the absolute path to the downloaded file.
 
 ```sh
-dsh plugin --profile web add https://github.com/qinvnb/dsh-theme-integration/releases/download/v0.6.1/dsh-theme-integration-0.6.1.tgz
+dsh plugin --profile web add "/absolute/path/to/dsh-theme-integration-<version>.tgz"
 ```
+
+For CLI installation, replace the example path with the absolute path to your download.
 
 ### Option 2: Install from GitHub source
 
