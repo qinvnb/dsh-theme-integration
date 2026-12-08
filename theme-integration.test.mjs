@@ -226,7 +226,7 @@ function createMockElement(tagName = 'span', { className = '', textContent = '',
   return el;
 }
 
-test('host plugin registers offline webServer font & background routes with safe validation', async t => {
+test('host plugin authenticates font and background routes and validates asset mutations', async t => {
   assert.equal(hostPlugin.name, 'theme-integration');
 
   const tempHome = await mkdtemp(path.join(tmpdir(), 'dsh-ti-test-'));
@@ -249,6 +249,11 @@ test('host plugin registers offline webServer font & background routes with safe
       };
     }
   }
+  let hostCheck = () => undefined;
+  class ConnectionService extends Service {
+    constructor(c) { super(c, 'connection'); }
+    requestRejection(req) { return hostCheck(req); }
+  }
   const configured = [];
   class SettingsService extends Service {
     constructor(c) { super(c, 'settings'); }
@@ -261,6 +266,7 @@ test('host plugin registers offline webServer font & background routes with safe
   const ctx = new Context();
   t.after(() => ctx.fiber.dispose());
   ctx.plugin(WebServerService);
+  ctx.plugin(ConnectionService);
   ctx.plugin(SettingsService);
   ctx.plugin(hostPlugin);
 
@@ -298,6 +304,16 @@ test('host plugin registers offline webServer font & background routes with safe
     );
     return { status, headers, body };
   };
+
+  hostCheck = req => req.method === 'POST' ? 403 : 401;
+  assert.equal((await callRoute(fontRoute, '/dsh-theme-integration/fonts/InterVariable.woff2')).status, 401);
+  assert.equal((await callRoute(bgRoute, '/dsh-theme-integration/bg/upload', 'POST', {
+    headers: { 'sec-fetch-site': 'same-origin' },
+  })).status, 403);
+  hostCheck = () => { throw new Error('connection unavailable'); };
+  assert.equal((await callRoute(fontRoute, '/dsh-theme-integration/fonts/upload', 'POST')).status, 503);
+  assert.equal((await callRoute(bgRoute, '/dsh-theme-integration/bg/file/missing', 'HEAD')).status, 503);
+  hostCheck = () => undefined;
 
   for (const fontFile of [
     'NotoSerifVariable.woff2',
@@ -351,6 +367,7 @@ test('host plugin registers offline webServer font & background routes with safe
   const getCustomFont = await callRoute(fontRoute, uploadedFont.url, 'GET');
   assert.equal(getCustomFont.status, 200);
   assert.equal(getCustomFont.headers['content-type'], 'font/woff2');
+  assert.equal(getCustomFont.headers['cache-control'], 'private, no-store');
   assert.deepEqual(getCustomFont.body, fakeWoff2);
   const delCustomFont = await callRoute(fontRoute, uploadedFont.url, 'DELETE');
   assert.equal(delCustomFont.status, 200);

@@ -60,7 +60,7 @@ dsh plugin --profile web add github:qinvnb/dsh-theme-integration
 
 ## 数据存储与边界
 
-- 上传的自定义背景与本地字体保存在本机 `$DSH_HOME/storages/dsh-theme-integration/`（`backgrounds/` 与 `fonts/`），上传与删除接口均校验同源请求。
+- 上传的自定义背景与本地字体保存在本机 `$DSH_HOME/storages/dsh-theme-integration/`（`backgrounds/` 与 `fonts/`）。字体和背景接口均经 DSH 宿主认证，上传和删除还会校验同源。
 - 插件不读写账号凭据、会话内容或模型 API Key，不向外部服务器上报数据（仅当用户主动填写外链背景 URL 时由浏览器加载该图片）。
 
 ## 开发与测试

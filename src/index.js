@@ -114,17 +114,18 @@ function sendJson(res, status, payload) {
   res.end(JSON.stringify(payload));
 }
 
-function guardMutationRequest(ctx, req) {
-  let connection;
+function guardAssetRequest(ctx, req, method) {
   try {
-    connection = ctx.get?.('connection') ?? ctx.connection;
-  } catch {
-    connection = null;
-  }
-  if (typeof connection?.requestRejection === 'function') {
+    const connection = ctx.get('connection');
+    if (typeof connection?.requestRejection !== 'function') return 503;
     const rejected = connection.requestRejection(req);
-    if (rejected !== undefined) return rejected;
+    if (rejected !== undefined) {
+      return Number.isInteger(rejected) && rejected >= 400 && rejected <= 599 ? rejected : 503;
+    }
+  } catch {
+    return 503;
   }
+  if (method !== 'POST' && method !== 'DELETE') return undefined;
   if (req?.headers?.['sec-fetch-site'] === 'cross-site') return 403;
   const origin = req?.headers?.origin;
   if (!origin || origin === 'dsh-app://app') return undefined;
@@ -219,7 +220,7 @@ export function apply(ctx) {
     child.effect(() => child.settings.configure({ auto: false }, ctx.fiber));
   });
 
-  ctx.inject(['webServer'], child => {
+  ctx.inject(['webServer', 'connection'], child => {
     const server = child.get?.('webServer') ?? child.webServer;
     if (!server || typeof server.register !== 'function') return;
 
@@ -228,6 +229,11 @@ export function apply(ctx) {
       path: FONT_ROUTE_PREFIX,
       handler: async (req, res) => {
         const method = String(req?.method ?? 'GET').toUpperCase();
+        const rejected = guardAssetRequest(child, req, method);
+        if (rejected !== undefined) {
+          sendJson(res, rejected, { error: 'DSH host authentication rejected the request' });
+          return;
+        }
         const pathname = new URL(String(req?.url ?? '/'), 'http://localhost').pathname;
         const subPath = pathname.startsWith(FONT_ROUTE_PREFIX)
           ? pathname.slice(FONT_ROUTE_PREFIX.length).replace(/^\/+/, '')
@@ -237,11 +243,6 @@ export function apply(ctx) {
           if (method !== 'POST') {
             res.writeHead(405, { allow: 'POST' });
             res.end();
-            return;
-          }
-          const rejected = guardMutationRequest(child, req);
-          if (rejected !== undefined) {
-            sendJson(res, rejected, { error: 'Forbidden' });
             return;
           }
           const declaredLen = Number(req?.headers?.['content-length']);
@@ -283,11 +284,6 @@ export function apply(ctx) {
           }
           const filePath = path.join(customFontsDir, fileName);
           if (method === 'DELETE') {
-            const rejected = guardMutationRequest(child, req);
-            if (rejected !== undefined) {
-              sendJson(res, rejected, { error: 'Forbidden' });
-              return;
-            }
             await unlink(filePath).catch(() => {});
             sendJson(res, 200, { ok: true });
             return;
@@ -308,7 +304,7 @@ export function apply(ctx) {
             res.writeHead(200, {
               'content-type': CUSTOM_FONT_MIME_MAP[match[1]] ?? 'application/octet-stream',
               'content-length': String(info.size),
-              'cache-control': 'public, max-age=86400',
+              'cache-control': 'private, no-store',
               'x-content-type-options': 'nosniff',
             });
             res.end(method === 'HEAD' ? undefined : payload);
@@ -360,6 +356,11 @@ export function apply(ctx) {
       path: BG_ROUTE_PREFIX,
       handler: async (req, res) => {
         const method = String(req?.method ?? 'GET').toUpperCase();
+        const rejected = guardAssetRequest(child, req, method);
+        if (rejected !== undefined) {
+          sendJson(res, rejected, { error: 'DSH host authentication rejected the request' });
+          return;
+        }
         const pathname = new URL(String(req?.url ?? '/'), 'http://localhost').pathname;
         const subPath = pathname.startsWith(BG_ROUTE_PREFIX)
           ? pathname.slice(BG_ROUTE_PREFIX.length).replace(/^\/+/, '')
@@ -369,11 +370,6 @@ export function apply(ctx) {
           if (method !== 'POST') {
             res.writeHead(405, { allow: 'POST' });
             res.end();
-            return;
-          }
-          const rejected = guardMutationRequest(child, req);
-          if (rejected !== undefined) {
-            sendJson(res, rejected, { error: 'Forbidden' });
             return;
           }
           const declaredLen = Number(req?.headers?.['content-length']);
@@ -415,11 +411,6 @@ export function apply(ctx) {
           }
           const filePath = path.join(backgroundsDir, fileName);
           if (method === 'DELETE') {
-            const rejected = guardMutationRequest(child, req);
-            if (rejected !== undefined) {
-              sendJson(res, rejected, { error: 'Forbidden' });
-              return;
-            }
             await unlink(filePath).catch(() => {});
             sendJson(res, 200, { ok: true });
             return;
@@ -440,7 +431,7 @@ export function apply(ctx) {
             res.writeHead(200, {
               'content-type': BG_MIME_MAP[match[1]] ?? 'application/octet-stream',
               'content-length': String(info.size),
-              'cache-control': 'public, max-age=86400',
+              'cache-control': 'private, no-store',
               'x-content-type-options': 'nosniff',
             });
             res.end(method === 'HEAD' ? undefined : payload);

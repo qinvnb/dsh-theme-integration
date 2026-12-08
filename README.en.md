@@ -60,7 +60,7 @@ Open **Settings → Theme Integration** (or the plugin's configuration panel) to
 
 ## Data & Privacy
 
-- Uploaded background images and local font files are stored locally under `$DSH_HOME/storages/dsh-theme-integration/` (`backgrounds/` and `fonts/`). Upload and delete routes enforce same-origin checks.
+- Uploaded background images and local font files are stored under `$DSH_HOME/storages/dsh-theme-integration/` (`backgrounds/` and `fonts/`). All font and background endpoints require DSH host authentication. Upload and delete routes also enforce same-origin checks.
 - The plugin does not read account credentials, API keys, or conversation content, and makes no outbound network requests unless you configure a remote background image URL.
 
 ## Development
