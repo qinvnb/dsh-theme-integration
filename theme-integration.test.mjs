@@ -226,7 +226,7 @@ function createMockElement(tagName = 'span', { className = '', textContent = '',
   return el;
 }
 
-test('host plugin authenticates font and background routes and validates asset mutations', async t => {
+async function setupAssetRoutes(t, connection) {
   assert.equal(hostPlugin.name, 'theme-integration');
 
   const tempHome = await mkdtemp(path.join(tmpdir(), 'dsh-ti-test-'));
@@ -249,11 +249,6 @@ test('host plugin authenticates font and background routes and validates asset m
       };
     }
   }
-  let hostCheck = () => undefined;
-  class ConnectionService extends Service {
-    constructor(c) { super(c, 'connection'); }
-    requestRejection(req) { return hostCheck(req); }
-  }
   const configured = [];
   class SettingsService extends Service {
     constructor(c) { super(c, 'settings'); }
@@ -266,7 +261,7 @@ test('host plugin authenticates font and background routes and validates asset m
   const ctx = new Context();
   t.after(() => ctx.fiber.dispose());
   ctx.plugin(WebServerService);
-  ctx.plugin(ConnectionService);
+  ctx._provide('connection', connection);
   ctx.plugin(SettingsService);
   ctx.plugin(hostPlugin);
 
@@ -278,7 +273,7 @@ test('host plugin authenticates font and background routes and validates asset m
   assert.ok(bgRoute && bgRoute.kind === 'prefix');
   assert.equal(configured.length, 1);
 
-  const callRoute = async (route, url, method = 'GET', { body: reqBody = null, headers: reqHeaders = {} } = {}) => {
+  const callRoute = async (route, url, method = 'GET', { body: reqBody = null, headers: reqHeaders = {}, peer } = {}) => {
     let status = null;
     let headers = {};
     let body = null;
@@ -301,9 +296,60 @@ test('host plugin authenticates font and background routes and validates asset m
         },
         end(b) { body = b; },
       },
+      peer,
     );
     return { status, headers, body };
   };
+  return { fontRoute, bgRoute, callRoute };
+}
+
+test('asset routes require a live DSH 0.4 peer and retain origin checks for writes', async t => {
+  const { fontRoute, bgRoute, callRoute } = await setupAssetRoutes(t, {});
+  const controller = new AbortController();
+  const peer = { signal: controller.signal };
+  const font = fontRoute.path + '/InterVariable.woff2';
+  assert.equal((await callRoute(fontRoute, font, 'GET', { peer })).status, 200);
+  for (const route of [fontRoute, bgRoute]) {
+    assert.equal(route.auth, 'required');
+    const upload = route.path + '/upload';
+    assert.equal((await callRoute(route, upload, 'POST')).status, 503);
+    assert.equal((await callRoute(route, upload, 'POST', { peer: {} })).status, 401);
+    assert.equal((await callRoute(route, upload, 'POST', {
+      peer, headers: { 'sec-fetch-site': 'cross-site' },
+    })).status, 403);
+    const file = route === fontRoute ? './assets/fonts/InterVariable.woff2' : './assets/icon.png';
+    const body = await readFile(new URL(file, import.meta.url));
+    const res = await callRoute(route, upload, 'POST', {
+      // The desktop proxy can strip Origin before forwarding to the Host.
+      peer, body, headers: route === fontRoute ? {} : { origin: 'dsh-app://app' },
+    });
+    assert.equal(res.status, 200);
+    const { url } = JSON.parse(res.body);
+    assert.equal((await callRoute(route, url, 'HEAD', { peer })).status, 200);
+    assert.equal((await callRoute(route, url, 'DELETE', {
+      peer, headers: { host: 'localhost', origin: 'https://other.example' },
+    })).status, 403);
+    assert.deepEqual((await callRoute(route, url, 'GET', { peer })).body, body);
+    assert.equal((await callRoute(route, url, 'DELETE', {
+      peer, headers: { host: 'localhost', origin: 'http://localhost' },
+    })).status, 200);
+    assert.equal((await callRoute(route, url, 'GET', { peer })).status, 404);
+  }
+  controller.abort();
+  assert.equal((await callRoute(fontRoute, font, 'GET', { peer })).status, 401);
+  assert.equal((await callRoute(bgRoute, bgRoute.path + '/upload', 'POST', { peer })).status, 401);
+});
+
+test('legacy asset authentication validates host decisions and never overrides a revoked peer', async t => {
+  let hostCheck = () => undefined;
+  const { fontRoute, bgRoute, callRoute } = await setupAssetRoutes(t, {
+    requestRejection(req) { return hostCheck(req); },
+  });
+  for (const peer of [null, {}, { signal: AbortSignal.abort() }]) {
+    assert.equal((await callRoute(fontRoute, fontRoute.path + '/InterVariable.woff2', 'GET', { peer })).status, 401);
+  }
+  hostCheck = () => 200;
+  assert.equal((await callRoute(bgRoute, bgRoute.path + '/upload', 'POST')).status, 503);
 
   hostCheck = req => req.method === 'POST' ? 403 : 401;
   assert.equal((await callRoute(fontRoute, '/dsh-theme-integration/fonts/InterVariable.woff2')).status, 401);
@@ -518,7 +564,9 @@ test('built client bundle traverses SlotOutlet wrapper, enlarges brand/hero UI, 
   assert.equal(code.includes('dsh-theme-integration/fonts/'), true);
 
   let loaded;
+  let modelOpenChange;
   const h = (type, props, ...rawChildren) => {
+    if (props?.className === 'ti-mp-model-popup') modelOpenChange = props.onOpenChange;
     const flat = rawChildren.flat(Infinity).filter(c => c != null && c !== false && c !== true);
     const childProp = rawChildren.length === 1 ? rawChildren[0] : rawChildren.length > 1 ? flat : undefined;
     return { type, props: { ...(props ?? {}), ...(childProp !== undefined ? { children: childProp } : {}) }, children: flat };
@@ -533,6 +581,9 @@ test('built client bundle traverses SlotOutlet wrapper, enlarges brand/hero UI, 
 
   const fakeReact = {
     createElement: h,
+    memo: component => component,
+    useCallback: fn => fn,
+    useMemo: fn => fn(),
     Fragment: Symbol('Fragment'),
     useState: init => {
       const idx = stateIndex++;
@@ -949,6 +1000,10 @@ test('built client bundle traverses SlotOutlet wrapper, enlarges brand/hero UI, 
   assert.equal(selectCalls[0].reasoningEffort, 'high');
 
   // Verify ARIA listbox/option semantics & keyboard navigation (ArrowDown + Enter)
+  assert.equal(findNodes(enabledPicker, n => n.props?.role === 'option').length, 0);
+  assert.equal(findNodes(enabledPicker, n => n.props?.className === 'ti-mp-menu').length, 0);
+  modelOpenChange(true);
+  enabledPicker = renderModelPicker();
   const optionsBefore = findNodes(enabledPicker, n => n.type === 'button' && n.props?.role === 'option');
   assert.equal(optionsBefore.length, 2);
   assert.equal(optionsBefore[0].props['aria-selected'], true);
@@ -970,9 +1025,15 @@ test('built client bundle traverses SlotOutlet wrapper, enlarges brand/hero UI, 
   assert.equal(enterPrevented, true);
   assert.equal(selectCalls.length, 2);
   assert.equal(selectCalls[1].model, 'antigravity-pro');
+  modelOpenChange(false);
+  assert.equal(findNodes(renderModelPicker(), n => n.props?.role === 'option').length, 0);
+  modelOpenChange(true);
 
   // ArrowUp + Enter selects claude-4.5-sonnet again (which has reasoning efforts)
   enabledPicker = renderModelPicker();
+  const highlighted = findNodes(enabledPicker, n => n.props?.['data-highlighted'] === 'true');
+  assert.equal(highlighted.length, 1);
+  assert.equal(highlighted[0].props['aria-selected'], true, 'reopening highlights the selected model');
   findNodes(enabledPicker, n => n.props?.className === 'ti-mp-menu')[0].props.onKeyDown({
     key: 'ArrowUp',
     preventDefault() {},
@@ -988,6 +1049,9 @@ test('built client bundle traverses SlotOutlet wrapper, enlarges brand/hero UI, 
   assert.equal(selectCalls[2].model, 'claude-4.5-sonnet');
 
   // Verify refactored model picker vendor filter pills & footer count
+  assert.equal(findNodes(renderModelPicker(), n => n.props?.role === 'option').length, 0);
+  modelOpenChange(true);
+  enabledPicker = renderModelPicker();
   const vendorPills = findNodes(enabledPicker, n => n.type === 'button' && n.props?.className === 'ti-mp-pill');
   assert.equal(vendorPills.length, 3, 'renders All + Claude + Antigravity vendor filter pills');
   vendorPills[2].props.onClick(); // filter to Antigravity
@@ -1012,6 +1076,103 @@ test('built client bundle traverses SlotOutlet wrapper, enlarges brand/hero UI, 
     { op: 'set', path: ['pickerSurface'], value: 'solid' },
     { op: 'set', path: ['pickerShowVendorPills'], value: true },
   ]);
+
+  // A directory refresh while open should update search without retaining old results.
+  const originalCatalog = catalogState;
+  catalogState = { ...catalogState, status: 'loading', groups: [] };
+  const pending = findNodes(renderModelPicker(), n => n.props?.className === 'ti-mp-empty')[0];
+  assert.match(collectText(pending).join(''), /读取模型/);
+  catalogState = originalCatalog;
+  catalogState = { ...catalogState, groups: [...catalogState.groups, {
+    id: 'demo', name: 'Demo',
+    models: [1, 2, 3].map(i => ({ id: 'model-' + i, name: 'Demo ' + i })),
+  }] };
+  const search = findNodes(renderModelPicker(), n => n.props?.role === 'combobox')[0];
+  search.props.onChange({ target: { value: ' MODEL-3 ' } });
+  const searched = renderModelPicker();
+  const searchResults = findNodes(searched, n => n.props?.role === 'option');
+  assert.equal(searchResults.length, 1);
+  assert.match(collectText(searchResults[0]).join(''), /Demo 3/);
+  assert.equal(findNodes(searched, n => n.props?.role === 'combobox')[0].props['aria-activedescendant'],
+    searchResults[0].props.id);
+  findNodes(searched, n => n.props?.className === 'ti-mp-menu')[0].props.onKeyDown({ key: 'Enter' });
+  assert.equal(selectCalls.at(-1).model, 'model-3');
+  assert.equal(findNodes(renderModelPicker(), n => n.props?.role === 'option').length, 0);
+  modelOpenChange(true);
+  assert.equal(findNodes(renderModelPicker(), n => n.props?.role === 'option').length, 5);
+
+  // Offscreen options must still be reachable by keyboard and search.
+  modelOpenChange(false);
+  catalogState = {
+    status: 'ready', current: { provider: 'second', model: 'claude-482' },
+    groups: ['first', 'second'].map((id, groupIndex) => ({
+      id, name: id,
+      models: Array.from({ length: 250 }, (_, i) => {
+        const n = 250 * groupIndex + i + 1;
+        return { id: 'claude-' + n, name: 'Claude ' + n, description: n % 2 ? 'Description' : '' };
+      }),
+    })),
+  };
+  modelOpenChange(true);
+  const readMenu = () => {
+    const tree = renderModelPicker();
+    const options = findNodes(tree, n => n.props?.role === 'option');
+    const active = options.find(n => n.props['data-highlighted'] === 'true');
+    const input = findNodes(tree, n => n.props?.role === 'combobox')[0];
+    assert.equal(input.props['aria-activedescendant'], active.props.id);
+    assert.ok(options.length <= 22, 'only a viewport, overscan and the active row are mounted');
+    return {
+      options, active, input,
+      list: findNodes(tree, n => n.props?.role === 'listbox')[0],
+      key: key => findNodes(tree, n => n.props?.className === 'ti-mp-menu')[0].props.onKeyDown({ key, target: {} }),
+    };
+  };
+  const large = readMenu();
+  assert.equal(large.active.props['aria-posinset'], 482);
+  assert.ok(large.options.some(n => n.props['aria-posinset'] === 481), 'first render starts near the selection');
+  assert.ok(!large.options.some(n => n.props['aria-posinset'] === 1));
+  assert.equal(large.active.props['aria-setsize'], 500);
+  assert.equal(large.active.props['aria-selected'], true);
+  const viewport = { scrollTop: 0, clientHeight: 300 };
+  large.list.props.ref.current = viewport;
+  large.key('End');
+  const end = readMenu();
+  assert.equal(end.active.props['aria-posinset'], 500);
+  assert.ok(viewport.scrollTop > 16000);
+  assert.ok(end.options.some(n => n.props['aria-posinset'] === 499));
+  end.key('ArrowDown');
+  assert.equal(viewport.scrollTop, 0);
+  const start = readMenu();
+  assert.equal(start.active.props['aria-posinset'], 1);
+  assert.ok(start.options[0].props.style.height > start.options[1].props.style.height);
+  viewport.scrollTop = 10500;
+  start.list.props.onScroll({ currentTarget: viewport });
+  const middle = readMenu();
+  assert.equal(middle.active.props['aria-posinset'], 1, 'wheel scrolling preserves keyboard focus');
+  assert.ok(middle.options.some(n => n.props['aria-posinset'] === 251));
+  assert.equal(collectText(findNodes(middle.list, n => n.props?.className === 'ti-mp-rule-name').at(-1)).join(''), 'second');
+  middle.input.props.onChange({ target: { value: 'claude-479' } });
+  assert.equal(viewport.scrollTop, 0);
+  const narrowed = readMenu();
+  assert.equal(narrowed.options.length, 1);
+  assert.equal(narrowed.active.props['aria-setsize'], 1);
+  assert.equal(narrowed.list.props.onScroll, undefined);
+  narrowed.key('Enter');
+  assert.equal(selectCalls.at(-1).provider, 'second');
+  assert.equal(selectCalls.at(-1).model, 'claude-479');
+  modelOpenChange(false);
+  modelOpenChange(true);
+  for (const count of [23, 24]) {
+    catalogState = {
+      status: 'ready', current: null,
+      groups: [{ id: 'small', models: Array.from({ length: count }, (_, i) => ({ id: 'model-' + i })) }],
+    };
+    const list = findNodes(renderModelPicker(), n => n.props?.role === 'listbox')[0];
+    const mounted = findNodes(list, n => n.props?.role === 'option').length;
+    if (count === 23) assert.equal(mounted, count);
+    else assert.ok(mounted > 0 && mounted < count);
+  }
+  catalogState = originalCatalog;
 
   // Disabled picker (e.g. subagent session where available=false) marks Popup triggers disabled
   states = [];
@@ -1206,6 +1367,15 @@ function createFakeDocument() {
     const listeners = new Map();
     const el = {
       tagName: tag.toUpperCase(),
+      nodeType: 1,
+      matches(selector) { return matchesSelector(el, selector); },
+      closest(selector) {
+        for (let cur = el; cur; cur = cur.parentElement) {
+          if (cur.matches(selector)) return cur;
+        }
+        return null;
+      },
+      hasAttribute(k) { return attrs.has(k); },
       ownerDocument: doc,
       parentElement: null,
       children: [],
@@ -1285,6 +1455,387 @@ function createFakeDocument() {
   fakeDoc.documentElement.setAttribute('lang', 'zh-CN');
   return fakeDoc;
 }
+
+test('theme settings only invalidate affected styles and keep the effective font attribute in sync', async t => {
+  const { mountBrandIdentity } = await import('./client/brand-identity.js');
+  const { mountBackground } = await import('./client/background.js');
+  const ctx = new Context();
+  t.after(() => ctx.fiber.dispose());
+  const doc = createFakeDocument();
+  doc.baseURI = 'http://localhost/';
+  doc.title = 'DeepSeek Harness';
+  let value = { brandPreset: 'claude', backgroundMode: 'preset' };
+  const listeners = new Set();
+  ctx._provide('slots', { inject: (_, fn) => fn(), register: () => () => {} });
+  ctx._provide('configForms', {
+    whileServed: (_, fn) => fn(),
+    get: () => ({
+      getSnapshot: () => ({ value }),
+      subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
+    }),
+  });
+  const change = patch => {
+    value = { ...value, ...patch };
+    for (const notify of listeners) notify();
+  };
+  mountBrandIdentity(ctx, doc);
+  mountBackground(ctx, doc);
+  const countWrites = selector => {
+    const el = doc.head.querySelector(selector);
+    let css = el.textContent;
+    let writes = 0;
+    Object.defineProperty(el, 'textContent', {
+      get: () => css,
+      set(next) { writes++; css = next; },
+    });
+    return () => writes;
+  };
+  const typography = countWrites('[data-ti-typography]');
+  const background = countWrites('[data-ti-bg-style]');
+  const query = doc.querySelectorAll;
+  let heroes = 0;
+  doc.querySelectorAll = selector => {
+    if (selector === '[data-ti-hero-brand]') heroes++;
+    return query(selector);
+  };
+  for (let i = 0; i < 100; i++) change({ customGreeting: 'Hello ' + i });
+  assert.deepEqual([typography(), background(), heroes], [0, 0, 100]);
+  change({ fontSize: 17 });
+  change({ backgroundOpacity: 60 });
+  change({ pickerSurface: 'frosted' });
+  assert.deepEqual([typography(), background(), heroes], [1, 1, 100]);
+  change({ brandPreset: 'deepseek', customFontFamily: 'Arial', customGreeting: '', fontSize: 0 });
+  assert.equal(doc.documentElement.getAttribute('data-ti-font'), 'custom');
+  change({ fontStyle: 'geist' });
+  assert.equal(doc.documentElement.getAttribute('data-ti-font'), 'geist');
+  change({ backgroundMode: 'none' });
+  assert.equal(doc.head.querySelector('[data-ti-bg-style]'), null);
+  change({ backgroundMode: 'preset' });
+  assert.match(doc.head.querySelector('[data-ti-bg-style]').textContent, /opacity:0\.6/);
+  ctx.fiber.dispose();
+  assert.equal(listeners.size, 0);
+  assert.equal(doc.head.children.length, 0);
+});
+
+test('partial histories index visible users and ordered nodes once per conversation and scan', async t => {
+  const { mountMessageActions } = await import('./client/message-actions.js');
+  const doc = createFakeDocument();
+  const snapshots = new Map();
+  const controls = [];
+  let scans = 0, values = 0, orders = 0;
+  for (const id of ['left', 'right']) {
+    const pane = doc.body.appendChild(doc.createElement('section'));
+    pane.setAttribute('data-conversation-session', id);
+    const query = pane.querySelectorAll;
+    pane.querySelectorAll = selector => { scans++; return query(selector); };
+    const nodes = new Map();
+    const order = [];
+    const snapshot = { nodes, get order() { orders++; return order; } };
+    snapshots.set(id, snapshot);
+    nodes.values = () => { values++; return Map.prototype.values.call(nodes); };
+    for (let turn = 1; turn <= 12; turn++) {
+      for (const kind of ['user', 'turn-tail']) {
+        const key = [id, kind, turn].join('-');
+        const content = [{ type: 'text', text: key }];
+        if ((turn % 2 === 0) === (id === 'left')) content.push({ type: 'image' });
+        // The collection uses internal IDs. Only the snapshot order uses DOM keys.
+        nodes.set(nodes.size, { key, kind, data: { content, turn, seq: turn * 2 } });
+        order.push(key);
+        if (kind === 'user' && turn > 6) continue;
+        const seat = pane.appendChild(doc.createElement('div'));
+        seat.setAttribute('data-chat-flow-kind', kind);
+        seat.setAttribute('data-chat-node-key', key);
+        seat.setAttribute('data-chat-turn', turn);
+        if (kind === 'turn-tail') {
+          const clock = seat.appendChild(doc.createElement('div'));
+          clock.setAttribute('data-clock', 'end');
+          controls.push({ clock, disabled: content.length > 1 });
+        }
+      }
+    }
+    // Visible rows must take priority even when absent from snapshot order.
+    order.splice(0, 12);
+  }
+  const ctx = {
+    sessions: {
+      list: { getSnapshot: () => ({ ids: [...snapshots.keys()] }) },
+      binding: () => ({ eventSource: { getSnapshot: () => ({ entries: [] }) } }),
+    },
+    uiConversation: { binding: id => ({ target: () => ({ getSnapshot: () => snapshots.get(id) }) }) },
+  };
+  const handle = mountMessageActions(ctx, doc);
+  t.after(handle.dispose);
+  for (const { clock, disabled } of controls) {
+    assert.equal(clock.querySelector('[data-ti-msg-action="rerun"]').disabled, disabled);
+  }
+  assert.deepEqual([scans, values, orders], [2, 2, 2]);
+  snapshots.get('left').nodes.get(0).data.content.push({ type: 'image' });
+  handle.scan();
+  assert.equal(controls[0].clock.querySelector('[data-ti-msg-action="rerun"]').disabled, true);
+  assert.deepEqual([scans, values, orders], [4, 4, 4]);
+});
+
+test('message actions skip unrelated list updates only for fully attributed, current sessions', async t => {
+  const { mountMessageActions } = await import('./client/message-actions.js');
+  const doc = createFakeDocument();
+  let scans = 0, histories = 0, chats = 0, notify;
+  const query = doc.querySelectorAll;
+  doc.querySelectorAll = selector => { scans++; return query(selector); };
+  const list = { ids: ['left', 'right', 'other'], phase: 'ready', byId: {} };
+  const panes = {};
+  for (const id of list.ids) {
+    list.byId[id] = { updatedAt: 10, running: false, retainedBy: { main: 1 } };
+    if (id === 'other') continue;
+    const pane = doc.body.appendChild(doc.createElement('section'));
+    pane.setAttribute('data-conversation-session', id);
+    const seat = pane.appendChild(doc.createElement('div'));
+    seat.setAttribute('data-chat-flow-kind', 'user');
+    seat.setAttribute('data-chat-node-key', id);
+    seat.setAttribute('data-chat-turn', 1);
+    const clock = seat.appendChild(doc.createElement('div'));
+    clock.setAttribute('data-clock', 'start');
+    const content = [{ type: 'text', text: id }];
+    const nodes = new Map([[id, { key: id, kind: 'user', data: { seq: 1, content } }]]);
+    const events = { revision: 1, get entries() { histories++; return []; } };
+    const binding = { eventSource: { getSnapshot: () => events } };
+    panes[id] = { seat, clock, nodes, content, events, binding };
+  }
+  const ctx = new Context();
+  t.after(() => ctx.fiber.dispose());
+  const workspaces = { items: [] };
+  ctx._provide('workspaces', { list: { getSnapshot: () => workspaces } });
+  ctx._provide('uiConversation', {
+    binding: id => ({ target: () => ({ getSnapshot() { chats++; return panes[id]; } }) }),
+  });
+  const handle = mountMessageActions(ctx, doc);
+  ctx._provide('sessions', {
+    list: {
+      getSnapshot: () => list,
+      subscribe(cb) { notify = cb; return () => { notify = null; }; },
+    },
+    binding: id => panes[id]?.binding,
+  });
+  ctx._provide('uiWorkspace', {});
+  scans = histories = chats = 0;
+  for (let i = 0; i < 10; i++) {
+    list.byId.other.updatedAt++;
+    list.byId.left = { ...list.byId.left };
+    list.ids.reverse();
+    notify();
+  }
+  assert.deepEqual([scans, histories, chats], [0, 0, 0]);
+  const expectRefresh = () => {
+    const before = scans;
+    notify();
+    assert.equal(scans, before + 1);
+  };
+  const { right, left } = panes;
+  right.content.push({ type: 'image' });
+  right.events.revision++;
+  expectRefresh();
+  assert.equal(right.clock.children[0].disabled, true);
+  assert.equal(left.clock.children[0].disabled, false);
+  right.content.pop();
+  list.byId.right.updatedAt++;
+  expectRefresh();
+  assert.equal(right.clock.children[0].disabled, false);
+  left.binding = { ...left.binding };
+  expectRefresh();
+  workspaces.items = [];
+  expectRefresh();
+
+  // A partial repaint observes a transient state between list notifications.
+  left.content.push({ type: 'image' });
+  list.byId.left.running = true;
+  handle.scan([left.seat]);
+  assert.equal(left.clock.children[0].disabled, true);
+  left.content.pop();
+  list.byId.left.running = false;
+  expectRefresh();
+  assert.equal(left.clock.children[0].disabled, false);
+
+  list.phase = 'pending';
+  expectRefresh();
+  list.phase = 'ready';
+  expectRefresh();
+  delete right.events.revision;
+  expectRefresh();
+  expectRefresh();
+  right.events.revision = 2;
+  delete list.byId.right;
+  expectRefresh();
+  expectRefresh();
+  list.byId.right = { updatedAt: 30, running: false };
+  right.seat.setAttribute('data-chat-node-key', 'left');
+  expectRefresh();
+  expectRefresh();
+  right.seat.setAttribute('data-chat-node-key', 'right');
+  const node = right.nodes.get('right');
+  right.nodes.clear();
+  expectRefresh();
+  assert.equal(right.clock.children.length, 0);
+  right.nodes.set('right', node);
+  expectRefresh();
+  assert.equal(right.clock.children.length, 2);
+  handle.dispose();
+  assert.equal(notify, null);
+});
+
+test('message actions batch reads per session and limit DOM updates to affected seats', async t => {
+  const { mountMessageActions, computeForkPlan } = await import('./client/message-actions.js');
+  const doc = createFakeDocument();
+  let notify, frame, listChanged, localeChanged, retry;
+  t.mock.method(Date, 'now', () => 10000);
+  let queries = 0, reads = 0, snapshots = 0;
+  const query = doc.querySelectorAll;
+  doc.querySelectorAll = selector => { queries++; return query(selector); };
+  const globals = {
+    MutationObserver: class {
+      constructor(cb) { notify = cb; }
+      observe() {}
+      disconnect() { notify = null; }
+    },
+    requestAnimationFrame(cb) { assert.ok(!frame); frame = cb; return 1; },
+    cancelAnimationFrame() { frame = null; },
+    setTimeout(cb, ms) { assert.ok(!retry && ms > 0 && ms <= 250); retry = cb; return 2; },
+    clearTimeout(id) { assert.equal(id, 2); retry = null; },
+  };
+  for (const [key, value] of Object.entries(globals)) {
+    const original = Object.getOwnPropertyDescriptor(globalThis, key);
+    globalThis[key] = value;
+    t.after(() => {
+      if (original) Object.defineProperty(globalThis, key, original);
+      else delete globalThis[key];
+    });
+  }
+  const flush = () => {
+    const cb = frame;
+    frame = null;
+    cb();
+  };
+  const change = (target, addedNodes = [], removedNodes = [], attributeName = null) =>
+    notify([{ target, addedNodes, removedNodes, attributeName }]);
+  const makeSeat = (parent, kind, turn) => {
+    const seat = parent.appendChild(doc.createElement('div'));
+    seat.setAttribute('data-chat-flow-kind', kind);
+    seat.setAttribute('data-chat-turn', turn);
+    const clock = seat.appendChild(doc.createElement('div'));
+    clock.setAttribute('data-clock', 'start');
+    return clock;
+  };
+  const entries = [];
+  const addTurn = (turn, attachment = false) => {
+    const content = [{ type: 'text', text: 'test' }];
+    if (attachment) content.push({ type: 'image' });
+    entries.push(
+      { type: 'turn/start', seq: turn * 3, data: { turn } },
+      { type: 'user/message', seq: turn * 3 + 1, data: { source: { kind: 'user' }, content } },
+      { type: 'turn/end', seq: turn * 3 + 2, data: { turn } },
+    );
+  };
+  for (let turn = 1; turn <= 30; turn++) {
+    addTurn(turn);
+    makeSeat(doc.body, 'user', turn);
+    makeSeat(doc.body, 'turn-tail', turn);
+  }
+  const session = { eventSource: { getSnapshot() { reads++; return { entries }; } } };
+  const ctx = {
+    sessions: {
+      list: {
+        getSnapshot: () => ({ ids: ['one'] }),
+        subscribe(cb) { listChanged = cb; return () => { listChanged = null; }; },
+      },
+      binding: () => session,
+    },
+    uiConversation: { binding: () => ({ target: () => ({
+      getSnapshot() { snapshots++; return { nodes: new Map([['a', {}]]) }; },
+    }) }) },
+    locale: {
+      active: 'zh',
+      subscribe(cb) { localeChanged = cb; return () => { localeChanged = null; }; },
+    },
+  };
+  const handle = mountMessageActions(ctx, doc);
+  t.after(handle.dispose);
+  assert.equal(query('[data-ti-msg-action]').length, 120);
+  assert.deepEqual([queries, reads, snapshots], [1, 1, 1]);
+  const stream = doc.body.appendChild(doc.createElement('div'));
+  change(stream, [{ nodeType: 3 }]);
+  change(stream, [doc.createElement('span')]);
+  assert.ok(!frame, 'streaming outside message controls schedules no work');
+
+  const group = doc.body.appendChild(doc.createElement('div'));
+  addTurn(31, true);
+  const clock = makeSeat(group, 'user', 31);
+  const tail = makeSeat(group, 'turn-tail', 31);
+  change(doc.body, [group]);
+  change(clock, [{ nodeType: 3 }]);
+  flush();
+  assert.deepEqual([queries, reads, snapshots], [1, 2, 2]);
+  assert.equal(clock.children[0].disabled, true);
+  assert.equal(tail.children[0].disabled, true);
+  change(clock, clock.children);
+  assert.ok(!frame, 'injected buttons do not cause another scan');
+  const removed = clock.children[0];
+  removed.remove();
+  change(clock, [], [removed]);
+  flush();
+  assert.equal(clock.children.length, 2);
+  assert.equal(queries, 1);
+
+  const late = makeSeat(doc.body, 'user', 32);
+  change(doc.body, [late.parentElement]);
+  flush();
+  assert.equal(late.children.length, 0);
+  addTurn(32);
+  change(stream, [{ nodeType: 3 }]);
+  flush();
+  assert.equal(late.children.length, 2);
+  assert.equal(queries, 1);
+  const missing = makeSeat(doc.body, 'user', 33);
+  change(doc.body, [missing.parentElement]);
+  flush();
+  change(late, late.children);
+  assert.ok(!frame && !retry, 'injections do not trigger retries');
+  change(stream, [{ nodeType: 3 }]);
+  flush();
+  for (let i = 0; i < 30; i++) change(stream, [{ nodeType: 3 }]);
+  assert.ok(!frame && retry, 'streaming coalesces repeated retries');
+  addTurn(33);
+  const runRetry = retry;
+  retry = null;
+  runRetry();
+  flush();
+  assert.equal(missing.children.length, 2);
+  missing.parentElement.setAttribute('data-chat-flow-kind', 'turn-tail');
+  change(missing.parentElement, [], [], 'data-chat-flow-kind');
+  flush();
+  assert.deepEqual(missing.children.map(el => el.getAttribute('data-ti-msg-action')), ['rerun', 'delete']);
+  const label = late.children[0].getAttribute('title');
+  ctx.locale.active = 'en';
+  change(clock, [], [], 'data-chat-turn');
+  localeChanged();
+  listChanged();
+  flush();
+  assert.equal(queries, 2, 'global notifications coalesce and supersede local changes');
+  assert.notEqual(late.children[0].getAttribute('title'), label);
+  missing.parentElement.setAttribute('data-chat-turn', 99);
+  change(missing.parentElement, [], [], 'data-chat-turn');
+  flush();
+  assert.equal(missing.children.length, 0, 'an unresolved recycled row loses its previous buttons');
+  change(stream, [{ nodeType: 3 }]);
+  flush();
+  change(stream, [{ nodeType: 3 }]);
+  assert.ok(retry);
+  change(late, [{ nodeType: 3 }]);
+  handle.dispose();
+  assert.deepEqual([frame, retry, notify, listChanged, localeChanged], [null, null, null, null, null]);
+  assert.equal(query('[data-ti-msg-action]').length, 0);
+
+  assert.deepEqual(computeForkPlan({
+    userSeq: 8, entries: [8, 6, 10, 3].map(seq => ({ type: 'turn/end', seq })),
+  }), { kind: 'fork', atSeq: 6 });
+});
 
 test('message actions: content extraction, fork boundary planning, inline editing, retract, rerun, delete, guards, and cleanup', async () => {
   const {
@@ -1634,6 +2185,19 @@ test('message actions: content extraction, fork boundary planning, inline editin
   assert.equal(t2User.seat.querySelector('[data-ti-msg-editor="true"]'), null, 'running session refuses inline editor');
   assert.equal(forkCalls.length, forkCountBefore);
   sessionRunning = false;
+
+  // A recycled editor must not submit its text into a different turn.
+  t2User.clock.querySelector('[data-ti-msg-action="edit"]').dispatch('click');
+  textarea = t2User.seat.querySelector('textarea');
+  t2User.seat.setAttribute('data-chat-node-key', 'u-1');
+  t2User.seat.setAttribute('data-chat-turn', '1');
+  const connectCountBefore = connectCalls.length;
+  textarea.dispatch('keydown', { key: 'Enter' });
+  assert.equal(t2User.seat.querySelector('textarea'), null);
+  assert.equal(connectCalls.length, connectCountBefore);
+  bindings.delete('sess-1');
+  rerunBtn.dispatch('click');
+  assert.equal(forkCalls.length, forkCountBefore, 'a missing session cannot reuse a cached row action');
 
   // Test toggling messageActions off removes all injected buttons and styles
   configVal = { messageActions: false };

@@ -114,13 +114,18 @@ function sendJson(res, status, payload) {
   res.end(JSON.stringify(payload));
 }
 
-function guardAssetRequest(ctx, req, method) {
+function guardAssetRequest(ctx, req, method, peer) {
   try {
-    const connection = ctx.get('connection');
-    if (typeof connection?.requestRejection !== 'function') return 503;
-    const rejected = connection.requestRejection(req);
-    if (rejected !== undefined) {
-      return Number.isInteger(rejected) && rejected >= 400 && rejected <= 599 ? rejected : 503;
+    // DSH 0.4 authenticates required routes before dispatch. Older hosts pass only req and res.
+    if (peer !== undefined) {
+      if (peer?.signal?.aborted !== false) return 401;
+    } else {
+      const connection = ctx.get('connection');
+      if (typeof connection?.requestRejection !== 'function') return 503;
+      const rejected = connection.requestRejection(req);
+      if (rejected !== undefined) {
+        return Number.isInteger(rejected) && rejected >= 400 && rejected <= 599 ? rejected : 503;
+      }
     }
   } catch {
     return 503;
@@ -227,9 +232,10 @@ export function apply(ctx) {
     child.effect(() => server.register({
       kind: 'prefix',
       path: FONT_ROUTE_PREFIX,
-      handler: async (req, res) => {
+      auth: 'required',
+      handler: async (req, res, peer) => {
         const method = String(req?.method ?? 'GET').toUpperCase();
-        const rejected = guardAssetRequest(child, req, method);
+        const rejected = guardAssetRequest(child, req, method, peer);
         if (rejected !== undefined) {
           sendJson(res, rejected, { error: 'DSH host authentication rejected the request' });
           return;
@@ -354,9 +360,10 @@ export function apply(ctx) {
     child.effect(() => server.register({
       kind: 'prefix',
       path: BG_ROUTE_PREFIX,
-      handler: async (req, res) => {
+      auth: 'required',
+      handler: async (req, res, peer) => {
         const method = String(req?.method ?? 'GET').toUpperCase();
-        const rejected = guardAssetRequest(child, req, method);
+        const rejected = guardAssetRequest(child, req, method, peer);
         if (rejected !== undefined) {
           sendJson(res, rejected, { error: 'DSH host authentication rejected the request' });
           return;

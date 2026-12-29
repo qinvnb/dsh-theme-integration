@@ -219,18 +219,12 @@ function isDarkThemeActive() {
   );
 }
 
-function useDarkTheme() {
-  return React.useSyncExternalStore(
-    listener => {
-      if (typeof document === 'undefined' || typeof MutationObserver !== 'function') return () => {};
-      const obs = new MutationObserver(() => listener());
-      if (document.body) obs.observe(document.body, { attributes: true, attributeFilter: ['data-ds-dark-theme'] });
-      if (document.documentElement) obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-ds-dark-theme'] });
-      return () => obs.disconnect();
-    },
-    isDarkThemeActive,
-    isDarkThemeActive,
-  );
+function subscribeDarkTheme(listener) {
+  if (typeof document === 'undefined' || typeof MutationObserver !== 'function') return () => {};
+  const obs = new MutationObserver(() => listener());
+  if (document.body) obs.observe(document.body, { attributes: true, attributeFilter: ['data-ds-dark-theme'] });
+  if (document.documentElement) obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-ds-dark-theme'] });
+  return () => obs.disconnect();
 }
 
 const localFontDetectCache = new Map();
@@ -273,10 +267,10 @@ export function mountSettings(ctx) {
   function Panel({ scope, view, ctx: panelCtx }) {
     useManagedStyle('settings', sheet);
     const locale = useUiLocale(panelCtx);
-    const dark = useDarkTheme();
+    const dark = React.useSyncExternalStore(subscribeDarkTheme, isDarkThemeActive, isDarkThemeActive);
     const isZh = locale !== 'en';
     const snapshot = React.useSyncExternalStore(
-      fn => scope.subscribe(fn),
+      React.useCallback(fn => scope.subscribe(fn), [scope]),
       () => scope.getSnapshot(),
       () => scope.getSnapshot(),
     );

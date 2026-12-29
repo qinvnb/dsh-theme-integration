@@ -217,6 +217,11 @@ export function buildTypographyCss(identity, doc) {
   return rules.join('\n');
 }
 
+function sameTypography(a, b) {
+  return a.active === b.active && a.preset.id === b.preset.id && a.accent === b.accent
+    && Object.keys(a.fontProfile).every(key => a.fontProfile[key] === b.fontProfile[key]);
+}
+
 function createIdentityStore(initial) {
   let state = initial;
   const listeners = new Set();
@@ -228,23 +233,11 @@ function createIdentityStore(initial) {
     },
     set(next) {
       if (
-        state.active === next.active &&
-        state.accent === next.accent &&
         state.iconBrand === next.iconBrand &&
         state.title === next.title &&
         state.customGreeting === next.customGreeting &&
         state.customFontFamily === next.customFontFamily &&
-        state.fontStyle === next.fontStyle &&
-        state.fontProfile?.effectiveStyle === next.fontProfile?.effectiveStyle &&
-        state.fontProfile?.uiFont === next.fontProfile?.uiFont &&
-        state.fontProfile?.proseFont === next.fontProfile?.proseFont &&
-        state.fontProfile?.codeFont === next.fontProfile?.codeFont &&
-        state.fontProfile?.customFontFile === next.fontProfile?.customFontFile &&
-        state.fontProfile?.codeFontStyle === next.fontProfile?.codeFontStyle &&
-        state.fontProfile?.fontSize === next.fontProfile?.fontSize &&
-        state.fontProfile?.fontLineHeight === next.fontProfile?.fontLineHeight &&
-        state.fontProfile?.fontWeight === next.fontProfile?.fontWeight &&
-        state.preset.id === next.preset.id
+        sameTypography(state, next)
       ) {
         return;
       }
@@ -367,7 +360,7 @@ function HeroBrandMark({ className, store, heroStateMap }) {
       observer?.disconnect();
       restore();
     };
-  }, [identity, heroStateMap]);
+  }, [identity.preset, identity.customGreeting, heroStateMap]);
 
   return h('span', {
     ref: markRef,
@@ -408,6 +401,15 @@ export function mountBrandIdentity(ctx, docOverride) {
     const syncTypographyStyle = () => {
       if (!doc?.head || typeof doc.createElement !== 'function') return;
       const snap = store.getSnapshot();
+      const root = doc.documentElement;
+      const font = snap.fontProfile.effectiveStyle;
+      const attr = font === 'default' ? null : font;
+      if (root?.getAttribute?.('data-ti-font') !== attr) {
+        if (attr) root?.setAttribute?.('data-ti-font', attr);
+        else root?.removeAttribute?.('data-ti-font');
+      }
+      const css = buildTypographyCss(snap, doc);
+      if (styleEl && styleEl.textContent === css) return;
       if (!styleEl) {
         styleEl = doc.createElement('style');
         styleEl.setAttribute?.('data-ti-typography', 'true');
@@ -415,16 +417,15 @@ export function mountBrandIdentity(ctx, docOverride) {
       } else if (doc.head.lastElementChild && doc.head.lastElementChild !== styleEl) {
         doc.head.appendChild?.(styleEl);
       }
-      styleEl.textContent = buildTypographyCss(snap, doc);
-      if (snap.fontProfile?.effectiveStyle && snap.fontProfile.effectiveStyle !== 'default') {
-        doc.documentElement?.setAttribute?.('data-ti-font', snap.fontProfile.effectiveStyle);
-      } else {
-        doc.documentElement?.removeAttribute?.('data-ti-font');
-      }
+      styleEl.textContent = css;
     };
+    let previous = store.getSnapshot();
     const unsubTypography = store.subscribe(() => {
-      syncTypographyStyle();
-      syncMountedHeroes();
+      const next = store.getSnapshot();
+      if (!sameTypography(previous, next)) syncTypographyStyle();
+      if (previous.preset.id !== next.preset.id || previous.customGreeting !== next.customGreeting
+        || previous.active !== next.active) syncMountedHeroes();
+      previous = next;
     });
     syncTypographyStyle();
 

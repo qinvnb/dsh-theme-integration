@@ -7,6 +7,7 @@ const BTN_ATTR = 'data-ti-msg-action';
 const EDITOR_ATTR = 'data-ti-msg-editor';
 const HIDDEN_ATTR = 'data-ti-editing-hidden';
 const TOAST_ATTR = 'data-ti-msg-toast';
+const SEAT_SELECTOR = '[data-chat-flow-kind="user"], [data-chat-flow-kind="steering"], [data-chat-flow-kind="turn-tail"]';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -75,26 +76,34 @@ export function extractUserMessageContent(content) {
   return { text: texts.join(''), hasAttachments };
 }
 
-function getNodeFromCollection(nodes, key) {
+function getNodeFromCollection(nodes, key, cache) {
   if (!nodes || key == null) return undefined;
   if (typeof nodes.get === 'function') {
     const direct = nodes.get(key);
     if (direct !== undefined) return direct;
   }
   if (typeof nodes.values === 'function') {
-    for (const item of nodes.values()) {
-      if (item?.key === key) return item;
+    // Some hosts key the collection by an internal ID instead of the DOM key.
+    let index = cache.nodeIndexes.get(nodes);
+    if (!index) {
+      index = new Map();
+      for (const item of nodes.values()) {
+        if (item?.key != null && !index.has(item.key)) index.set(item.key, item);
+      }
+      cache.nodeIndexes.set(nodes, index);
     }
+    if (index.has(key)) return index.get(key);
   }
   return nodes[key];
 }
 
-function listAllNodes(snapshot) {
+function listAllNodes(snapshot, cache) {
   if (!snapshot?.nodes) return [];
-  if (Array.isArray(snapshot.order)) {
+  const order = snapshot.order;
+  if (Array.isArray(order)) {
     const ordered = [];
-    for (const key of snapshot.order) {
-      const node = getNodeFromCollection(snapshot.nodes, key);
+    for (const key of order) {
+      const node = getNodeFromCollection(snapshot.nodes, key, cache);
       if (node) ordered.push(node);
     }
     if (ordered.length > 0) return ordered;
@@ -105,25 +114,44 @@ function listAllNodes(snapshot) {
   return Object.values(snapshot.nodes);
 }
 
-function readEventEntries(binding) {
-  const snap = binding?.eventSource?.getSnapshot?.();
+function readEventEntries(snap) {
   if (!snap) return [];
-  if (Array.isArray(snap.entries)) return snap.entries;
+  const entries = snap.entries;
+  if (Array.isArray(entries)) return entries;
   if (Array.isArray(snap.events)) {
     return snap.events.map(event => ({ event }));
   }
   return [];
 }
 
-function isTurnRunningFromEntries(entries) {
+function indexTurns(entries) {
   let openTurns = 0;
+  let currentTurn = null;
+  let hasTurnEvents = false;
+  const users = new Map();
+  const ends = [];
   for (const entry of entries) {
     const event = entry?.event ?? entry;
     if (!event) continue;
-    if (event.type === 'turn/start') openTurns += 1;
-    else if (event.type === 'turn/end') openTurns = Math.max(0, openTurns - 1);
+    if (event.type === 'turn/start') {
+      openTurns += 1;
+      if (typeof event.data?.turn === 'number') currentTurn = event.data.turn;
+      if (typeof event.seq === 'number') hasTurnEvents = true;
+    } else if (event.type === 'turn/end') {
+      openTurns = Math.max(0, openTurns - 1);
+      if (event.data?.turn === currentTurn) currentTurn = null;
+      if (typeof event.seq === 'number') {
+        hasTurnEvents = true;
+        if (event.seq >= 0) ends.push(event.seq);
+      }
+    } else if (event.type === 'user/message' && event.data?.source?.kind === 'user'
+      && Number.isInteger(currentTurn) && !users.has(currentTurn)) {
+      users.set(currentTurn, event);
+    }
   }
-  return openTurns > 0;
+  // Imported histories can contain out-of-order sequence numbers.
+  ends.sort((a, b) => a - b);
+  return { running: openTurns > 0, users, ends, hasTurnEvents };
 }
 
 /**
@@ -134,7 +162,7 @@ function isTurnRunningFromEntries(entries) {
  * - For Turn 1 (no preceding `turn/end`): prefer a fresh blank session in the same workspace when available;
  *   otherwise fall back to `userSeq - 1` if `userSeq > 0`.
  */
-export function computeForkPlan({ userSeq, kind = 'user', entries = [], workspaceId = null }) {
+export function computeForkPlan({ userSeq, kind = 'user', entries = [], workspaceId = null, turns }) {
   if (!Number.isInteger(userSeq) || userSeq < 0) {
     return { kind: 'unavailable', reason: 'invalid-seq' };
   }
@@ -145,19 +173,16 @@ export function computeForkPlan({ userSeq, kind = 'user', entries = [], workspac
       : { kind: 'unavailable', reason: 'first-event' };
   }
 
-  let prevTurnEndSeq = -1;
-  let hasTurnEvents = false;
-  for (const entry of entries) {
-    const event = entry?.event ?? entry;
-    if (!event || typeof event.seq !== 'number') continue;
-    if (event.type === 'turn/start' || event.type === 'turn/end') hasTurnEvents = true;
-    if (event.type === 'turn/end' && event.seq < userSeq && event.seq > prevTurnEndSeq) {
-      prevTurnEndSeq = event.seq;
-    }
+  const { ends, hasTurnEvents } = turns ?? indexTurns(entries);
+  let lo = 0;
+  let hi = ends.length;
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (ends[mid] < userSeq) lo = mid + 1;
+    else hi = mid;
   }
-
-  if (prevTurnEndSeq >= 0) {
-    return { kind: 'fork', atSeq: prevTurnEndSeq };
+  if (lo > 0) {
+    return { kind: 'fork', atSeq: ends[lo - 1] };
   }
 
   if (workspaceId && (hasTurnEvents || userSeq === 0)) {
@@ -173,9 +198,7 @@ export function computeForkPlan({ userSeq, kind = 'user', entries = [], workspac
     : { kind: 'unavailable', reason: 'first-event' };
 }
 
-function findWorkspaceIdForSession(ctx, sessionId) {
-  const workspaces = readService(ctx, 'workspaces');
-  const items = workspaces?.list?.getSnapshot?.()?.items;
+function findWorkspaceIdForSession(items, sessionId) {
   if (!Array.isArray(items)) return null;
   for (const item of items) {
     if (Array.isArray(item?.sessionIds) && item.sessionIds.includes(sessionId)) {
@@ -223,10 +246,10 @@ function resolveDomOrCurrentSessionId(ctx, seatEl) {
   return null;
 }
 
-function resolveCandidateSessions(ctx, preferredSessionId = null) {
+function resolveCandidateSessions(ctx, preferredSessionId, cache) {
   const sessions = readService(ctx, 'sessions');
   if (!sessions) return [];
-  const list = sessions.list?.getSnapshot?.();
+  const list = cache.list ??= sessions.list?.getSnapshot?.();
   const ids = Array.isArray(list?.ids)
     ? [...list.ids]
     : (list?.byId ? Object.keys(list.byId) : []);
@@ -254,28 +277,108 @@ function resolveCandidateSessions(ctx, preferredSessionId = null) {
   return scored;
 }
 
-function findTurnUserEventFromEntries(entries, turnNumber) {
-  if (!Number.isInteger(turnNumber)) return null;
-  let currentTurn = null;
-  for (const entry of entries) {
-    const event = entry?.event ?? entry;
-    if (!event) continue;
-    if (event.type === 'turn/start' && typeof event.data?.turn === 'number') {
-      currentTurn = event.data.turn;
-      continue;
-    }
-    if (event.type === 'turn/end' && event.data?.turn === currentTurn) {
-      currentTurn = null;
-      continue;
-    }
-    if (currentTurn === turnNumber && event.type === 'user/message' && event.data?.source?.kind === 'user') {
-      return event;
-    }
-  }
-  return null;
+// Share data only within a synchronous render pass. Clicks always read fresh state.
+function createScanCache(singleRow = true) {
+  return {
+    singleRow,
+    candidates: new Map(), snapshots: new Map(), histories: new Map(),
+    nodeIndexes: new Map(), userKeys: new Map(), previousUsers: new Map(),
+  };
 }
 
-export function resolveRowMetadata(ctx, seatEl) {
+// DSH rebuilds all list rows even for a background session. Keep only the
+// visible sessions' scalar fields, without retaining chat nodes or bindings.
+function sameSession(before, id, row, revision) {
+  return before?.id === id && row && before.updatedAt === row.updatedAt
+    && before.running === row.running && before.blank === row.blank
+    && before.mainCount === Number(row.retainedBy?.main ?? 0)
+    && before.revision === revision;
+}
+
+function captureVisibleSessions(ctx, cache, previous) {
+  if (!cache.candidates.size) return previous;
+  if (cache.ambiguous || cache.list?.phase !== 'ready') return null;
+  const current = readService(ctx, 'uiSession')?.current?.value?.key;
+  if (previous && (previous.current !== current || previous.workspaces !== cache.workspaces)) return null;
+  const state = previous ?? { ids: [], bindings: new WeakMap(), current, workspaces: cache.workspaces };
+  for (const [id, candidates] of cache.candidates) {
+    const { row, binding, mainCount } = candidates[0] ?? {};
+    const revision = cache.histories.get(id)?.revision;
+    if (!binding || !Number.isFinite(row?.updatedAt) || !Number.isFinite(revision)) return null;
+    if (previous) {
+      // A partial repaint from a different snapshot invalidates the full pass,
+      // even if the next notification restores the original list state.
+      if (!sameSession(previous.bindings.get(binding), id, row, revision)) return null;
+    } else {
+      state.ids.push(id);
+      state.bindings.set(binding, {
+        id, revision, mainCount, updatedAt: row.updatedAt, running: row.running, blank: row.blank,
+      });
+    }
+  }
+  return state;
+}
+
+function visibleSessionsChanged(ctx, previous) {
+  if (!previous || previous.current !== readService(ctx, 'uiSession')?.current?.value?.key
+    || previous.workspaces !== readService(ctx, 'workspaces')?.list?.getSnapshot?.()?.items) return true;
+  const sessions = readService(ctx, 'sessions');
+  const list = sessions?.list?.getSnapshot?.();
+  if (list?.phase !== 'ready' || !list.byId) return true;
+  for (const id of previous.ids) {
+    const row = list.byId[id];
+    const binding = sessions.binding?.(id);
+    const before = previous.bindings.get(binding);
+    // Event windows expose a cheap revision. Reading entries here would
+    // materialize the lazy history even when none of the controls changed.
+    if (!sameSession(before, id, row, binding?.eventSource?.getSnapshot?.()?.revision)) return true;
+  }
+  return false;
+}
+
+// While events are still loading, resolve all visible user rows in a conversation
+// together. Different conversation panes can display the same turn numbers.
+function userKeyForTurn(seat, turn, cache) {
+  const scope = seat.closest?.('[data-conversation-session]') ?? seat.ownerDocument;
+  if (cache.singleRow && scope?.querySelector) {
+    const row = scope.querySelector(`[data-chat-flow-kind="user"][data-chat-turn="${turn}"]`);
+    return row?.getAttribute('data-chat-node-key');
+  }
+  let keys = cache.userKeys.get(scope);
+  if (!keys) {
+    keys = new Map();
+    for (const row of scope?.querySelectorAll?.('[data-chat-flow-kind="user"][data-chat-turn]') ?? []) {
+      const id = row.getAttribute('data-chat-turn');
+      if (!keys.has(id)) keys.set(id, row.getAttribute('data-chat-node-key'));
+    }
+    cache.userKeys.set(scope, keys);
+  }
+  return keys.get(String(turn));
+}
+
+function previousUserForTail(snapshot, nodeKey, turn, cache) {
+  let index = cache.previousUsers.get(snapshot);
+  if (!index) {
+    index = { byKey: new Map(), byTurn: new Map() };
+    let user = null;
+    const nodes = listAllNodes(snapshot, cache);
+    for (const [position, node] of nodes.entries()) {
+      const match = { position, user };
+      if (!index.byKey.has(node?.key)) index.byKey.set(node?.key, match);
+      if (node?.kind === 'turn-tail' && !index.byTurn.has(node.data?.turn)) {
+        index.byTurn.set(node.data?.turn, match);
+      }
+      if (node?.kind === 'user' && Number.isInteger(node.data?.seq ?? node.seq)) user = node;
+    }
+    cache.previousUsers.set(snapshot, index);
+  }
+  // Preserve the first ordered match by either key or turn.
+  const keyed = index.byKey.get(nodeKey);
+  const numbered = index.byTurn.get(turn);
+  return (!keyed || numbered?.position < keyed.position ? numbered : keyed)?.user;
+}
+
+export function resolveRowMetadata(ctx, seatEl, cache = createScanCache(), tailEl) {
   if (!seatEl) return null;
   const flowKind = seatEl.getAttribute?.('data-chat-flow-kind');
   const nodeKey = seatEl.getAttribute?.('data-chat-node-key');
@@ -285,35 +388,43 @@ export function resolveRowMetadata(ctx, seatEl) {
     : null;
 
   const preferredSessionId = resolveDomOrCurrentSessionId(ctx, seatEl);
-  const candidates = resolveCandidateSessions(ctx, preferredSessionId);
+  if (!cache.candidates.has(preferredSessionId)) {
+    cache.candidates.set(preferredSessionId, resolveCandidateSessions(ctx, preferredSessionId, cache));
+  }
+  const candidates = cache.candidates.get(preferredSessionId);
   if (candidates.length === 0) return null;
 
-  const pickSession = () => {
-    if (nodeKey) {
-      for (const candidate of candidates) {
-        const snap = readChatSnapshot(ctx, candidate.binding, candidate.sessionId);
-        if (getNodeFromCollection(snap?.nodes, nodeKey)) {
-          return { ...candidate, snapshot: snap };
-        }
-      }
+  const snapshotFor = ({ sessionId, binding }) => {
+    if (!cache.snapshots.has(sessionId)) {
+      cache.snapshots.set(sessionId, readChatSnapshot(ctx, binding, sessionId));
     }
-    const primary = candidates[0];
-    return { ...primary, snapshot: readChatSnapshot(ctx, primary.binding, primary.sessionId) };
+    return cache.snapshots.get(sessionId);
   };
 
-  const selected = pickSession();
-  if (!selected) return null;
-  const { sessionId, row, binding, snapshot } = selected;
-  const entries = readEventEntries(binding);
+  const matched = nodeKey && candidates.find(c => getNodeFromCollection(snapshotFor(c)?.nodes, nodeKey, cache));
+  // When attribution depends on candidate ordering, any list change may matter.
+  if (!matched || matched.sessionId !== preferredSessionId) cache.ambiguous = true;
+  const selected = matched || candidates[0];
+  const { sessionId, row, binding } = selected;
+  const snapshot = snapshotFor(selected);
+  if (!cache.histories.has(sessionId)) {
+    const events = binding.eventSource?.getSnapshot?.();
+    cache.workspaces ??= readService(ctx, 'workspaces')?.list?.getSnapshot?.()?.items;
+    cache.histories.set(sessionId, {
+      revision: events?.revision,
+      turns: indexTurns(readEventEntries(events)),
+      workspaceId: findWorkspaceIdForSession(cache.workspaces, sessionId),
+    });
+  }
+  const { turns, workspaceId } = cache.histories.get(sessionId);
   const timelineTurn = turnNum !== null ? snapshot?.timeline?.turns?.get?.(turnNum) : undefined;
   const turnOpen = timelineTurn !== undefined && timelineTurn.end === undefined;
-  const running = Boolean(row?.running) || turnOpen || isTurnRunningFromEntries(entries);
-  const workspaceId = findWorkspaceIdForSession(ctx, sessionId);
+  const running = Boolean(row?.running) || turnOpen || turns.running;
 
   if (flowKind === 'user' || flowKind === 'steering') {
-    let node = getNodeFromCollection(snapshot?.nodes, nodeKey);
+    let node = getNodeFromCollection(snapshot?.nodes, nodeKey, cache);
     if (!node && turnNum !== null) {
-      const ev = findTurnUserEventFromEntries(entries, turnNum);
+      const ev = turns.users.get(turnNum);
       if (ev) {
         node = {
           kind: flowKind,
@@ -327,7 +438,7 @@ export function resolveRowMetadata(ctx, seatEl) {
     const seq = node?.data?.seq ?? node?.seq;
     if (!Number.isInteger(seq)) return null;
     const { text, hasAttachments } = extractUserMessageContent(node?.data?.content);
-    const plan = computeForkPlan({ userSeq: seq, kind: node?.kind ?? flowKind, entries, workspaceId });
+    const plan = computeForkPlan({ userSeq: seq, kind: node?.kind ?? flowKind, turns, workspaceId });
     return {
       sessionId,
       binding,
@@ -343,7 +454,7 @@ export function resolveRowMetadata(ctx, seatEl) {
   }
 
   if (flowKind === 'turn-tail') {
-    const tailEl = seatEl.querySelector?.('[data-turn-tail]');
+    if (tailEl === undefined) tailEl = seatEl.querySelector?.('[data-turn-tail]');
     const tailTurnRaw = tailEl?.getAttribute?.('data-turn-tail') ?? rawTurn;
     const effectiveTurn = tailTurnRaw !== null && tailTurnRaw !== '' && Number.isFinite(Number(tailTurnRaw))
       ? Number(tailTurnRaw)
@@ -354,19 +465,16 @@ export function resolveRowMetadata(ctx, seatEl) {
     let nodeKind = 'user';
 
     if (effectiveTurn !== null) {
-      const ev = findTurnUserEventFromEntries(entries, effectiveTurn);
+      const ev = turns.users.get(effectiveTurn);
       if (ev) {
         userSeq = ev.seq;
         content = ev.data?.content ?? [];
       }
     }
 
-    if (userSeq === null && effectiveTurn !== null && typeof seatEl.ownerDocument?.querySelector === 'function') {
-      const userSeat = seatEl.ownerDocument.querySelector(
-        `[data-chat-flow-kind="user"][data-chat-turn="${effectiveTurn}"]`,
-      );
-      const userKey = userSeat?.getAttribute?.('data-chat-node-key');
-      const userNode = getNodeFromCollection(snapshot?.nodes, userKey);
+    if (userSeq === null && effectiveTurn !== null && snapshot?.nodes) {
+      const userKey = userKeyForTurn(seatEl, effectiveTurn, cache);
+      const userNode = getNodeFromCollection(snapshot.nodes, userKey, cache);
       if (userNode && Number.isInteger(userNode?.data?.seq ?? userNode?.seq)) {
         userSeq = userNode.data?.seq ?? userNode.seq;
         content = userNode.data?.content ?? [];
@@ -375,24 +483,16 @@ export function resolveRowMetadata(ctx, seatEl) {
     }
 
     if (userSeq === null && snapshot) {
-      const allNodes = listAllNodes(snapshot);
-      const tailIndex = allNodes.findIndex(n => n?.key === nodeKey || (n?.kind === 'turn-tail' && n?.data?.turn === effectiveTurn));
-      if (tailIndex > 0) {
-        for (let i = tailIndex - 1; i >= 0; i -= 1) {
-          const prev = allNodes[i];
-          if (prev?.kind === 'user' && Number.isInteger(prev?.data?.seq ?? prev?.seq)) {
-            userSeq = prev.data?.seq ?? prev.seq;
-            content = prev.data?.content ?? [];
-            nodeKind = 'user';
-            break;
-          }
-        }
+      const prev = previousUserForTail(snapshot, nodeKey, effectiveTurn, cache);
+      if (prev) {
+        userSeq = prev.data?.seq ?? prev.seq;
+        content = prev.data?.content ?? [];
       }
     }
 
     if (!Number.isInteger(userSeq)) return null;
     const { text, hasAttachments } = extractUserMessageContent(content);
-    const plan = computeForkPlan({ userSeq, kind: nodeKind, entries, workspaceId });
+    const plan = computeForkPlan({ userSeq, kind: nodeKind, turns, workspaceId });
     return {
       sessionId,
       binding,
@@ -660,7 +760,15 @@ export function mountMessageActions(ctx, docOverride) {
   let releaseStyle = null;
   let observer = null;
   let listUnsub = null;
+  let localeUnsub = null;
   let rafId = null;
+  let fullScanPending = false;
+  let listPending = false;
+  let visibleSessions = null;
+  const dirtySeats = new Set();
+  const unresolvedSeats = new Set();
+  let retryTimer = null;
+  let retryAfter = 0;
   let activeEditor = null;
   let toastTimer = null;
   let toastEl = null;
@@ -883,7 +991,12 @@ export function mountMessageActions(ctx, docOverride) {
       saveBtn.disabled = true;
       cancelBtn.disabled = true;
       textarea.disabled = true;
-      const latestMeta = resolveRowMetadata(serviceCtx, seatEl) ?? meta;
+      const latestMeta = resolveRowMetadata(serviceCtx, seatEl);
+      if (!latestMeta || latestMeta.sessionId !== meta.sessionId || latestMeta.userSeq !== meta.userSeq) {
+        showNotice('error', t(locale, 'msgActionUnavailable'));
+        closeActiveEditor();
+        return;
+      }
       const ok = await executeTurnBranch(latestMeta, 'edit', edited);
       if (ok) {
         closeActiveEditor();
@@ -939,17 +1052,32 @@ export function mountMessageActions(ctx, docOverride) {
     }
   };
 
-  const ensureButton = (container, action, iconName, label, disabledReason, onClick) => {
-    let btn = container.querySelector?.(`[${BTN_ATTR}="${action}"]`);
+  const buttonsByClock = new WeakMap();
+  const ensureButton = (container, action, label, disabledReason) => {
+    let buttons = buttonsByClock.get(container);
+    if (!buttons) {
+      buttons = new Map();
+      buttonsByClock.set(container, buttons);
+    }
+    let btn = buttons.get(action);
+    if (btn?.parentElement !== container || btn.getAttribute(BTN_ATTR) !== action) {
+      btn = container.querySelector?.(`[${BTN_ATTR}="${action}"]`);
+    }
     if (!btn) {
       btn = doc.createElement('button');
       btn.type = 'button';
       btn.setAttribute(BTN_ATTR, action);
-      btn.appendChild(createIconSvg(doc, iconName));
+      btn.appendChild(createIconSvg(doc, action));
       btn.addEventListener('click', event => {
         event.preventDefault();
         event.stopPropagation();
-        onClick();
+        // Recycled rows must never execute actions against a previous snapshot.
+        const seat = btn.closest(SEAT_SELECTOR);
+        if (!seat || !enabled || disposed || btn.disabled) return;
+        const tail = seat.getAttribute('data-chat-flow-kind') === 'turn-tail';
+        if (tail !== (action === 'rerun' || action === 'delete')) return;
+        if (action === 'edit') openInlineEditor(seat);
+        else void executeTurnBranch(resolveRowMetadata(serviceCtx, seat), action);
       });
       // For assistant/turn-tail rows (data-clock="end"), place action icons before the trailing
       // timestamp/usage <span> so all action icons stay grouped beside Copy and Branch.
@@ -963,110 +1091,157 @@ export function mountMessageActions(ctx, docOverride) {
         container.appendChild(btn);
       }
     }
+    if (buttons.get(action) !== btn) buttons.set(action, btn);
     const tip = disabledReason || label;
-    btn.disabled = Boolean(disabledReason);
-    btn.setAttribute('aria-label', tip);
-    btn.setAttribute('title', tip);
+    if (btn.disabled !== Boolean(disabledReason)) btn.disabled = Boolean(disabledReason);
+    if (btn.getAttribute('aria-label') !== tip) btn.setAttribute('aria-label', tip);
+    if (btn.getAttribute('title') !== tip) btn.setAttribute('title', tip);
     return btn;
   };
 
-  const decorateUserSeat = (seatEl, locale) => {
-    if (seatEl.querySelector?.('[data-pending-steering], [data-submission-echo]')) return;
-    const clockBar = seatEl.querySelector?.('[data-clock]');
-    if (!clockBar) return;
-
-    const meta = resolveRowMetadata(serviceCtx, seatEl);
-    if (!meta) return;
-
-    const textDisabledReason = meta.hasAttachments
-      ? t(locale, 'msgActionAttachmentGuard')
-      : (!meta.text.trim() ? t(locale, 'msgActionEmptyGuard') : null);
-
-    ensureButton(
-      clockBar,
-      'edit',
-      'edit',
-      t(locale, 'msgActionEdit'),
-      textDisabledReason,
-      () => openInlineEditor(seatEl),
-    );
-    ensureButton(
-      clockBar,
-      'retract',
-      'retract',
-      t(locale, 'msgActionRetract'),
-      textDisabledReason,
-      () => {
-        const latest = resolveRowMetadata(serviceCtx, seatEl) ?? meta;
-        void executeTurnBranch(latest, 'retract');
-      },
-    );
+  const removeButtons = container => {
+    const buttons = buttonsByClock.get(container);
+    if (!buttons) return;
+    for (const btn of buttons.values()) {
+      if (btn.parentElement === container) btn.remove();
+    }
+    buttonsByClock.delete(container);
   };
 
-  const decorateTurnTailSeat = (seatEl, locale) => {
-    const tailEl = seatEl.querySelector?.('[data-turn-tail]');
-    const clockBar = (tailEl ?? seatEl).querySelector?.('[data-clock]');
-    if (!clockBar) return;
-
-    const meta = resolveRowMetadata(serviceCtx, seatEl);
-    if (!meta) return;
-
-    const rerunDisabledReason = meta.hasAttachments
+  const decorateSeat = (seat, locale, cache) => {
+    const kind = seat.getAttribute('data-chat-flow-kind');
+    const tail = kind === 'turn-tail';
+    const tailEl = tail ? seat.querySelector?.('[data-turn-tail]') : null;
+    const clock = (tailEl ?? seat).querySelector?.('[data-clock]');
+    if (!clock) return;
+    if (!tail && (kind !== 'user' && kind !== 'steering'
+      || seat.querySelector?.('[data-pending-steering], [data-submission-echo]'))) {
+      removeButtons(clock);
+      return;
+    }
+    // A virtualized row can mount or change kind before its snapshot arrives.
+    const meta = resolveRowMetadata(serviceCtx, seat, cache, tailEl);
+    if (!meta) {
+      removeButtons(clock);
+      unresolvedSeats.add(seat);
+      return;
+    }
+    if (buttonsByClock.get(clock)?.has(tail ? 'edit' : 'rerun')) removeButtons(clock);
+    const textGuard = meta.hasAttachments
       ? t(locale, 'msgActionAttachmentGuard')
       : (!meta.text.trim() ? t(locale, 'msgActionEmptyGuard') : null);
-
-    ensureButton(
-      clockBar,
-      'rerun',
-      'rerun',
-      t(locale, 'msgActionRerun'),
-      rerunDisabledReason,
-      () => {
-        const latest = resolveRowMetadata(serviceCtx, seatEl) ?? meta;
-        void executeTurnBranch(latest, 'rerun');
-      },
-    );
-    ensureButton(
-      clockBar,
-      'delete',
-      'delete',
-      t(locale, 'msgActionDelete'),
-      meta.plan?.kind === 'unavailable' ? t(locale, 'msgActionUnavailable') : null,
-      () => {
-        const latest = resolveRowMetadata(serviceCtx, seatEl) ?? meta;
-        void executeTurnBranch(latest, 'delete');
-      },
-    );
+    if (tail) {
+      ensureButton(clock, 'rerun', t(locale, 'msgActionRerun'), textGuard);
+      ensureButton(clock, 'delete', t(locale, 'msgActionDelete'),
+        meta.plan?.kind === 'unavailable' ? t(locale, 'msgActionUnavailable') : null);
+    } else {
+      ensureButton(clock, 'edit', t(locale, 'msgActionEdit'), textGuard);
+      ensureButton(clock, 'retract', t(locale, 'msgActionRetract'), textGuard);
+    }
   };
 
-  const scan = () => {
+  const cancelRetry = () => {
+    if (retryTimer !== null) clearTimeout(retryTimer);
+    retryTimer = null;
+    retryAfter = 0;
+  };
+
+  const scan = (seats = null) => {
     if (!enabled || disposed) return;
     const locale = resolveUiLocale(serviceCtx, doc);
-    const userSeats = doc.querySelectorAll?.('[data-chat-flow-kind="user"], [data-chat-flow-kind="steering"]') ?? [];
-    for (const seat of userSeats) {
-      decorateUserSeat(seat, locale);
+    const cache = createScanCache(seats?.length === 1);
+    if (!seats) unresolvedSeats.clear();
+    for (const seat of seats ?? doc.querySelectorAll?.(SEAT_SELECTOR) ?? []) {
+      unresolvedSeats.delete(seat);
+      if (seat.isConnected === false) continue;
+      decorateSeat(seat, locale, cache);
     }
-    const tailSeats = doc.querySelectorAll?.('[data-chat-flow-kind="turn-tail"]') ?? [];
-    for (const seat of tailSeats) {
-      decorateTurnTailSeat(seat, locale);
+    if (!unresolvedSeats.size) cancelRetry();
+    if (!seats || visibleSessions) {
+      visibleSessions = unresolvedSeats.size ? null
+        : captureVisibleSessions(serviceCtx, cache, seats ? visibleSessions : null);
     }
   };
 
-  const scheduleScan = () => {
+  const flushScan = () => {
+    rafId = null;
+    const full = fullScanPending || (listPending && visibleSessionsChanged(serviceCtx, visibleSessions));
+    const seats = full ? null : [...dirtySeats];
+    dirtySeats.clear();
+    fullScanPending = false;
+    listPending = false;
+    if (!seats || seats.length) scan(seats);
+  };
+
+  const scheduleScan = (full = true) => {
     if (!enabled || disposed) return;
+    if (full) fullScanPending = true;
     if (rafId !== null) return;
     if (typeof requestAnimationFrame === 'function') {
-      rafId = requestAnimationFrame(() => {
-        rafId = null;
-        scan();
-      });
+      rafId = requestAnimationFrame(flushScan);
     } else {
-      scan();
+      flushScan();
     }
+  };
+
+  const onListChange = () => {
+    if (disposed || !enabled) return;
+    listPending = true;
+    scheduleScan(false);
+  };
+
+  const collectSeats = root => {
+    if (root.matches?.(SEAT_SELECTOR)) dirtySeats.add(root);
+    for (const seat of root.querySelectorAll?.(SEAT_SELECTOR) ?? []) dirtySeats.add(seat);
+  };
+
+  // While a snapshot is missing, retry on the next external change. Coalesce
+  // subsequent stream updates without polling an idle conversation.
+  const retryUnresolved = () => {
+    retryTimer = null;
+    if (!unresolvedSeats.size || fullScanPending || disposed || !enabled) return;
+    retryAfter = Date.now() + 250;
+    for (const seat of unresolvedSeats) dirtySeats.add(seat);
+    scheduleScan(false);
+  };
+
+  const onMutations = records => {
+    if (disposed || !enabled || fullScanPending) return;
+    let external = false;
+    for (const record of records) {
+      const { target, addedNodes, removedNodes, attributeName } = record;
+      if (attributeName === 'lang') return scheduleScan();
+      // Ignore our own insertions, even when other rows await a snapshot.
+      if (addedNodes.length && !removedNodes.length
+        && Array.from(addedNodes).every(node => node.hasAttribute?.(BTN_ATTR))) continue;
+      external = true;
+      if (attributeName === 'data-conversation-session') {
+        collectSeats(target);
+        continue;
+      }
+      if (attributeName === 'data-chat-flow-kind') dirtySeats.add(target);
+      const seat = target.closest?.(SEAT_SELECTOR);
+      if (seat) dirtySeats.add(seat);
+      for (const node of addedNodes) {
+        if (node.nodeType === 1) collectSeats(node);
+      }
+    }
+    if (external && unresolvedSeats.size && retryTimer === null) {
+      const wait = retryAfter - Date.now();
+      if (wait > 0) retryTimer = setTimeout(retryUnresolved, wait);
+      else retryUnresolved();
+    }
+    if (dirtySeats.size) scheduleScan(false);
   };
 
   const removeAllInjected = () => {
     closeActiveEditor();
+    dirtySeats.clear();
+    unresolvedSeats.clear();
+    cancelRetry();
+    fullScanPending = false;
+    listPending = false;
+    visibleSessions = null;
     if (rafId !== null && typeof cancelAnimationFrame === 'function') {
       cancelAnimationFrame(rafId);
       rafId = null;
@@ -1083,21 +1258,34 @@ export function mountMessageActions(ctx, docOverride) {
   };
 
   const start = () => {
-    if (disposed || observer) return;
+    if (disposed || releaseStyle) return;
     releaseStyle = retainStyle(STYLE_ID, MESSAGE_ACTIONS_CSS, doc);
     scan();
     const target = doc.body ?? doc.documentElement;
     if (target && typeof MutationObserver === 'function') {
-      observer = new MutationObserver(() => scheduleScan());
-      observer.observe(target, { childList: true, subtree: true });
+      observer = new MutationObserver(onMutations);
+      observer.observe(target, {
+        childList: true, subtree: true, attributes: true,
+        attributeFilter: ['data-chat-flow-kind', 'data-chat-node-key', 'data-chat-turn',
+          'data-turn-tail', 'data-clock', 'data-pending-steering', 'data-submission-echo',
+          'data-conversation-session'],
+      });
+      if (doc.documentElement && target !== doc.documentElement) {
+        observer.observe(doc.documentElement, { attributes: true, attributeFilter: ['lang'] });
+      }
     }
+    const locale = readService(serviceCtx, 'locale');
+    const source = typeof locale?.subscribe === 'function' ? locale : locale?.current;
+    localeUnsub = source?.subscribe?.(() => scheduleScan());
     const sessions = readService(serviceCtx, 'sessions') ?? readService(ctx, 'sessions');
     if (typeof sessions?.list?.subscribe === 'function') {
-      listUnsub = sessions.list.subscribe(() => scheduleScan());
+      listUnsub = sessions.list.subscribe(onListChange);
     }
   };
 
   const stop = () => {
+    localeUnsub?.();
+    localeUnsub = null;
     if (observer) {
       observer.disconnect();
       observer = null;
@@ -1117,7 +1305,6 @@ export function mountMessageActions(ctx, docOverride) {
     enabled = nextEnabled !== false;
     if (enabled && !disposed) {
       start();
-      scheduleScan();
     } else {
       stop();
     }
@@ -1133,7 +1320,7 @@ export function mountMessageActions(ctx, docOverride) {
     if (!disposed && enabled) scheduleScan();
     const sessions = readService(child, 'sessions');
     if (typeof sessions?.list?.subscribe === 'function' && !listUnsub && enabled && !disposed) {
-      listUnsub = sessions.list.subscribe(() => scheduleScan());
+      listUnsub = sessions.list.subscribe(onListChange);
     }
     child.effect?.(() => () => {
       if (serviceCtx === child) serviceCtx = ctx;

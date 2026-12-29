@@ -268,8 +268,10 @@ export function mountBackground(ctx, docOverride) {
   let layerEl = null;
   let maskEl = null;
   let styleEl = null;
+  let lastSpec = null;
 
   const teardown = () => {
+    lastSpec = null;
     maskEl?.remove?.();
     maskEl = null;
     layerEl?.remove?.();
@@ -284,9 +286,15 @@ export function mountBackground(ctx, docOverride) {
     if (!doc?.head || !doc?.body || typeof doc.createElement !== 'function') return;
     const spec = resolveBackgroundSpec(cfg, doc);
     if (!spec.active) {
-      teardown();
+      if (lastSpec) teardown();
       return;
     }
+    // Config forms also notify for unrelated settings. Avoid invalidating all
+    // background rules (including the hosted image) when their inputs match.
+    const regions = spec.regions.join(' ');
+    if (lastSpec && lastSpec.regions === regions
+      && Object.keys(spec).every(key => key === 'regions' || lastSpec[key] === spec[key])) return;
+    lastSpec = { ...spec, regions };
     if (!layerEl) {
       layerEl = doc.createElement('div');
       layerEl.setAttribute?.(BG_LAYER_ATTR, 'true');
@@ -315,8 +323,9 @@ export function mountBackground(ctx, docOverride) {
       doc.head.appendChild?.(styleEl);
     }
     styleEl.textContent = buildBackgroundCss(spec);
-    doc.documentElement?.setAttribute?.(BG_ACTIVE_ATTR, 'true');
-    doc.documentElement?.setAttribute?.(BG_REGIONS_ATTR, spec.regions.join(' '));
+    const root = doc.documentElement;
+    if (root?.getAttribute?.(BG_ACTIVE_ATTR) !== 'true') root?.setAttribute?.(BG_ACTIVE_ATTR, 'true');
+    if (root?.getAttribute?.(BG_REGIONS_ATTR) !== regions) root?.setAttribute?.(BG_REGIONS_ATTR, regions);
   };
 
   const stopWatch = watchThemeConfig(ctx, applyConfig);

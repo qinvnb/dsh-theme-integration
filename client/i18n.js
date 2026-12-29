@@ -33,15 +33,12 @@ export function resolveUiLocale(ctx, docOverride) {
 }
 
 export function useUiLocale(ctx) {
+  const locale = readService(ctx, 'locale');
+  const source = typeof locale?.subscribe === 'function' ? locale : locale?.current;
   return React.useSyncExternalStore(
-    listener => {
+    React.useCallback(listener => {
       const cleanups = [];
-      const localeSvc = readService(ctx, 'locale');
-      if (typeof localeSvc?.subscribe === 'function') {
-        cleanups.push(localeSvc.subscribe(listener));
-      } else if (typeof localeSvc?.current?.subscribe === 'function') {
-        cleanups.push(localeSvc.current.subscribe(listener));
-      }
+      if (typeof source?.subscribe === 'function') cleanups.push(source.subscribe(listener));
       const root = typeof document !== 'undefined' ? document.documentElement : null;
       if (root && typeof MutationObserver === 'function') {
         const observer = new MutationObserver(() => listener());
@@ -51,7 +48,7 @@ export function useUiLocale(ctx) {
       return () => {
         for (const fn of cleanups) fn?.();
       };
-    },
+    }, [source]),
     () => resolveUiLocale(ctx),
     () => resolveUiLocale(ctx),
   );

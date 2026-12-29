@@ -16,6 +16,18 @@ import { useManagedStyle } from './style-manager.js';
 
 const h = React.createElement;
 
+// The list is at most 320px tall. Names and optional descriptions each
+// occupy one line, so we can place rows without measuring offscreen buttons.
+const LIST_HEIGHT = 320;
+const ITEM_HEIGHT = 34;
+const DESCRIBED_HEIGHT = 45;
+const ITEM_GAP = 2;
+const LIST_PADDING = 6;
+const OVERSCAN = 4;
+// A full window (including overscan and a pinned row) holds at most
+// 20 buttons. Keep smaller directories on the native list path.
+const VIRTUAL_THRESHOLD = 24;
+
 const VENDOR_LABELS = Object.freeze({
   claude: 'Claude',
   openai: 'OpenAI',
@@ -61,12 +73,15 @@ body[data-ds-dark-theme] .ti-mp-search:focus{background:var(--dsw-alias-bg-layer
 .ti-mp-pill{display:inline-flex;align-items:center;gap:4px;flex:none;height:23px;padding:0 8px;border:1px solid transparent;border-radius:999px;background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.04));color:var(--dsw-alias-label-secondary);font:inherit;font-size:11px;line-height:14px;font-weight:500;white-space:nowrap;cursor:pointer;transition:background-color 100ms ease,color 100ms ease,border-color 100ms ease}
 .ti-mp-pill:hover{color:var(--dsw-alias-label-primary)}
 .ti-mp-pill[aria-pressed=true]{border-color:color-mix(in srgb,var(--ti-accent,var(--dsw-alias-state-business-primary,#d97757)) 55%,transparent);background:color-mix(in srgb,var(--ti-accent,var(--dsw-alias-state-business-primary,#d97757)) 12%,transparent);color:var(--dsw-alias-label-primary)}
-.ti-mp-list{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:2px;max-height:320px;overflow-y:auto;padding:6px}
+.ti-mp-list{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:${ITEM_GAP}px;max-height:${LIST_HEIGHT}px;overflow-y:auto;padding:${LIST_PADDING}px}
+.ti-mp-window{flex:none;position:relative;overflow-anchor:none}
+.ti-mp-window>.ti-mp-item{position:absolute;left:0}
+.ti-mp-window>.ti-mp-rule{position:absolute;left:6px;right:6px;margin:0;height:14px}
 .ti-mp-rule{display:flex;align-items:center;gap:6px;margin:6px 6px 3px;flex:none}
-.ti-mp-rule:first-child{margin-top:2px}
+.ti-mp-list>.ti-mp-rule:first-child{margin-top:2px}
 .ti-mp-rule-name{flex:none;font-size:11px;line-height:14px;font-weight:500;color:var(--dsw-alias-label-tertiary,#91888a);letter-spacing:.02em}
 .ti-mp-rule:after{content:"";flex:1;height:0;border-top:1px solid var(--dsw-alias-border-l1,#e9e9e9)}
-.ti-mp-item{display:flex;align-items:center;gap:9px;width:100%;min-height:34px;padding:6px 8px;border:0;border-radius:8px;background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:13px;line-height:18px;text-align:left;cursor:pointer;box-sizing:border-box;transition:background-color 100ms ease,box-shadow 100ms ease}
+.ti-mp-item{display:flex;align-items:center;gap:9px;width:100%;min-height:${ITEM_HEIGHT}px;padding:6px 8px;border:0;border-radius:8px;background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:13px;line-height:18px;text-align:left;cursor:pointer;box-sizing:border-box;transition:background-color 100ms ease,box-shadow 100ms ease}
 .ti-mp-item:hover,.ti-mp-item[aria-selected=true]{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.06))}
 .ti-mp-item[data-highlighted=true]{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.08));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ti-accent,var(--dsw-alias-state-business-primary,#d97757)) 48%,transparent)}
 .ti-mp-item:focus-visible{outline:2px solid var(--ti-accent,var(--dsw-alias-state-business-primary,#d97757));outline-offset:-1px}
@@ -230,8 +245,12 @@ function EffortSlider({ effortState, disabled, locale, onPick }) {
     }, formatEffortLabel(effort, locale)))));
 }
 
-function readUiSessionKey(ctx) {
-  const current = readService(ctx, 'uiSession')?.current;
+function useStoreSubscription(store) {
+  return React.useCallback(listener =>
+    typeof store?.subscribe === 'function' ? store.subscribe(listener) : () => {}, [store]);
+}
+
+function readUiSessionKey(current) {
   if (typeof current?.getSnapshot === 'function') return current.getSnapshot()?.key ?? null;
   return current?.value?.key ?? null;
 }
@@ -265,6 +284,124 @@ function createPickerPrefsStore(initial = DEFAULT_PICKER_PREFS) {
   };
 }
 
+function indexModels(groups) {
+  const vendors = new Set();
+  let total = 0;
+  const indexed = [];
+  for (const group of groups ?? []) {
+    if (!Array.isArray(group?.models) || !group.models.length) continue;
+    const items = group.models.map(model => {
+      const brand = detectModelBrand(model.id, model.name, group.id);
+      vendors.add(brand);
+      const search = `${model.name ?? ''} ${model.id ?? ''} ${group.name ?? ''} ${group.id ?? ''} ${brand}`.toLowerCase();
+      return { model, brand, search, groupId: group.id, key: JSON.stringify([group.id, model.id]) };
+    });
+    total += items.length;
+    indexed.push({ id: group.id, name: group.name, items });
+  }
+  return { groups: indexed, total, vendors };
+}
+
+function filterModels(catalog, keyword, vendor, listboxId, showDescriptions) {
+  const options = [];
+  let groupCount = 0;
+  for (const group of catalog?.groups ?? []) {
+    const start = options.length;
+    for (const item of group.items) {
+      if (vendor !== 'all' && item.brand !== vendor) continue;
+      if (keyword && !item.search.includes(keyword)) continue;
+      const index = options.length;
+      options.push({ item, index, optionId: `${listboxId}-opt-${index}` });
+    }
+    if (options.length > start) {
+      options[start].heading = group;
+      groupCount++;
+    }
+  }
+  if (groupCount === 1) options[0].heading = null;
+  if (options.length < VIRTUAL_THRESHOLD) return { options, virtualHeight: 0 };
+
+  let offset = 0;
+  for (const option of options) {
+    if (option.heading) {
+      // Match the rule's first/subsequent margin, text line and bottom gap.
+      option.headingTop = offset + (option.index === 0 ? 2 : 6);
+      offset = option.headingTop + 14 + 3 + ITEM_GAP;
+    }
+    option.top = offset;
+    option.height = showDescriptions && option.item.model.description ? DESCRIBED_HEIGHT : ITEM_HEIGHT;
+    offset += option.height + ITEM_GAP;
+  }
+  return { options, virtualHeight: offset - ITEM_GAP };
+}
+
+function firstVisibleIndex(options, scrollTop) {
+  let lo = 0;
+  let hi = options.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    const option = options[mid];
+    if (option.top + option.height < scrollTop) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
+function visibleOptions(options, first, active) {
+  // On open the list has not been measured yet. Start near the selected
+  // model so the initial commit doesn't also build a page of unrelated rows.
+  if (first === null) {
+    const row = options[active];
+    first = firstVisibleIndex(options, row.top + row.height - LIST_HEIGHT);
+  }
+  first = Math.min(first, options.length - 1);
+  const start = Math.max(0, first - OVERSCAN);
+  const end = first + Math.ceil(LIST_HEIGHT / ITEM_HEIGHT) + 1 + OVERSCAN;
+  const rows = options.slice(start, end);
+  // Keep aria-activedescendant valid when the user scrolls away with a wheel.
+  if (active < start) rows.unshift(options[active]);
+  if (active >= end) rows.push(options[active]);
+  return rows;
+}
+
+// Keep unchanged icons, labels and refs mounted when the highlight moves.
+const ModelOption = React.memo(function ModelOption({
+  item, index, optionId, top, height, setSize, selected, highlighted, disabled,
+  optionRefs, setActiveIndex, selectModel, close, locale, showDescriptions,
+}) {
+  const { model, brand, groupId } = item;
+  const label = formatPickerModelName(model.name || model.id, groupId);
+  const hasReasoning = Array.isArray(model?.reasoning?.efforts) && model.reasoning.efforts.length > 0;
+  return h('button', {
+    id: optionId,
+    ref: el => {
+      if (el) optionRefs.current.set(optionId, el);
+      else optionRefs.current.delete(optionId);
+    },
+    type: 'button',
+    role: 'option',
+    className: 'ti-mp-item',
+    style: height ? { top, height } : undefined,
+    'aria-posinset': index + 1,
+    'aria-setsize': setSize,
+    tabIndex: height ? -1 : undefined,
+    disabled,
+    'aria-selected': selected,
+    'data-highlighted': highlighted ? 'true' : undefined,
+    // Mounting or scrolling the list under a stationary cursor isn't a choice.
+    onMouseMove: highlighted ? undefined : () => setActiveIndex(index),
+    onClick: () => selectModel(groupId, model, close),
+  },
+  h(BrandIcon, { brand, size: 18 }),
+  h('span', { className: 'ti-mp-item-copy' },
+    h('span', { className: 'ti-mp-item-line' },
+      h('span', { className: 'ti-mp-item-name' }, label),
+      model.fast === true ? h('span', { className: 'ti-mp-item-tag' }, 'Fast') : null,
+      hasReasoning ? h('span', { className: 'ti-mp-item-tag ti-mp-item-tag-reason' }, t(locale, 'reasoningTag')) : null),
+    showDescriptions && model.description ? h('span', { className: 'ti-mp-item-desc' }, model.description) : null),
+  selected ? h(Icon, { name: 'check', size: 14, className: 'ti-mp-item-check' }) : null);
+});
+
 export function ModelPicker({
   ctx,
   sessionId: propSessionId,
@@ -281,34 +418,38 @@ export function ModelPicker({
   useManagedStyle('model-picker', pickerStyles);
   const locale = useUiLocale(ctx);
   const pickerPrefs = React.useSyncExternalStore(
-    listener => (typeof prefsStore?.subscribe === 'function' ? prefsStore.subscribe(listener) : () => {}),
+    useStoreSubscription(prefsStore),
     () => prefsStore?.getSnapshot?.() ?? DEFAULT_PICKER_PREFS,
     () => prefsStore?.getSnapshot?.() ?? DEFAULT_PICKER_PREFS,
   );
   const listboxId = React.useId();
   const searchInputRef = React.useRef(null);
+  const listRef = React.useRef(null);
   const optionRefs = React.useRef(new Map());
   const [query, setQuery] = React.useState('');
   const [vendorFilter, setVendorFilter] = React.useState('all');
   const [menuOpen, setMenuOpen] = React.useState(false);
-  const [activeIndex, setActiveIndex] = React.useState(0);
+  const [activeIndex, setActiveIndex] = React.useState(null);
+  const [firstVisible, setFirstVisible] = React.useState(null);
+  const sessionSource = readService(ctx, 'uiSession')?.current;
   const uiSessionKey = React.useSyncExternalStore(
-    listener => {
-      const current = readService(ctx, 'uiSession')?.current;
-      return typeof current?.subscribe === 'function' ? current.subscribe(listener) : () => {};
-    },
-    () => readUiSessionKey(ctx),
-    () => readUiSessionKey(ctx),
+    useStoreSubscription(sessionSource),
+    () => readUiSessionKey(sessionSource),
+    () => readUiSessionKey(sessionSource),
   );
   const sessionId = propSessionId ?? propSessionKey ?? uiSessionKey;
   const modelDirs = propModelDirs ?? readService(ctx, 'modelDirectories');
   const fallbackDir = !propDirectory?.subscribe && !propDirectory?.store && sessionId ? modelDirs?.directoryFor?.(sessionId) : null;
   const store = typeof propDirectory?.subscribe === 'function' ? propDirectory : (propDirectory?.store ?? fallbackDir?.store ?? null);
-  const loadFn = propLoad ?? (fallbackDir?.load ? () => fallbackDir.load() : propDirectory?.load ? () => propDirectory.load() : undefined);
-  const selectFn = propSelect ?? (fallbackDir?.select ? s => fallbackDir.select(s) : propDirectory?.select ? s => propDirectory.select(s) : undefined);
+  const loadFn = React.useMemo(() => propLoad ?? (fallbackDir?.load
+    ? () => fallbackDir.load() : propDirectory?.load ? () => propDirectory.load() : undefined),
+  [propLoad, fallbackDir, propDirectory]);
+  const selectFn = React.useMemo(() => propSelect ?? (fallbackDir?.select
+    ? s => fallbackDir.select(s) : propDirectory?.select ? s => propDirectory.select(s) : undefined),
+  [propSelect, fallbackDir, propDirectory]);
   const isDisabled = Boolean(propDisabled || locked || available === false);
   const snapshot = React.useSyncExternalStore(
-    listener => (typeof store?.subscribe === 'function' ? store.subscribe(listener) : () => {}),
+    useStoreSubscription(store),
     () => store?.getSnapshot?.() ?? null,
     () => store?.getSnapshot?.() ?? null,
   );
@@ -318,71 +459,56 @@ export function ModelPicker({
     }
   }, [loadFn, snapshot?.status]);
 
-  const groups = (snapshot?.groups ?? []).filter(group => Array.isArray(group?.models) && group.models.length > 0);
-  const totalModels = groups.reduce((sum, group) => sum + group.models.length, 0);
-  const showSearch = totalModels > 4 || query.trim().length > 0;
   const current = snapshot?.current ?? null;
-  const activeGroup = current ? groups.find(group => group.id === current.provider) : null;
-  const activeModel = current ? activeGroup?.models?.find(model => model.id === current.model) : null;
+  const activeModel = React.useMemo(() => {
+    if (!current) return null;
+    const group = snapshot.groups?.find(group => group?.id === current.provider);
+    return group?.models?.find(model => model.id === current.model);
+  }, [snapshot?.groups, current?.provider, current?.model]);
   const activeBrand = detectModelBrand(activeModel?.id ?? current?.model, activeModel?.name, current?.provider);
   const rawName = activeModel?.name ?? current?.model ?? (snapshot?.status === 'loading' ? t(locale, 'loadingModels') : t(locale, 'selectModel'));
   const displayName = formatPickerModelName(rawName, current?.provider) || t(locale, 'selectModel');
-  const effortState = resolveEffortState(snapshot, locale);
+  const effortState = React.useMemo(() => resolveEffortState(snapshot, locale), [snapshot, locale]);
   const effortAccent = resolveEffortAccent(effortState);
 
-  const vendorCounts = new Map();
-  for (const group of groups) {
-    for (const model of group.models) {
-      const brand = detectModelBrand(model.id, model.name, group.id);
-      vendorCounts.set(brand, (vendorCounts.get(brand) ?? 0) + 1);
-    }
-  }
-  const vendorPills = [...vendorCounts.entries()].map(([brand, count]) => ({
-    id: brand,
-    label: VENDOR_LABELS[brand] ?? brand,
-    count,
-  }));
-  const showVendorPills = pickerPrefs.showVendorPills !== false && vendorPills.length >= 2;
+  const catalog = React.useMemo(() => menuOpen ? indexModels(snapshot?.groups) : null, [menuOpen, snapshot?.groups]);
+  const keyword = query.trim().toLowerCase();
+  const showSearch = catalog?.total > 4 || keyword.length > 0;
+  const showVendorPills = pickerPrefs.showVendorPills !== false && catalog?.vendors.size >= 2;
   const showDescriptions = pickerPrefs.showDescriptions !== false;
   const popupSurface = pickerPrefs.surface === 'frosted' ? 'frosted' : 'solid';
-  const activeVendorFilter = !showVendorPills || vendorFilter === 'all' || vendorCounts.has(vendorFilter) ? (showVendorPills ? vendorFilter : 'all') : 'all';
-
-  const keyword = query.trim().toLowerCase();
-  const filteredGroups = groups.map(group => {
-    const models = group.models.filter(model => {
-      const brand = detectModelBrand(model.id, model.name, group.id);
-      if (activeVendorFilter !== 'all' && brand !== activeVendorFilter) return false;
-      if (!keyword) return true;
-      const haystack = `${model.name ?? ''} ${model.id ?? ''} ${group.name ?? ''} ${group.id ?? ''} ${brand}`.toLowerCase();
-      return haystack.includes(keyword);
-    });
-    return { ...group, models };
-  }).filter(group => group.models.length > 0);
-
-  const flatOptions = [];
-  const optionIndexByKey = new Map();
-  for (const group of filteredGroups) {
-    for (const model of group.models) {
-      const key = `${group.id}:${model.id}`;
-      const idx = flatOptions.length;
-      const optionId = `${listboxId}-opt-${idx}`;
-      const selected = current?.provider === group.id && current?.model === model.id;
-      flatOptions.push({ key, groupId: group.id, model, optionId, selected });
-      optionIndexByKey.set(key, idx);
-    }
-  }
+  const activeVendorFilter = showVendorPills && catalog.vendors.has(vendorFilter) ? vendorFilter : 'all';
+  const { options: flatOptions, virtualHeight } = React.useMemo(
+    () => filterModels(catalog, keyword, activeVendorFilter, listboxId, showDescriptions),
+    [catalog, keyword, activeVendorFilter, listboxId, showDescriptions],
+  );
+  const selectedIndex = React.useMemo(() => flatOptions.findIndex(
+    ({ item }) => item.groupId === current?.provider && item.model.id === current?.model,
+  ), [flatOptions, current?.provider, current?.model]);
   const highlightedIndex = flatOptions.length === 0
     ? -1
-    : Math.max(0, Math.min(flatOptions.length - 1, activeIndex));
+    : Math.max(0, Math.min(flatOptions.length - 1, activeIndex ?? selectedIndex));
   const highlightedOption = highlightedIndex >= 0 ? flatOptions[highlightedIndex] : null;
 
   const scrollOptionIntoView = idx => {
     const option = flatOptions[idx];
     if (!option) return;
-    optionRefs.current.get(option.optionId)?.scrollIntoView?.({ block: 'nearest' });
+    const list = listRef.current;
+    if (!list) return;
+    if (!virtualHeight) {
+      if (!idx) list.scrollTop = 0;
+      else optionRefs.current.get(option.optionId)?.scrollIntoView?.({ block: 'nearest' });
+      return;
+    }
+    // Keyboard navigation can jump to an option that has no DOM node yet.
+    const top = idx === 0 ? 0 : option.top;
+    const bottom = option.top + option.height + 2 * LIST_PADDING;
+    if (list.scrollTop > top) list.scrollTop = top;
+    else if (list.scrollTop + list.clientHeight < bottom) list.scrollTop = bottom - list.clientHeight;
+    setFirstVisible(firstVisibleIndex(flatOptions, list.scrollTop));
   };
 
-  const selectModel = (provider, model, close) => {
+  const selectModel = React.useCallback((provider, model, close) => {
     if (isDisabled) return;
     const defaultEffort = model?.reasoning?.defaultEffort;
     Promise.resolve(selectFn?.({
@@ -390,35 +516,42 @@ export function ModelPicker({
       model: model.id,
       ...(defaultEffort === undefined ? {} : { reasoningEffort: defaultEffort }),
     })).catch(() => {});
+    // Native details emits toggle asynchronously. Unmount before clearing
+    // the search, otherwise the entire unfiltered list renders once on close.
+    setMenuOpen(false);
     setQuery('');
     setVendorFilter('all');
     close?.();
-  };
+  }, [isDisabled, selectFn]);
 
   const handleModelOpenChange = open => {
     setMenuOpen(open);
-    if (open) {
-      const selectedIdx = flatOptions.findIndex(item => item.selected);
-      const initialIdx = selectedIdx >= 0 ? selectedIdx : 0;
-      setActiveIndex(initialIdx);
-      const focusTarget = () => {
-        if (searchInputRef.current && !isDisabled) {
-          searchInputRef.current.focus?.({ preventScroll: true });
-        } else if (flatOptions[initialIdx]) {
-          optionRefs.current.get(flatOptions[initialIdx].optionId)?.focus?.({ preventScroll: true });
-        }
-        scrollOptionIntoView(initialIdx);
-      };
-      if (typeof requestAnimationFrame === 'function') {
-        requestAnimationFrame(focusTarget);
-      } else {
-        focusTarget();
-      }
-    } else {
+    setActiveIndex(null);
+    setFirstVisible(null);
+    if (!open) {
       setQuery('');
       setVendorFilter('all');
     }
   };
+
+  const resetListPosition = () => {
+    setActiveIndex(0);
+    setFirstVisible(0);
+    if (listRef.current) listRef.current.scrollTop = 0;
+  };
+
+  // The directory can arrive after opening. Focus once the options are mounted.
+  const readyToFocus = menuOpen && !isDisabled && catalog.total > 0;
+  React.useLayoutEffect(() => {
+    if (!readyToFocus) return;
+    const initial = optionRefs.current.get(highlightedOption?.optionId);
+    (searchInputRef.current ?? initial)?.focus?.({ preventScroll: true });
+  }, [readyToFocus]);
+
+  // Reposition after filtering or replacing the directory, never on hover.
+  React.useLayoutEffect(() => {
+    if (readyToFocus) scrollOptionIntoView(highlightedIndex);
+  }, [readyToFocus, flatOptions]);
 
   const handleMenuKeyDown = (event, close) => {
     if (isDisabled || !flatOptions.length) return;
@@ -450,7 +583,7 @@ export function ModelPicker({
     if (key === 'Enter' && highlightedOption) {
       event.preventDefault?.();
       event.stopPropagation?.();
-      selectModel(highlightedOption.groupId, highlightedOption.model, close);
+      selectModel(highlightedOption.item.groupId, highlightedOption.item.model, close);
     }
   };
 
@@ -473,6 +606,36 @@ export function ModelPicker({
   const activeEffortLabel = formatEffortLabel(effortState.activeEffort, locale);
   const showHeader = showSearch || showVendorPills;
 
+  const renderOptions = close => {
+    if (!flatOptions.length) {
+      return h('div', { className: 'ti-mp-empty' }, t(locale, catalog.total
+        ? 'noMatchingModels' : snapshot?.status === 'loading' ? 'loadingModels' : 'noAvailableModels'));
+    }
+    const visible = virtualHeight
+      ? visibleOptions(flatOptions, firstVisible, highlightedIndex)
+      : flatOptions;
+    const rows = [];
+    for (const option of visible) {
+      const { heading, item, index, optionId, top, height } = option;
+      if (heading) {
+        rows.push(h('div', {
+          key: 'g:' + heading.id, className: 'ti-mp-rule', role: 'presentation',
+          style: virtualHeight ? { top: option.headingTop } : undefined,
+        }, h('span', { className: 'ti-mp-rule-name' }, heading.name || heading.id)));
+      }
+      rows.push(h(ModelOption, {
+        key: item.key, item, index, optionId, top, height, setSize: flatOptions.length,
+        selected: index === selectedIndex,
+        highlighted: index === highlightedIndex,
+        disabled: isDisabled,
+        optionRefs, setActiveIndex, selectModel, close, locale, showDescriptions,
+      }));
+    }
+    return virtualHeight
+      ? h('div', { className: 'ti-mp-window', role: 'presentation', style: { height: virtualHeight } }, rows)
+      : rows;
+  };
+
   return h('span', { className: 'ti-mp-seat', 'data-ti-enhanced-model-picker': 'true' },
     h(Popup, {
       className: 'ti-mp-model-popup',
@@ -488,7 +651,7 @@ export function ModelPicker({
         h('span', { key: 'label', className: 'ti-mp-label' }, displayName),
         h(IconChevronDownOutlineRegular, { key: 'chev', className: 'ti-mp-chev', 'aria-hidden': true }),
       ],
-    }, close => h('div', {
+    }, close => menuOpen && h('div', {
       className: 'ti-mp-menu',
       onKeyDown: event => handleMenuKeyDown(event, close),
     },
@@ -509,7 +672,7 @@ export function ModelPicker({
             disabled: isDisabled,
             onChange: event => {
               setQuery(event.target.value);
-              setActiveIndex(0);
+              resetListPosition();
             },
           }),
           query ? h('button', {
@@ -518,7 +681,7 @@ export function ModelPicker({
             'aria-label': t(locale, 'clearSearchAria'),
             onClick: () => {
               setQuery('');
-              setActiveIndex(0);
+              resetListPosition();
               searchInputRef.current?.focus?.({ preventScroll: true });
             },
           }, h(Icon, { name: 'x', size: 12 })) : null),
@@ -529,67 +692,27 @@ export function ModelPicker({
             'aria-pressed': activeVendorFilter === 'all',
             onClick: () => {
               setVendorFilter('all');
-              setActiveIndex(0);
+              resetListPosition();
             },
           }, t(locale, 'allVendors')),
-          ...vendorPills.map(pill => h('button', {
-            key: pill.id,
+          ...Array.from(catalog.vendors, brand => h('button', {
+            key: brand,
             type: 'button',
             className: 'ti-mp-pill',
-            'aria-pressed': activeVendorFilter === pill.id,
+            'aria-pressed': activeVendorFilter === brand,
             onClick: () => {
-              setVendorFilter(pill.id);
-              setActiveIndex(0);
+              setVendorFilter(brand);
+              resetListPosition();
             },
           },
-          h(BrandIcon, { brand: pill.id, size: 12 }),
-          pill.label)))),
-      h('div', { id: listboxId, className: 'ti-mp-list', role: 'listbox', 'aria-label': t(locale, 'modelListAria') },
-        !filteredGroups.length
-          ? h('div', { className: 'ti-mp-empty' }, groups.length ? t(locale, 'noMatchingModels') : t(locale, 'noAvailableModels'))
-          : filteredGroups.flatMap(group => [
-            filteredGroups.length > 1
-              ? h('div', { key: 'g:' + group.id, className: 'ti-mp-rule', role: 'presentation' },
-                h('span', { className: 'ti-mp-rule-name' }, group.name || group.id))
-              : null,
-            ...group.models.map(model => {
-              const key = `${group.id}:${model.id}`;
-              const flatIdx = optionIndexByKey.get(key) ?? -1;
-              const option = flatIdx >= 0 ? flatOptions[flatIdx] : null;
-              const selected = Boolean(option?.selected);
-              const highlighted = flatIdx === highlightedIndex;
-              const brand = detectModelBrand(model.id, model.name, group.id);
-              const label = formatPickerModelName(model.name || model.id, group.id);
-              const hasReasoning = Array.isArray(model?.reasoning?.efforts) && model.reasoning.efforts.length > 0;
-              return h('button', {
-                key,
-                id: option?.optionId,
-                ref: el => {
-                  if (!option) return;
-                  if (el) optionRefs.current.set(option.optionId, el);
-                  else optionRefs.current.delete(option.optionId);
-                },
-                type: 'button',
-                role: 'option',
-                className: 'ti-mp-item',
-                disabled: isDisabled,
-                'aria-selected': selected,
-                'data-highlighted': highlighted ? 'true' : undefined,
-                onMouseEnter: () => {
-                  if (flatIdx >= 0) setActiveIndex(flatIdx);
-                },
-                onClick: () => selectModel(group.id, model, close),
-              },
-              h(BrandIcon, { brand, size: 18 }),
-              h('span', { className: 'ti-mp-item-copy' },
-                h('span', { className: 'ti-mp-item-line' },
-                  h('span', { className: 'ti-mp-item-name' }, label),
-                  model.fast === true ? h('span', { className: 'ti-mp-item-tag' }, 'Fast') : null,
-                  hasReasoning ? h('span', { className: 'ti-mp-item-tag ti-mp-item-tag-reason' }, t(locale, 'reasoningTag')) : null),
-                showDescriptions && model.description ? h('span', { className: 'ti-mp-item-desc' }, model.description) : null),
-              selected ? h(Icon, { name: 'check', size: 14, className: 'ti-mp-item-check' }) : null);
-            }),
-          ].filter(Boolean))),
+          h(BrandIcon, { brand, size: 12 }),
+          VENDOR_LABELS[brand] ?? brand)))),
+      h('div', {
+        ref: listRef, id: listboxId, className: 'ti-mp-list', role: 'listbox', 'aria-label': t(locale, 'modelListAria'),
+        onScroll: virtualHeight
+          ? event => setFirstVisible(firstVisibleIndex(flatOptions, event.currentTarget.scrollTop))
+          : undefined,
+      }, renderOptions(close)),
       h('div', { className: 'ti-mp-foot' },
         h('span', null, t(locale, 'pickerFooterHint')),
         h('span', null, t(locale, 'pickerCount', { count: flatOptions.length }))))),

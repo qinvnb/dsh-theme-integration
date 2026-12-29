@@ -67,6 +67,11 @@ export function Popup({ label, title, trigger, children, className, surface = 's
   const root = React.useRef(null);
   const onOpenChangeRef = React.useRef(onOpenChange);
   onOpenChangeRef.current = onOpenChange;
+  const close = React.useCallback(() => {
+    if (!root.current) return;
+    root.current.open = false;
+    root.current.querySelector('summary')?.focus({ preventScroll: true });
+  }, []);
 
   React.useEffect(() => {
     const element = root.current;
@@ -81,8 +86,9 @@ export function Popup({ label, title, trigger, children, className, surface = 's
       resizeObserver?.disconnect();
       resizeObserver = null;
     };
-    const position = () => {
-      if (!element.open) return;
+    const position = event => {
+      // Scrolling a long list inside the panel cannot move its trigger.
+      if (!element.open || (event?.type === 'scroll' && panel.contains(event.target))) return;
       positionPopup(panel, element.querySelector('summary').getBoundingClientRect(), view);
     };
     const toggle = () => {
@@ -149,10 +155,5 @@ export function Popup({ label, title, trigger, children, className, surface = 's
     } : undefined,
   }, trigger),
   h('div', { className: 'ti-popup-panel', popover: 'manual' },
-    typeof children === 'function' ? children(() => {
-      if (root.current) {
-        root.current.open = false;
-        root.current.querySelector('summary')?.focus({ preventScroll: true });
-      }
-    }) : children));
+    typeof children === 'function' ? children(close) : children));
 }

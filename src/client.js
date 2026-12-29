@@ -1076,7 +1076,9 @@ function mountBackground(ctx, docOverride) {
   let layerEl = null;
   let maskEl = null;
   let styleEl = null;
+  let lastSpec = null;
   const teardown = () => {
+    lastSpec = null;
     maskEl?.remove?.();
     maskEl = null;
     layerEl?.remove?.();
@@ -1090,9 +1092,12 @@ function mountBackground(ctx, docOverride) {
     if (!doc?.head || !doc?.body || typeof doc.createElement !== "function") return;
     const spec = resolveBackgroundSpec(cfg, doc);
     if (!spec.active) {
-      teardown();
+      if (lastSpec) teardown();
       return;
     }
+    const regions = spec.regions.join(" ");
+    if (lastSpec && lastSpec.regions === regions && Object.keys(spec).every((key) => key === "regions" || lastSpec[key] === spec[key])) return;
+    lastSpec = { ...spec, regions };
     if (!layerEl) {
       layerEl = doc.createElement("div");
       layerEl.setAttribute?.(BG_LAYER_ATTR, "true");
@@ -1121,8 +1126,9 @@ function mountBackground(ctx, docOverride) {
       doc.head.appendChild?.(styleEl);
     }
     styleEl.textContent = buildBackgroundCss(spec);
-    doc.documentElement?.setAttribute?.(BG_ACTIVE_ATTR, "true");
-    doc.documentElement?.setAttribute?.(BG_REGIONS_ATTR, spec.regions.join(" "));
+    const root = doc.documentElement;
+    if (root?.getAttribute?.(BG_ACTIVE_ATTR) !== "true") root?.setAttribute?.(BG_ACTIVE_ATTR, "true");
+    if (root?.getAttribute?.(BG_REGIONS_ATTR) !== regions) root?.setAttribute?.(BG_REGIONS_ATTR, regions);
   };
   const stopWatch = watchThemeConfig(ctx, applyConfig);
   ctx.effect?.(() => () => {
@@ -1579,6 +1585,9 @@ function buildTypographyCss(identity, doc) {
   }
   return rules.join("\n");
 }
+function sameTypography(a, b) {
+  return a.active === b.active && a.preset.id === b.preset.id && a.accent === b.accent && Object.keys(a.fontProfile).every((key) => a.fontProfile[key] === b.fontProfile[key]);
+}
 function createIdentityStore(initial) {
   let state = initial;
   const listeners = /* @__PURE__ */ new Set();
@@ -1589,7 +1598,7 @@ function createIdentityStore(initial) {
       return () => listeners.delete(fn);
     },
     set(next) {
-      if (state.active === next.active && state.accent === next.accent && state.iconBrand === next.iconBrand && state.title === next.title && state.customGreeting === next.customGreeting && state.customFontFamily === next.customFontFamily && state.fontStyle === next.fontStyle && state.fontProfile?.effectiveStyle === next.fontProfile?.effectiveStyle && state.fontProfile?.uiFont === next.fontProfile?.uiFont && state.fontProfile?.proseFont === next.fontProfile?.proseFont && state.fontProfile?.codeFont === next.fontProfile?.codeFont && state.fontProfile?.customFontFile === next.fontProfile?.customFontFile && state.fontProfile?.codeFontStyle === next.fontProfile?.codeFontStyle && state.fontProfile?.fontSize === next.fontProfile?.fontSize && state.fontProfile?.fontLineHeight === next.fontProfile?.fontLineHeight && state.fontProfile?.fontWeight === next.fontProfile?.fontWeight && state.preset.id === next.preset.id) {
+      if (state.iconBrand === next.iconBrand && state.title === next.title && state.customGreeting === next.customGreeting && state.customFontFamily === next.customFontFamily && sameTypography(state, next)) {
         return;
       }
       state = next;
@@ -1702,7 +1711,7 @@ function HeroBrandMark({ className, store, heroStateMap }) {
       observer?.disconnect();
       restore();
     };
-  }, [identity, heroStateMap]);
+  }, [identity.preset, identity.customGreeting, heroStateMap]);
   return h2("span", {
     ref: markRef,
     className: className ? className + " ti-hero-brand-mark" : "ti-hero-brand-mark",
@@ -1737,6 +1746,15 @@ function mountBrandIdentity(ctx, docOverride) {
     const syncTypographyStyle = () => {
       if (!doc?.head || typeof doc.createElement !== "function") return;
       const snap = store.getSnapshot();
+      const root = doc.documentElement;
+      const font = snap.fontProfile.effectiveStyle;
+      const attr = font === "default" ? null : font;
+      if (root?.getAttribute?.("data-ti-font") !== attr) {
+        if (attr) root?.setAttribute?.("data-ti-font", attr);
+        else root?.removeAttribute?.("data-ti-font");
+      }
+      const css = buildTypographyCss(snap, doc);
+      if (styleEl && styleEl.textContent === css) return;
       if (!styleEl) {
         styleEl = doc.createElement("style");
         styleEl.setAttribute?.("data-ti-typography", "true");
@@ -1744,16 +1762,14 @@ function mountBrandIdentity(ctx, docOverride) {
       } else if (doc.head.lastElementChild && doc.head.lastElementChild !== styleEl) {
         doc.head.appendChild?.(styleEl);
       }
-      styleEl.textContent = buildTypographyCss(snap, doc);
-      if (snap.fontProfile?.effectiveStyle && snap.fontProfile.effectiveStyle !== "default") {
-        doc.documentElement?.setAttribute?.("data-ti-font", snap.fontProfile.effectiveStyle);
-      } else {
-        doc.documentElement?.removeAttribute?.("data-ti-font");
-      }
+      styleEl.textContent = css;
     };
+    let previous = store.getSnapshot();
     const unsubTypography = store.subscribe(() => {
-      syncTypographyStyle();
-      syncMountedHeroes();
+      const next = store.getSnapshot();
+      if (!sameTypography(previous, next)) syncTypographyStyle();
+      if (previous.preset.id !== next.preset.id || previous.customGreeting !== next.customGreeting || previous.active !== next.active) syncMountedHeroes();
+      previous = next;
     });
     syncTypographyStyle();
     const installTitleSync = () => {
@@ -1880,15 +1896,12 @@ function resolveUiLocale(ctx, docOverride) {
   return fromNav ?? "zh";
 }
 function useUiLocale(ctx) {
+  const locale = readService(ctx, "locale");
+  const source = typeof locale?.subscribe === "function" ? locale : locale?.current;
   return import_react3.default.useSyncExternalStore(
-    (listener) => {
+    import_react3.default.useCallback((listener) => {
       const cleanups = [];
-      const localeSvc = readService(ctx, "locale");
-      if (typeof localeSvc?.subscribe === "function") {
-        cleanups.push(localeSvc.subscribe(listener));
-      } else if (typeof localeSvc?.current?.subscribe === "function") {
-        cleanups.push(localeSvc.current.subscribe(listener));
-      }
+      if (typeof source?.subscribe === "function") cleanups.push(source.subscribe(listener));
       const root = typeof document !== "undefined" ? document.documentElement : null;
       if (root && typeof MutationObserver === "function") {
         const observer = new MutationObserver(() => listener());
@@ -1898,7 +1911,7 @@ function useUiLocale(ctx) {
       return () => {
         for (const fn of cleanups) fn?.();
       };
-    },
+    }, [source]),
     () => resolveUiLocale(ctx),
     () => resolveUiLocale(ctx)
   );
@@ -2424,6 +2437,7 @@ var BTN_ATTR = "data-ti-msg-action";
 var EDITOR_ATTR = "data-ti-msg-editor";
 var HIDDEN_ATTR = "data-ti-editing-hidden";
 var TOAST_ATTR = "data-ti-msg-toast";
+var SEAT_SELECTOR = '[data-chat-flow-kind="user"], [data-chat-flow-kind="steering"], [data-chat-flow-kind="turn-tail"]';
 var SVG_NS = "http://www.w3.org/2000/svg";
 var ACTION_ICON_PATHS = Object.freeze({
   edit: [
@@ -2487,25 +2501,32 @@ function extractUserMessageContent(content) {
   }
   return { text: texts.join(""), hasAttachments };
 }
-function getNodeFromCollection(nodes, key) {
+function getNodeFromCollection(nodes, key, cache) {
   if (!nodes || key == null) return void 0;
   if (typeof nodes.get === "function") {
     const direct = nodes.get(key);
     if (direct !== void 0) return direct;
   }
   if (typeof nodes.values === "function") {
-    for (const item of nodes.values()) {
-      if (item?.key === key) return item;
+    let index = cache.nodeIndexes.get(nodes);
+    if (!index) {
+      index = /* @__PURE__ */ new Map();
+      for (const item of nodes.values()) {
+        if (item?.key != null && !index.has(item.key)) index.set(item.key, item);
+      }
+      cache.nodeIndexes.set(nodes, index);
     }
+    if (index.has(key)) return index.get(key);
   }
   return nodes[key];
 }
-function listAllNodes(snapshot) {
+function listAllNodes(snapshot, cache) {
   if (!snapshot?.nodes) return [];
-  if (Array.isArray(snapshot.order)) {
+  const order = snapshot.order;
+  if (Array.isArray(order)) {
     const ordered = [];
-    for (const key of snapshot.order) {
-      const node = getNodeFromCollection(snapshot.nodes, key);
+    for (const key of order) {
+      const node = getNodeFromCollection(snapshot.nodes, key, cache);
       if (node) ordered.push(node);
     }
     if (ordered.length > 0) return ordered;
@@ -2515,26 +2536,43 @@ function listAllNodes(snapshot) {
   }
   return Object.values(snapshot.nodes);
 }
-function readEventEntries(binding) {
-  const snap = binding?.eventSource?.getSnapshot?.();
+function readEventEntries(snap) {
   if (!snap) return [];
-  if (Array.isArray(snap.entries)) return snap.entries;
+  const entries = snap.entries;
+  if (Array.isArray(entries)) return entries;
   if (Array.isArray(snap.events)) {
     return snap.events.map((event) => ({ event }));
   }
   return [];
 }
-function isTurnRunningFromEntries(entries) {
+function indexTurns(entries) {
   let openTurns = 0;
+  let currentTurn = null;
+  let hasTurnEvents = false;
+  const users = /* @__PURE__ */ new Map();
+  const ends = [];
   for (const entry of entries) {
     const event = entry?.event ?? entry;
     if (!event) continue;
-    if (event.type === "turn/start") openTurns += 1;
-    else if (event.type === "turn/end") openTurns = Math.max(0, openTurns - 1);
+    if (event.type === "turn/start") {
+      openTurns += 1;
+      if (typeof event.data?.turn === "number") currentTurn = event.data.turn;
+      if (typeof event.seq === "number") hasTurnEvents = true;
+    } else if (event.type === "turn/end") {
+      openTurns = Math.max(0, openTurns - 1);
+      if (event.data?.turn === currentTurn) currentTurn = null;
+      if (typeof event.seq === "number") {
+        hasTurnEvents = true;
+        if (event.seq >= 0) ends.push(event.seq);
+      }
+    } else if (event.type === "user/message" && event.data?.source?.kind === "user" && Number.isInteger(currentTurn) && !users.has(currentTurn)) {
+      users.set(currentTurn, event);
+    }
   }
-  return openTurns > 0;
+  ends.sort((a, b) => a - b);
+  return { running: openTurns > 0, users, ends, hasTurnEvents };
 }
-function computeForkPlan({ userSeq, kind = "user", entries = [], workspaceId = null }) {
+function computeForkPlan({ userSeq, kind = "user", entries = [], workspaceId = null, turns }) {
   if (!Number.isInteger(userSeq) || userSeq < 0) {
     return { kind: "unavailable", reason: "invalid-seq" };
   }
@@ -2542,18 +2580,16 @@ function computeForkPlan({ userSeq, kind = "user", entries = [], workspaceId = n
     if (userSeq > 0) return { kind: "fork", atSeq: userSeq - 1 };
     return workspaceId ? { kind: "fresh-session", workspaceId } : { kind: "unavailable", reason: "first-event" };
   }
-  let prevTurnEndSeq = -1;
-  let hasTurnEvents = false;
-  for (const entry of entries) {
-    const event = entry?.event ?? entry;
-    if (!event || typeof event.seq !== "number") continue;
-    if (event.type === "turn/start" || event.type === "turn/end") hasTurnEvents = true;
-    if (event.type === "turn/end" && event.seq < userSeq && event.seq > prevTurnEndSeq) {
-      prevTurnEndSeq = event.seq;
-    }
+  const { ends, hasTurnEvents } = turns ?? indexTurns(entries);
+  let lo = 0;
+  let hi = ends.length;
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (ends[mid] < userSeq) lo = mid + 1;
+    else hi = mid;
   }
-  if (prevTurnEndSeq >= 0) {
-    return { kind: "fork", atSeq: prevTurnEndSeq };
+  if (lo > 0) {
+    return { kind: "fork", atSeq: ends[lo - 1] };
   }
   if (workspaceId && (hasTurnEvents || userSeq === 0)) {
     return { kind: "fresh-session", workspaceId };
@@ -2563,9 +2599,7 @@ function computeForkPlan({ userSeq, kind = "user", entries = [], workspaceId = n
   }
   return workspaceId ? { kind: "fresh-session", workspaceId } : { kind: "unavailable", reason: "first-event" };
 }
-function findWorkspaceIdForSession(ctx, sessionId) {
-  const workspaces = readService(ctx, "workspaces");
-  const items = workspaces?.list?.getSnapshot?.()?.items;
+function findWorkspaceIdForSession(items, sessionId) {
   if (!Array.isArray(items)) return null;
   for (const item of items) {
     if (Array.isArray(item?.sessionIds) && item.sessionIds.includes(sessionId)) {
@@ -2605,10 +2639,10 @@ function resolveDomOrCurrentSessionId(ctx, seatEl) {
   if (typeof fromUiSession === "string" && fromUiSession) return fromUiSession;
   return null;
 }
-function resolveCandidateSessions(ctx, preferredSessionId = null) {
+function resolveCandidateSessions(ctx, preferredSessionId, cache) {
   const sessions = readService(ctx, "sessions");
   if (!sessions) return [];
-  const list = sessions.list?.getSnapshot?.();
+  const list = cache.list ??= sessions.list?.getSnapshot?.();
   const ids = Array.isArray(list?.ids) ? [...list.ids] : list?.byId ? Object.keys(list.byId) : [];
   const byId = list?.byId ?? {};
   if (preferredSessionId && !ids.includes(preferredSessionId)) {
@@ -2631,59 +2665,136 @@ function resolveCandidateSessions(ctx, preferredSessionId = null) {
   });
   return scored;
 }
-function findTurnUserEventFromEntries(entries, turnNumber) {
-  if (!Number.isInteger(turnNumber)) return null;
-  let currentTurn = null;
-  for (const entry of entries) {
-    const event = entry?.event ?? entry;
-    if (!event) continue;
-    if (event.type === "turn/start" && typeof event.data?.turn === "number") {
-      currentTurn = event.data.turn;
-      continue;
-    }
-    if (event.type === "turn/end" && event.data?.turn === currentTurn) {
-      currentTurn = null;
-      continue;
-    }
-    if (currentTurn === turnNumber && event.type === "user/message" && event.data?.source?.kind === "user") {
-      return event;
+function createScanCache(singleRow = true) {
+  return {
+    singleRow,
+    candidates: /* @__PURE__ */ new Map(),
+    snapshots: /* @__PURE__ */ new Map(),
+    histories: /* @__PURE__ */ new Map(),
+    nodeIndexes: /* @__PURE__ */ new Map(),
+    userKeys: /* @__PURE__ */ new Map(),
+    previousUsers: /* @__PURE__ */ new Map()
+  };
+}
+function sameSession(before, id, row, revision) {
+  return before?.id === id && row && before.updatedAt === row.updatedAt && before.running === row.running && before.blank === row.blank && before.mainCount === Number(row.retainedBy?.main ?? 0) && before.revision === revision;
+}
+function captureVisibleSessions(ctx, cache, previous) {
+  if (!cache.candidates.size) return previous;
+  if (cache.ambiguous || cache.list?.phase !== "ready") return null;
+  const current = readService(ctx, "uiSession")?.current?.value?.key;
+  if (previous && (previous.current !== current || previous.workspaces !== cache.workspaces)) return null;
+  const state = previous ?? { ids: [], bindings: /* @__PURE__ */ new WeakMap(), current, workspaces: cache.workspaces };
+  for (const [id, candidates] of cache.candidates) {
+    const { row, binding, mainCount } = candidates[0] ?? {};
+    const revision = cache.histories.get(id)?.revision;
+    if (!binding || !Number.isFinite(row?.updatedAt) || !Number.isFinite(revision)) return null;
+    if (previous) {
+      if (!sameSession(previous.bindings.get(binding), id, row, revision)) return null;
+    } else {
+      state.ids.push(id);
+      state.bindings.set(binding, {
+        id,
+        revision,
+        mainCount,
+        updatedAt: row.updatedAt,
+        running: row.running,
+        blank: row.blank
+      });
     }
   }
-  return null;
+  return state;
 }
-function resolveRowMetadata(ctx, seatEl) {
+function visibleSessionsChanged(ctx, previous) {
+  if (!previous || previous.current !== readService(ctx, "uiSession")?.current?.value?.key || previous.workspaces !== readService(ctx, "workspaces")?.list?.getSnapshot?.()?.items) return true;
+  const sessions = readService(ctx, "sessions");
+  const list = sessions?.list?.getSnapshot?.();
+  if (list?.phase !== "ready" || !list.byId) return true;
+  for (const id of previous.ids) {
+    const row = list.byId[id];
+    const binding = sessions.binding?.(id);
+    const before = previous.bindings.get(binding);
+    if (!sameSession(before, id, row, binding?.eventSource?.getSnapshot?.()?.revision)) return true;
+  }
+  return false;
+}
+function userKeyForTurn(seat, turn, cache) {
+  const scope = seat.closest?.("[data-conversation-session]") ?? seat.ownerDocument;
+  if (cache.singleRow && scope?.querySelector) {
+    const row = scope.querySelector(`[data-chat-flow-kind="user"][data-chat-turn="${turn}"]`);
+    return row?.getAttribute("data-chat-node-key");
+  }
+  let keys = cache.userKeys.get(scope);
+  if (!keys) {
+    keys = /* @__PURE__ */ new Map();
+    for (const row of scope?.querySelectorAll?.('[data-chat-flow-kind="user"][data-chat-turn]') ?? []) {
+      const id = row.getAttribute("data-chat-turn");
+      if (!keys.has(id)) keys.set(id, row.getAttribute("data-chat-node-key"));
+    }
+    cache.userKeys.set(scope, keys);
+  }
+  return keys.get(String(turn));
+}
+function previousUserForTail(snapshot, nodeKey, turn, cache) {
+  let index = cache.previousUsers.get(snapshot);
+  if (!index) {
+    index = { byKey: /* @__PURE__ */ new Map(), byTurn: /* @__PURE__ */ new Map() };
+    let user = null;
+    const nodes = listAllNodes(snapshot, cache);
+    for (const [position, node] of nodes.entries()) {
+      const match = { position, user };
+      if (!index.byKey.has(node?.key)) index.byKey.set(node?.key, match);
+      if (node?.kind === "turn-tail" && !index.byTurn.has(node.data?.turn)) {
+        index.byTurn.set(node.data?.turn, match);
+      }
+      if (node?.kind === "user" && Number.isInteger(node.data?.seq ?? node.seq)) user = node;
+    }
+    cache.previousUsers.set(snapshot, index);
+  }
+  const keyed = index.byKey.get(nodeKey);
+  const numbered = index.byTurn.get(turn);
+  return (!keyed || numbered?.position < keyed.position ? numbered : keyed)?.user;
+}
+function resolveRowMetadata(ctx, seatEl, cache = createScanCache(), tailEl) {
   if (!seatEl) return null;
   const flowKind = seatEl.getAttribute?.("data-chat-flow-kind");
   const nodeKey = seatEl.getAttribute?.("data-chat-node-key");
   const rawTurn = seatEl.getAttribute?.("data-chat-turn");
   const turnNum = rawTurn !== null && rawTurn !== "" && Number.isFinite(Number(rawTurn)) ? Number(rawTurn) : null;
   const preferredSessionId = resolveDomOrCurrentSessionId(ctx, seatEl);
-  const candidates = resolveCandidateSessions(ctx, preferredSessionId);
+  if (!cache.candidates.has(preferredSessionId)) {
+    cache.candidates.set(preferredSessionId, resolveCandidateSessions(ctx, preferredSessionId, cache));
+  }
+  const candidates = cache.candidates.get(preferredSessionId);
   if (candidates.length === 0) return null;
-  const pickSession = () => {
-    if (nodeKey) {
-      for (const candidate of candidates) {
-        const snap = readChatSnapshot(ctx, candidate.binding, candidate.sessionId);
-        if (getNodeFromCollection(snap?.nodes, nodeKey)) {
-          return { ...candidate, snapshot: snap };
-        }
-      }
+  const snapshotFor = ({ sessionId: sessionId2, binding: binding2 }) => {
+    if (!cache.snapshots.has(sessionId2)) {
+      cache.snapshots.set(sessionId2, readChatSnapshot(ctx, binding2, sessionId2));
     }
-    const primary = candidates[0];
-    return { ...primary, snapshot: readChatSnapshot(ctx, primary.binding, primary.sessionId) };
+    return cache.snapshots.get(sessionId2);
   };
-  const selected = pickSession();
-  if (!selected) return null;
-  const { sessionId, row, binding, snapshot } = selected;
-  const entries = readEventEntries(binding);
+  const matched = nodeKey && candidates.find((c) => getNodeFromCollection(snapshotFor(c)?.nodes, nodeKey, cache));
+  if (!matched || matched.sessionId !== preferredSessionId) cache.ambiguous = true;
+  const selected = matched || candidates[0];
+  const { sessionId, row, binding } = selected;
+  const snapshot = snapshotFor(selected);
+  if (!cache.histories.has(sessionId)) {
+    const events = binding.eventSource?.getSnapshot?.();
+    cache.workspaces ??= readService(ctx, "workspaces")?.list?.getSnapshot?.()?.items;
+    cache.histories.set(sessionId, {
+      revision: events?.revision,
+      turns: indexTurns(readEventEntries(events)),
+      workspaceId: findWorkspaceIdForSession(cache.workspaces, sessionId)
+    });
+  }
+  const { turns, workspaceId } = cache.histories.get(sessionId);
   const timelineTurn = turnNum !== null ? snapshot?.timeline?.turns?.get?.(turnNum) : void 0;
   const turnOpen = timelineTurn !== void 0 && timelineTurn.end === void 0;
-  const running = Boolean(row?.running) || turnOpen || isTurnRunningFromEntries(entries);
-  const workspaceId = findWorkspaceIdForSession(ctx, sessionId);
+  const running = Boolean(row?.running) || turnOpen || turns.running;
   if (flowKind === "user" || flowKind === "steering") {
-    let node = getNodeFromCollection(snapshot?.nodes, nodeKey);
+    let node = getNodeFromCollection(snapshot?.nodes, nodeKey, cache);
     if (!node && turnNum !== null) {
-      const ev = findTurnUserEventFromEntries(entries, turnNum);
+      const ev = turns.users.get(turnNum);
       if (ev) {
         node = {
           kind: flowKind,
@@ -2697,7 +2808,7 @@ function resolveRowMetadata(ctx, seatEl) {
     const seq = node?.data?.seq ?? node?.seq;
     if (!Number.isInteger(seq)) return null;
     const { text, hasAttachments } = extractUserMessageContent(node?.data?.content);
-    const plan = computeForkPlan({ userSeq: seq, kind: node?.kind ?? flowKind, entries, workspaceId });
+    const plan = computeForkPlan({ userSeq: seq, kind: node?.kind ?? flowKind, turns, workspaceId });
     return {
       sessionId,
       binding,
@@ -2712,25 +2823,22 @@ function resolveRowMetadata(ctx, seatEl) {
     };
   }
   if (flowKind === "turn-tail") {
-    const tailEl = seatEl.querySelector?.("[data-turn-tail]");
+    if (tailEl === void 0) tailEl = seatEl.querySelector?.("[data-turn-tail]");
     const tailTurnRaw = tailEl?.getAttribute?.("data-turn-tail") ?? rawTurn;
     const effectiveTurn = tailTurnRaw !== null && tailTurnRaw !== "" && Number.isFinite(Number(tailTurnRaw)) ? Number(tailTurnRaw) : turnNum;
     let userSeq = null;
     let content = null;
     let nodeKind = "user";
     if (effectiveTurn !== null) {
-      const ev = findTurnUserEventFromEntries(entries, effectiveTurn);
+      const ev = turns.users.get(effectiveTurn);
       if (ev) {
         userSeq = ev.seq;
         content = ev.data?.content ?? [];
       }
     }
-    if (userSeq === null && effectiveTurn !== null && typeof seatEl.ownerDocument?.querySelector === "function") {
-      const userSeat = seatEl.ownerDocument.querySelector(
-        `[data-chat-flow-kind="user"][data-chat-turn="${effectiveTurn}"]`
-      );
-      const userKey = userSeat?.getAttribute?.("data-chat-node-key");
-      const userNode = getNodeFromCollection(snapshot?.nodes, userKey);
+    if (userSeq === null && effectiveTurn !== null && snapshot?.nodes) {
+      const userKey = userKeyForTurn(seatEl, effectiveTurn, cache);
+      const userNode = getNodeFromCollection(snapshot.nodes, userKey, cache);
       if (userNode && Number.isInteger(userNode?.data?.seq ?? userNode?.seq)) {
         userSeq = userNode.data?.seq ?? userNode.seq;
         content = userNode.data?.content ?? [];
@@ -2738,23 +2846,15 @@ function resolveRowMetadata(ctx, seatEl) {
       }
     }
     if (userSeq === null && snapshot) {
-      const allNodes = listAllNodes(snapshot);
-      const tailIndex = allNodes.findIndex((n) => n?.key === nodeKey || n?.kind === "turn-tail" && n?.data?.turn === effectiveTurn);
-      if (tailIndex > 0) {
-        for (let i = tailIndex - 1; i >= 0; i -= 1) {
-          const prev = allNodes[i];
-          if (prev?.kind === "user" && Number.isInteger(prev?.data?.seq ?? prev?.seq)) {
-            userSeq = prev.data?.seq ?? prev.seq;
-            content = prev.data?.content ?? [];
-            nodeKind = "user";
-            break;
-          }
-        }
+      const prev = previousUserForTail(snapshot, nodeKey, effectiveTurn, cache);
+      if (prev) {
+        userSeq = prev.data?.seq ?? prev.seq;
+        content = prev.data?.content ?? [];
       }
     }
     if (!Number.isInteger(userSeq)) return null;
     const { text, hasAttachments } = extractUserMessageContent(content);
-    const plan = computeForkPlan({ userSeq, kind: nodeKind, entries, workspaceId });
+    const plan = computeForkPlan({ userSeq, kind: nodeKind, turns, workspaceId });
     return {
       sessionId,
       binding,
@@ -2980,7 +3080,15 @@ function mountMessageActions(ctx, docOverride) {
   let releaseStyle = null;
   let observer = null;
   let listUnsub = null;
+  let localeUnsub = null;
   let rafId = null;
+  let fullScanPending = false;
+  let listPending = false;
+  let visibleSessions = null;
+  const dirtySeats = /* @__PURE__ */ new Set();
+  const unresolvedSeats = /* @__PURE__ */ new Set();
+  let retryTimer = null;
+  let retryAfter = 0;
   let activeEditor = null;
   let toastTimer = null;
   let toastEl = null;
@@ -3170,7 +3278,12 @@ function mountMessageActions(ctx, docOverride) {
       saveBtn.disabled = true;
       cancelBtn.disabled = true;
       textarea.disabled = true;
-      const latestMeta = resolveRowMetadata(serviceCtx, seatEl) ?? meta;
+      const latestMeta = resolveRowMetadata(serviceCtx, seatEl);
+      if (!latestMeta || latestMeta.sessionId !== meta.sessionId || latestMeta.userSeq !== meta.userSeq) {
+        showNotice("error", t(locale, "msgActionUnavailable"));
+        closeActiveEditor();
+        return;
+      }
       const ok = await executeTurnBranch(latestMeta, "edit", edited);
       if (ok) {
         closeActiveEditor();
@@ -3221,17 +3334,31 @@ function mountMessageActions(ctx, docOverride) {
       textarea.setSelectionRange(len, len);
     }
   };
-  const ensureButton = (container, action, iconName, label, disabledReason, onClick) => {
-    let btn = container.querySelector?.(`[${BTN_ATTR}="${action}"]`);
+  const buttonsByClock = /* @__PURE__ */ new WeakMap();
+  const ensureButton = (container, action, label, disabledReason) => {
+    let buttons = buttonsByClock.get(container);
+    if (!buttons) {
+      buttons = /* @__PURE__ */ new Map();
+      buttonsByClock.set(container, buttons);
+    }
+    let btn = buttons.get(action);
+    if (btn?.parentElement !== container || btn.getAttribute(BTN_ATTR) !== action) {
+      btn = container.querySelector?.(`[${BTN_ATTR}="${action}"]`);
+    }
     if (!btn) {
       btn = doc.createElement("button");
       btn.type = "button";
       btn.setAttribute(BTN_ATTR, action);
-      btn.appendChild(createIconSvg(doc, iconName));
+      btn.appendChild(createIconSvg(doc, action));
       btn.addEventListener("click", (event) => {
         event.preventDefault();
         event.stopPropagation();
-        onClick();
+        const seat = btn.closest(SEAT_SELECTOR);
+        if (!seat || !enabled || disposed || btn.disabled) return;
+        const tail = seat.getAttribute("data-chat-flow-kind") === "turn-tail";
+        if (tail !== (action === "rerun" || action === "delete")) return;
+        if (action === "edit") openInlineEditor(seat);
+        else void executeTurnBranch(resolveRowMetadata(serviceCtx, seat), action);
       });
       const clockSide = container.getAttribute?.("data-clock");
       const trailingEndSpan = clockSide === "end" && container.children?.length > 0 ? Array.from(container.children).reverse().find((el) => el.tagName === "SPAN" && !el.getAttribute?.(BTN_ATTR)) : null;
@@ -3241,95 +3368,141 @@ function mountMessageActions(ctx, docOverride) {
         container.appendChild(btn);
       }
     }
+    if (buttons.get(action) !== btn) buttons.set(action, btn);
     const tip = disabledReason || label;
-    btn.disabled = Boolean(disabledReason);
-    btn.setAttribute("aria-label", tip);
-    btn.setAttribute("title", tip);
+    if (btn.disabled !== Boolean(disabledReason)) btn.disabled = Boolean(disabledReason);
+    if (btn.getAttribute("aria-label") !== tip) btn.setAttribute("aria-label", tip);
+    if (btn.getAttribute("title") !== tip) btn.setAttribute("title", tip);
     return btn;
   };
-  const decorateUserSeat = (seatEl, locale) => {
-    if (seatEl.querySelector?.("[data-pending-steering], [data-submission-echo]")) return;
-    const clockBar = seatEl.querySelector?.("[data-clock]");
-    if (!clockBar) return;
-    const meta = resolveRowMetadata(serviceCtx, seatEl);
-    if (!meta) return;
-    const textDisabledReason = meta.hasAttachments ? t(locale, "msgActionAttachmentGuard") : !meta.text.trim() ? t(locale, "msgActionEmptyGuard") : null;
-    ensureButton(
-      clockBar,
-      "edit",
-      "edit",
-      t(locale, "msgActionEdit"),
-      textDisabledReason,
-      () => openInlineEditor(seatEl)
-    );
-    ensureButton(
-      clockBar,
-      "retract",
-      "retract",
-      t(locale, "msgActionRetract"),
-      textDisabledReason,
-      () => {
-        const latest = resolveRowMetadata(serviceCtx, seatEl) ?? meta;
-        void executeTurnBranch(latest, "retract");
-      }
-    );
+  const removeButtons = (container) => {
+    const buttons = buttonsByClock.get(container);
+    if (!buttons) return;
+    for (const btn of buttons.values()) {
+      if (btn.parentElement === container) btn.remove();
+    }
+    buttonsByClock.delete(container);
   };
-  const decorateTurnTailSeat = (seatEl, locale) => {
-    const tailEl = seatEl.querySelector?.("[data-turn-tail]");
-    const clockBar = (tailEl ?? seatEl).querySelector?.("[data-clock]");
-    if (!clockBar) return;
-    const meta = resolveRowMetadata(serviceCtx, seatEl);
-    if (!meta) return;
-    const rerunDisabledReason = meta.hasAttachments ? t(locale, "msgActionAttachmentGuard") : !meta.text.trim() ? t(locale, "msgActionEmptyGuard") : null;
-    ensureButton(
-      clockBar,
-      "rerun",
-      "rerun",
-      t(locale, "msgActionRerun"),
-      rerunDisabledReason,
-      () => {
-        const latest = resolveRowMetadata(serviceCtx, seatEl) ?? meta;
-        void executeTurnBranch(latest, "rerun");
-      }
-    );
-    ensureButton(
-      clockBar,
-      "delete",
-      "delete",
-      t(locale, "msgActionDelete"),
-      meta.plan?.kind === "unavailable" ? t(locale, "msgActionUnavailable") : null,
-      () => {
-        const latest = resolveRowMetadata(serviceCtx, seatEl) ?? meta;
-        void executeTurnBranch(latest, "delete");
-      }
-    );
+  const decorateSeat = (seat, locale, cache) => {
+    const kind = seat.getAttribute("data-chat-flow-kind");
+    const tail = kind === "turn-tail";
+    const tailEl = tail ? seat.querySelector?.("[data-turn-tail]") : null;
+    const clock = (tailEl ?? seat).querySelector?.("[data-clock]");
+    if (!clock) return;
+    if (!tail && (kind !== "user" && kind !== "steering" || seat.querySelector?.("[data-pending-steering], [data-submission-echo]"))) {
+      removeButtons(clock);
+      return;
+    }
+    const meta = resolveRowMetadata(serviceCtx, seat, cache, tailEl);
+    if (!meta) {
+      removeButtons(clock);
+      unresolvedSeats.add(seat);
+      return;
+    }
+    if (buttonsByClock.get(clock)?.has(tail ? "edit" : "rerun")) removeButtons(clock);
+    const textGuard = meta.hasAttachments ? t(locale, "msgActionAttachmentGuard") : !meta.text.trim() ? t(locale, "msgActionEmptyGuard") : null;
+    if (tail) {
+      ensureButton(clock, "rerun", t(locale, "msgActionRerun"), textGuard);
+      ensureButton(
+        clock,
+        "delete",
+        t(locale, "msgActionDelete"),
+        meta.plan?.kind === "unavailable" ? t(locale, "msgActionUnavailable") : null
+      );
+    } else {
+      ensureButton(clock, "edit", t(locale, "msgActionEdit"), textGuard);
+      ensureButton(clock, "retract", t(locale, "msgActionRetract"), textGuard);
+    }
   };
-  const scan = () => {
+  const cancelRetry = () => {
+    if (retryTimer !== null) clearTimeout(retryTimer);
+    retryTimer = null;
+    retryAfter = 0;
+  };
+  const scan = (seats = null) => {
     if (!enabled || disposed) return;
     const locale = resolveUiLocale(serviceCtx, doc);
-    const userSeats = doc.querySelectorAll?.('[data-chat-flow-kind="user"], [data-chat-flow-kind="steering"]') ?? [];
-    for (const seat of userSeats) {
-      decorateUserSeat(seat, locale);
+    const cache = createScanCache(seats?.length === 1);
+    if (!seats) unresolvedSeats.clear();
+    for (const seat of seats ?? doc.querySelectorAll?.(SEAT_SELECTOR) ?? []) {
+      unresolvedSeats.delete(seat);
+      if (seat.isConnected === false) continue;
+      decorateSeat(seat, locale, cache);
     }
-    const tailSeats = doc.querySelectorAll?.('[data-chat-flow-kind="turn-tail"]') ?? [];
-    for (const seat of tailSeats) {
-      decorateTurnTailSeat(seat, locale);
+    if (!unresolvedSeats.size) cancelRetry();
+    if (!seats || visibleSessions) {
+      visibleSessions = unresolvedSeats.size ? null : captureVisibleSessions(serviceCtx, cache, seats ? visibleSessions : null);
     }
   };
-  const scheduleScan = () => {
+  const flushScan = () => {
+    rafId = null;
+    const full = fullScanPending || listPending && visibleSessionsChanged(serviceCtx, visibleSessions);
+    const seats = full ? null : [...dirtySeats];
+    dirtySeats.clear();
+    fullScanPending = false;
+    listPending = false;
+    if (!seats || seats.length) scan(seats);
+  };
+  const scheduleScan = (full = true) => {
     if (!enabled || disposed) return;
+    if (full) fullScanPending = true;
     if (rafId !== null) return;
     if (typeof requestAnimationFrame === "function") {
-      rafId = requestAnimationFrame(() => {
-        rafId = null;
-        scan();
-      });
+      rafId = requestAnimationFrame(flushScan);
     } else {
-      scan();
+      flushScan();
     }
+  };
+  const onListChange = () => {
+    if (disposed || !enabled) return;
+    listPending = true;
+    scheduleScan(false);
+  };
+  const collectSeats = (root) => {
+    if (root.matches?.(SEAT_SELECTOR)) dirtySeats.add(root);
+    for (const seat of root.querySelectorAll?.(SEAT_SELECTOR) ?? []) dirtySeats.add(seat);
+  };
+  const retryUnresolved = () => {
+    retryTimer = null;
+    if (!unresolvedSeats.size || fullScanPending || disposed || !enabled) return;
+    retryAfter = Date.now() + 250;
+    for (const seat of unresolvedSeats) dirtySeats.add(seat);
+    scheduleScan(false);
+  };
+  const onMutations = (records) => {
+    if (disposed || !enabled || fullScanPending) return;
+    let external = false;
+    for (const record of records) {
+      const { target, addedNodes, removedNodes, attributeName } = record;
+      if (attributeName === "lang") return scheduleScan();
+      if (addedNodes.length && !removedNodes.length && Array.from(addedNodes).every((node) => node.hasAttribute?.(BTN_ATTR))) continue;
+      external = true;
+      if (attributeName === "data-conversation-session") {
+        collectSeats(target);
+        continue;
+      }
+      if (attributeName === "data-chat-flow-kind") dirtySeats.add(target);
+      const seat = target.closest?.(SEAT_SELECTOR);
+      if (seat) dirtySeats.add(seat);
+      for (const node of addedNodes) {
+        if (node.nodeType === 1) collectSeats(node);
+      }
+    }
+    if (external && unresolvedSeats.size && retryTimer === null) {
+      const wait = retryAfter - Date.now();
+      if (wait > 0) retryTimer = setTimeout(retryUnresolved, wait);
+      else retryUnresolved();
+    }
+    if (dirtySeats.size) scheduleScan(false);
   };
   const removeAllInjected = () => {
     closeActiveEditor();
+    dirtySeats.clear();
+    unresolvedSeats.clear();
+    cancelRetry();
+    fullScanPending = false;
+    listPending = false;
+    visibleSessions = null;
     if (rafId !== null && typeof cancelAnimationFrame === "function") {
       cancelAnimationFrame(rafId);
       rafId = null;
@@ -3345,20 +3518,42 @@ function mountMessageActions(ctx, docOverride) {
     toastEl = null;
   };
   const start = () => {
-    if (disposed || observer) return;
+    if (disposed || releaseStyle) return;
     releaseStyle = retainStyle(STYLE_ID, MESSAGE_ACTIONS_CSS, doc);
     scan();
     const target = doc.body ?? doc.documentElement;
     if (target && typeof MutationObserver === "function") {
-      observer = new MutationObserver(() => scheduleScan());
-      observer.observe(target, { childList: true, subtree: true });
+      observer = new MutationObserver(onMutations);
+      observer.observe(target, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: [
+          "data-chat-flow-kind",
+          "data-chat-node-key",
+          "data-chat-turn",
+          "data-turn-tail",
+          "data-clock",
+          "data-pending-steering",
+          "data-submission-echo",
+          "data-conversation-session"
+        ]
+      });
+      if (doc.documentElement && target !== doc.documentElement) {
+        observer.observe(doc.documentElement, { attributes: true, attributeFilter: ["lang"] });
+      }
     }
+    const locale = readService(serviceCtx, "locale");
+    const source = typeof locale?.subscribe === "function" ? locale : locale?.current;
+    localeUnsub = source?.subscribe?.(() => scheduleScan());
     const sessions = readService(serviceCtx, "sessions") ?? readService(ctx, "sessions");
     if (typeof sessions?.list?.subscribe === "function") {
-      listUnsub = sessions.list.subscribe(() => scheduleScan());
+      listUnsub = sessions.list.subscribe(onListChange);
     }
   };
   const stop = () => {
+    localeUnsub?.();
+    localeUnsub = null;
     if (observer) {
       observer.disconnect();
       observer = null;
@@ -3377,7 +3572,6 @@ function mountMessageActions(ctx, docOverride) {
     enabled = nextEnabled !== false;
     if (enabled && !disposed) {
       start();
-      scheduleScan();
     } else {
       stop();
     }
@@ -3390,7 +3584,7 @@ function mountMessageActions(ctx, docOverride) {
     if (!disposed && enabled) scheduleScan();
     const sessions = readService(child, "sessions");
     if (typeof sessions?.list?.subscribe === "function" && !listUnsub && enabled && !disposed) {
-      listUnsub = sessions.list.subscribe(() => scheduleScan());
+      listUnsub = sessions.list.subscribe(onListChange);
     }
     child.effect?.(() => () => {
       if (serviceCtx === child) serviceCtx = ctx;
@@ -3547,6 +3741,11 @@ function Popup({ label, title, trigger, children, className, surface = "solid", 
   const root = import_react6.default.useRef(null);
   const onOpenChangeRef = import_react6.default.useRef(onOpenChange);
   onOpenChangeRef.current = onOpenChange;
+  const close = import_react6.default.useCallback(() => {
+    if (!root.current) return;
+    root.current.open = false;
+    root.current.querySelector("summary")?.focus({ preventScroll: true });
+  }, []);
   import_react6.default.useEffect(() => {
     const element = root.current;
     if (!element) return;
@@ -3560,8 +3759,8 @@ function Popup({ label, title, trigger, children, className, surface = "solid", 
       resizeObserver?.disconnect();
       resizeObserver = null;
     };
-    const position = () => {
-      if (!element.open) return;
+    const position = (event) => {
+      if (!element.open || event?.type === "scroll" && panel.contains(event.target)) return;
       positionPopup(panel, element.querySelector("summary").getBoundingClientRect(), view);
     };
     const toggle = () => {
@@ -3630,18 +3829,20 @@ function Popup({ label, title, trigger, children, className, surface = "solid", 
     h3(
       "div",
       { className: "ti-popup-panel", popover: "manual" },
-      typeof children === "function" ? children(() => {
-        if (root.current) {
-          root.current.open = false;
-          root.current.querySelector("summary")?.focus({ preventScroll: true });
-        }
-      }) : children
+      typeof children === "function" ? children(close) : children
     )
   );
 }
 
 // client/model-picker.js
 var h4 = import_react7.default.createElement;
+var LIST_HEIGHT = 320;
+var ITEM_HEIGHT = 34;
+var DESCRIBED_HEIGHT = 45;
+var ITEM_GAP = 2;
+var LIST_PADDING = 6;
+var OVERSCAN = 4;
+var VIRTUAL_THRESHOLD = 24;
 var VENDOR_LABELS = Object.freeze({
   claude: "Claude",
   openai: "OpenAI",
@@ -3686,12 +3887,15 @@ body[data-ds-dark-theme] .ti-mp-search:focus{background:var(--dsw-alias-bg-layer
 .ti-mp-pill{display:inline-flex;align-items:center;gap:4px;flex:none;height:23px;padding:0 8px;border:1px solid transparent;border-radius:999px;background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.04));color:var(--dsw-alias-label-secondary);font:inherit;font-size:11px;line-height:14px;font-weight:500;white-space:nowrap;cursor:pointer;transition:background-color 100ms ease,color 100ms ease,border-color 100ms ease}
 .ti-mp-pill:hover{color:var(--dsw-alias-label-primary)}
 .ti-mp-pill[aria-pressed=true]{border-color:color-mix(in srgb,var(--ti-accent,var(--dsw-alias-state-business-primary,#d97757)) 55%,transparent);background:color-mix(in srgb,var(--ti-accent,var(--dsw-alias-state-business-primary,#d97757)) 12%,transparent);color:var(--dsw-alias-label-primary)}
-.ti-mp-list{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:2px;max-height:320px;overflow-y:auto;padding:6px}
+.ti-mp-list{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:${ITEM_GAP}px;max-height:${LIST_HEIGHT}px;overflow-y:auto;padding:${LIST_PADDING}px}
+.ti-mp-window{flex:none;position:relative;overflow-anchor:none}
+.ti-mp-window>.ti-mp-item{position:absolute;left:0}
+.ti-mp-window>.ti-mp-rule{position:absolute;left:6px;right:6px;margin:0;height:14px}
 .ti-mp-rule{display:flex;align-items:center;gap:6px;margin:6px 6px 3px;flex:none}
-.ti-mp-rule:first-child{margin-top:2px}
+.ti-mp-list>.ti-mp-rule:first-child{margin-top:2px}
 .ti-mp-rule-name{flex:none;font-size:11px;line-height:14px;font-weight:500;color:var(--dsw-alias-label-tertiary,#91888a);letter-spacing:.02em}
 .ti-mp-rule:after{content:"";flex:1;height:0;border-top:1px solid var(--dsw-alias-border-l1,#e9e9e9)}
-.ti-mp-item{display:flex;align-items:center;gap:9px;width:100%;min-height:34px;padding:6px 8px;border:0;border-radius:8px;background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:13px;line-height:18px;text-align:left;cursor:pointer;box-sizing:border-box;transition:background-color 100ms ease,box-shadow 100ms ease}
+.ti-mp-item{display:flex;align-items:center;gap:9px;width:100%;min-height:${ITEM_HEIGHT}px;padding:6px 8px;border:0;border-radius:8px;background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:13px;line-height:18px;text-align:left;cursor:pointer;box-sizing:border-box;transition:background-color 100ms ease,box-shadow 100ms ease}
 .ti-mp-item:hover,.ti-mp-item[aria-selected=true]{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.06))}
 .ti-mp-item[data-highlighted=true]{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.08));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ti-accent,var(--dsw-alias-state-business-primary,#d97757)) 48%,transparent)}
 .ti-mp-item:focus-visible{outline:2px solid var(--ti-accent,var(--dsw-alias-state-business-primary,#d97757));outline-offset:-1px}
@@ -3865,8 +4069,11 @@ function EffortSlider({ effortState, disabled, locale, onPick }) {
     )
   );
 }
-function readUiSessionKey(ctx) {
-  const current = readService(ctx, "uiSession")?.current;
+function useStoreSubscription(store) {
+  return import_react7.default.useCallback((listener) => typeof store?.subscribe === "function" ? store.subscribe(listener) : () => {
+  }, [store]);
+}
+function readUiSessionKey(current) {
   if (typeof current?.getSnapshot === "function") return current.getSnapshot()?.key ?? null;
   return current?.value?.key ?? null;
 }
@@ -3893,6 +4100,135 @@ function createPickerPrefsStore(initial = DEFAULT_PICKER_PREFS) {
     }
   };
 }
+function indexModels(groups) {
+  const vendors = /* @__PURE__ */ new Set();
+  let total = 0;
+  const indexed = [];
+  for (const group of groups ?? []) {
+    if (!Array.isArray(group?.models) || !group.models.length) continue;
+    const items = group.models.map((model) => {
+      const brand = detectModelBrand(model.id, model.name, group.id);
+      vendors.add(brand);
+      const search = `${model.name ?? ""} ${model.id ?? ""} ${group.name ?? ""} ${group.id ?? ""} ${brand}`.toLowerCase();
+      return { model, brand, search, groupId: group.id, key: JSON.stringify([group.id, model.id]) };
+    });
+    total += items.length;
+    indexed.push({ id: group.id, name: group.name, items });
+  }
+  return { groups: indexed, total, vendors };
+}
+function filterModels(catalog, keyword, vendor, listboxId, showDescriptions) {
+  const options = [];
+  let groupCount = 0;
+  for (const group of catalog?.groups ?? []) {
+    const start = options.length;
+    for (const item of group.items) {
+      if (vendor !== "all" && item.brand !== vendor) continue;
+      if (keyword && !item.search.includes(keyword)) continue;
+      const index = options.length;
+      options.push({ item, index, optionId: `${listboxId}-opt-${index}` });
+    }
+    if (options.length > start) {
+      options[start].heading = group;
+      groupCount++;
+    }
+  }
+  if (groupCount === 1) options[0].heading = null;
+  if (options.length < VIRTUAL_THRESHOLD) return { options, virtualHeight: 0 };
+  let offset = 0;
+  for (const option of options) {
+    if (option.heading) {
+      option.headingTop = offset + (option.index === 0 ? 2 : 6);
+      offset = option.headingTop + 14 + 3 + ITEM_GAP;
+    }
+    option.top = offset;
+    option.height = showDescriptions && option.item.model.description ? DESCRIBED_HEIGHT : ITEM_HEIGHT;
+    offset += option.height + ITEM_GAP;
+  }
+  return { options, virtualHeight: offset - ITEM_GAP };
+}
+function firstVisibleIndex(options, scrollTop) {
+  let lo = 0;
+  let hi = options.length - 1;
+  while (lo < hi) {
+    const mid = lo + hi >>> 1;
+    const option = options[mid];
+    if (option.top + option.height < scrollTop) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+function visibleOptions(options, first, active) {
+  if (first === null) {
+    const row = options[active];
+    first = firstVisibleIndex(options, row.top + row.height - LIST_HEIGHT);
+  }
+  first = Math.min(first, options.length - 1);
+  const start = Math.max(0, first - OVERSCAN);
+  const end = first + Math.ceil(LIST_HEIGHT / ITEM_HEIGHT) + 1 + OVERSCAN;
+  const rows = options.slice(start, end);
+  if (active < start) rows.unshift(options[active]);
+  if (active >= end) rows.push(options[active]);
+  return rows;
+}
+var ModelOption = import_react7.default.memo(function ModelOption2({
+  item,
+  index,
+  optionId,
+  top,
+  height,
+  setSize,
+  selected,
+  highlighted,
+  disabled,
+  optionRefs,
+  setActiveIndex,
+  selectModel,
+  close,
+  locale,
+  showDescriptions
+}) {
+  const { model, brand, groupId } = item;
+  const label = formatPickerModelName(model.name || model.id, groupId);
+  const hasReasoning = Array.isArray(model?.reasoning?.efforts) && model.reasoning.efforts.length > 0;
+  return h4(
+    "button",
+    {
+      id: optionId,
+      ref: (el) => {
+        if (el) optionRefs.current.set(optionId, el);
+        else optionRefs.current.delete(optionId);
+      },
+      type: "button",
+      role: "option",
+      className: "ti-mp-item",
+      style: height ? { top, height } : void 0,
+      "aria-posinset": index + 1,
+      "aria-setsize": setSize,
+      tabIndex: height ? -1 : void 0,
+      disabled,
+      "aria-selected": selected,
+      "data-highlighted": highlighted ? "true" : void 0,
+      // Mounting or scrolling the list under a stationary cursor isn't a choice.
+      onMouseMove: highlighted ? void 0 : () => setActiveIndex(index),
+      onClick: () => selectModel(groupId, model, close)
+    },
+    h4(BrandIcon, { brand, size: 18 }),
+    h4(
+      "span",
+      { className: "ti-mp-item-copy" },
+      h4(
+        "span",
+        { className: "ti-mp-item-line" },
+        h4("span", { className: "ti-mp-item-name" }, label),
+        model.fast === true ? h4("span", { className: "ti-mp-item-tag" }, "Fast") : null,
+        hasReasoning ? h4("span", { className: "ti-mp-item-tag ti-mp-item-tag-reason" }, t(locale, "reasoningTag")) : null
+      ),
+      showDescriptions && model.description ? h4("span", { className: "ti-mp-item-desc" }, model.description) : null
+    ),
+    selected ? h4(Icon, { name: "check", size: 14, className: "ti-mp-item-check" }) : null
+  );
+});
 function ModelPicker({
   ctx,
   sessionId: propSessionId,
@@ -3909,37 +4245,40 @@ function ModelPicker({
   useManagedStyle("model-picker", pickerStyles);
   const locale = useUiLocale(ctx);
   const pickerPrefs = import_react7.default.useSyncExternalStore(
-    (listener) => typeof prefsStore?.subscribe === "function" ? prefsStore.subscribe(listener) : () => {
-    },
+    useStoreSubscription(prefsStore),
     () => prefsStore?.getSnapshot?.() ?? DEFAULT_PICKER_PREFS,
     () => prefsStore?.getSnapshot?.() ?? DEFAULT_PICKER_PREFS
   );
   const listboxId = import_react7.default.useId();
   const searchInputRef = import_react7.default.useRef(null);
+  const listRef = import_react7.default.useRef(null);
   const optionRefs = import_react7.default.useRef(/* @__PURE__ */ new Map());
   const [query, setQuery] = import_react7.default.useState("");
   const [vendorFilter, setVendorFilter] = import_react7.default.useState("all");
   const [menuOpen, setMenuOpen] = import_react7.default.useState(false);
-  const [activeIndex, setActiveIndex] = import_react7.default.useState(0);
+  const [activeIndex, setActiveIndex] = import_react7.default.useState(null);
+  const [firstVisible, setFirstVisible] = import_react7.default.useState(null);
+  const sessionSource = readService(ctx, "uiSession")?.current;
   const uiSessionKey = import_react7.default.useSyncExternalStore(
-    (listener) => {
-      const current2 = readService(ctx, "uiSession")?.current;
-      return typeof current2?.subscribe === "function" ? current2.subscribe(listener) : () => {
-      };
-    },
-    () => readUiSessionKey(ctx),
-    () => readUiSessionKey(ctx)
+    useStoreSubscription(sessionSource),
+    () => readUiSessionKey(sessionSource),
+    () => readUiSessionKey(sessionSource)
   );
   const sessionId = propSessionId ?? propSessionKey ?? uiSessionKey;
   const modelDirs = propModelDirs ?? readService(ctx, "modelDirectories");
   const fallbackDir = !propDirectory?.subscribe && !propDirectory?.store && sessionId ? modelDirs?.directoryFor?.(sessionId) : null;
   const store = typeof propDirectory?.subscribe === "function" ? propDirectory : propDirectory?.store ?? fallbackDir?.store ?? null;
-  const loadFn = propLoad ?? (fallbackDir?.load ? () => fallbackDir.load() : propDirectory?.load ? () => propDirectory.load() : void 0);
-  const selectFn = propSelect ?? (fallbackDir?.select ? (s) => fallbackDir.select(s) : propDirectory?.select ? (s) => propDirectory.select(s) : void 0);
+  const loadFn = import_react7.default.useMemo(
+    () => propLoad ?? (fallbackDir?.load ? () => fallbackDir.load() : propDirectory?.load ? () => propDirectory.load() : void 0),
+    [propLoad, fallbackDir, propDirectory]
+  );
+  const selectFn = import_react7.default.useMemo(
+    () => propSelect ?? (fallbackDir?.select ? (s) => fallbackDir.select(s) : propDirectory?.select ? (s) => propDirectory.select(s) : void 0),
+    [propSelect, fallbackDir, propDirectory]
+  );
   const isDisabled = Boolean(propDisabled || locked || available === false);
   const snapshot = import_react7.default.useSyncExternalStore(
-    (listener) => typeof store?.subscribe === "function" ? store.subscribe(listener) : () => {
-    },
+    useStoreSubscription(store),
     () => store?.getSnapshot?.() ?? null,
     () => store?.getSnapshot?.() ?? null
   );
@@ -3949,64 +4288,50 @@ function ModelPicker({
       });
     }
   }, [loadFn, snapshot?.status]);
-  const groups = (snapshot?.groups ?? []).filter((group) => Array.isArray(group?.models) && group.models.length > 0);
-  const totalModels = groups.reduce((sum, group) => sum + group.models.length, 0);
-  const showSearch = totalModels > 4 || query.trim().length > 0;
   const current = snapshot?.current ?? null;
-  const activeGroup = current ? groups.find((group) => group.id === current.provider) : null;
-  const activeModel = current ? activeGroup?.models?.find((model) => model.id === current.model) : null;
+  const activeModel = import_react7.default.useMemo(() => {
+    if (!current) return null;
+    const group = snapshot.groups?.find((group2) => group2?.id === current.provider);
+    return group?.models?.find((model) => model.id === current.model);
+  }, [snapshot?.groups, current?.provider, current?.model]);
   const activeBrand = detectModelBrand(activeModel?.id ?? current?.model, activeModel?.name, current?.provider);
   const rawName = activeModel?.name ?? current?.model ?? (snapshot?.status === "loading" ? t(locale, "loadingModels") : t(locale, "selectModel"));
   const displayName = formatPickerModelName(rawName, current?.provider) || t(locale, "selectModel");
-  const effortState = resolveEffortState(snapshot, locale);
+  const effortState = import_react7.default.useMemo(() => resolveEffortState(snapshot, locale), [snapshot, locale]);
   const effortAccent = resolveEffortAccent(effortState);
-  const vendorCounts = /* @__PURE__ */ new Map();
-  for (const group of groups) {
-    for (const model of group.models) {
-      const brand = detectModelBrand(model.id, model.name, group.id);
-      vendorCounts.set(brand, (vendorCounts.get(brand) ?? 0) + 1);
-    }
-  }
-  const vendorPills = [...vendorCounts.entries()].map(([brand, count]) => ({
-    id: brand,
-    label: VENDOR_LABELS[brand] ?? brand,
-    count
-  }));
-  const showVendorPills = pickerPrefs.showVendorPills !== false && vendorPills.length >= 2;
+  const catalog = import_react7.default.useMemo(() => menuOpen ? indexModels(snapshot?.groups) : null, [menuOpen, snapshot?.groups]);
+  const keyword = query.trim().toLowerCase();
+  const showSearch = catalog?.total > 4 || keyword.length > 0;
+  const showVendorPills = pickerPrefs.showVendorPills !== false && catalog?.vendors.size >= 2;
   const showDescriptions = pickerPrefs.showDescriptions !== false;
   const popupSurface = pickerPrefs.surface === "frosted" ? "frosted" : "solid";
-  const activeVendorFilter = !showVendorPills || vendorFilter === "all" || vendorCounts.has(vendorFilter) ? showVendorPills ? vendorFilter : "all" : "all";
-  const keyword = query.trim().toLowerCase();
-  const filteredGroups = groups.map((group) => {
-    const models = group.models.filter((model) => {
-      const brand = detectModelBrand(model.id, model.name, group.id);
-      if (activeVendorFilter !== "all" && brand !== activeVendorFilter) return false;
-      if (!keyword) return true;
-      const haystack = `${model.name ?? ""} ${model.id ?? ""} ${group.name ?? ""} ${group.id ?? ""} ${brand}`.toLowerCase();
-      return haystack.includes(keyword);
-    });
-    return { ...group, models };
-  }).filter((group) => group.models.length > 0);
-  const flatOptions = [];
-  const optionIndexByKey = /* @__PURE__ */ new Map();
-  for (const group of filteredGroups) {
-    for (const model of group.models) {
-      const key = `${group.id}:${model.id}`;
-      const idx = flatOptions.length;
-      const optionId = `${listboxId}-opt-${idx}`;
-      const selected = current?.provider === group.id && current?.model === model.id;
-      flatOptions.push({ key, groupId: group.id, model, optionId, selected });
-      optionIndexByKey.set(key, idx);
-    }
-  }
-  const highlightedIndex = flatOptions.length === 0 ? -1 : Math.max(0, Math.min(flatOptions.length - 1, activeIndex));
+  const activeVendorFilter = showVendorPills && catalog.vendors.has(vendorFilter) ? vendorFilter : "all";
+  const { options: flatOptions, virtualHeight } = import_react7.default.useMemo(
+    () => filterModels(catalog, keyword, activeVendorFilter, listboxId, showDescriptions),
+    [catalog, keyword, activeVendorFilter, listboxId, showDescriptions]
+  );
+  const selectedIndex = import_react7.default.useMemo(() => flatOptions.findIndex(
+    ({ item }) => item.groupId === current?.provider && item.model.id === current?.model
+  ), [flatOptions, current?.provider, current?.model]);
+  const highlightedIndex = flatOptions.length === 0 ? -1 : Math.max(0, Math.min(flatOptions.length - 1, activeIndex ?? selectedIndex));
   const highlightedOption = highlightedIndex >= 0 ? flatOptions[highlightedIndex] : null;
   const scrollOptionIntoView = (idx) => {
     const option = flatOptions[idx];
     if (!option) return;
-    optionRefs.current.get(option.optionId)?.scrollIntoView?.({ block: "nearest" });
+    const list = listRef.current;
+    if (!list) return;
+    if (!virtualHeight) {
+      if (!idx) list.scrollTop = 0;
+      else optionRefs.current.get(option.optionId)?.scrollIntoView?.({ block: "nearest" });
+      return;
+    }
+    const top = idx === 0 ? 0 : option.top;
+    const bottom = option.top + option.height + 2 * LIST_PADDING;
+    if (list.scrollTop > top) list.scrollTop = top;
+    else if (list.scrollTop + list.clientHeight < bottom) list.scrollTop = bottom - list.clientHeight;
+    setFirstVisible(firstVisibleIndex(flatOptions, list.scrollTop));
   };
-  const selectModel = (provider, model, close) => {
+  const selectModel = import_react7.default.useCallback((provider, model, close) => {
     if (isDisabled) return;
     const defaultEffort = model?.reasoning?.defaultEffort;
     Promise.resolve(selectFn?.({
@@ -4015,34 +4340,34 @@ function ModelPicker({
       ...defaultEffort === void 0 ? {} : { reasoningEffort: defaultEffort }
     })).catch(() => {
     });
+    setMenuOpen(false);
     setQuery("");
     setVendorFilter("all");
     close?.();
-  };
+  }, [isDisabled, selectFn]);
   const handleModelOpenChange = (open) => {
     setMenuOpen(open);
-    if (open) {
-      const selectedIdx = flatOptions.findIndex((item) => item.selected);
-      const initialIdx = selectedIdx >= 0 ? selectedIdx : 0;
-      setActiveIndex(initialIdx);
-      const focusTarget = () => {
-        if (searchInputRef.current && !isDisabled) {
-          searchInputRef.current.focus?.({ preventScroll: true });
-        } else if (flatOptions[initialIdx]) {
-          optionRefs.current.get(flatOptions[initialIdx].optionId)?.focus?.({ preventScroll: true });
-        }
-        scrollOptionIntoView(initialIdx);
-      };
-      if (typeof requestAnimationFrame === "function") {
-        requestAnimationFrame(focusTarget);
-      } else {
-        focusTarget();
-      }
-    } else {
+    setActiveIndex(null);
+    setFirstVisible(null);
+    if (!open) {
       setQuery("");
       setVendorFilter("all");
     }
   };
+  const resetListPosition = () => {
+    setActiveIndex(0);
+    setFirstVisible(0);
+    if (listRef.current) listRef.current.scrollTop = 0;
+  };
+  const readyToFocus = menuOpen && !isDisabled && catalog.total > 0;
+  import_react7.default.useLayoutEffect(() => {
+    if (!readyToFocus) return;
+    const initial = optionRefs.current.get(highlightedOption?.optionId);
+    (searchInputRef.current ?? initial)?.focus?.({ preventScroll: true });
+  }, [readyToFocus]);
+  import_react7.default.useLayoutEffect(() => {
+    if (readyToFocus) scrollOptionIntoView(highlightedIndex);
+  }, [readyToFocus, flatOptions]);
   const handleMenuKeyDown = (event, close) => {
     if (isDisabled || !flatOptions.length) return;
     const key = event.key;
@@ -4073,7 +4398,7 @@ function ModelPicker({
     if (key === "Enter" && highlightedOption) {
       event.preventDefault?.();
       event.stopPropagation?.();
-      selectModel(highlightedOption.groupId, highlightedOption.model, close);
+      selectModel(highlightedOption.item.groupId, highlightedOption.item.model, close);
     }
   };
   const pickEffort = (idx) => {
@@ -4090,6 +4415,43 @@ function ModelPicker({
   const disabledReason = available === false ? t(locale, "modelUnavailable") : locked ? t(locale, "modelLocked") : void 0;
   const activeEffortLabel = formatEffortLabel(effortState.activeEffort, locale);
   const showHeader = showSearch || showVendorPills;
+  const renderOptions = (close) => {
+    if (!flatOptions.length) {
+      return h4("div", { className: "ti-mp-empty" }, t(locale, catalog.total ? "noMatchingModels" : snapshot?.status === "loading" ? "loadingModels" : "noAvailableModels"));
+    }
+    const visible = virtualHeight ? visibleOptions(flatOptions, firstVisible, highlightedIndex) : flatOptions;
+    const rows = [];
+    for (const option of visible) {
+      const { heading: heading2, item, index, optionId, top, height } = option;
+      if (heading2) {
+        rows.push(h4("div", {
+          key: "g:" + heading2.id,
+          className: "ti-mp-rule",
+          role: "presentation",
+          style: virtualHeight ? { top: option.headingTop } : void 0
+        }, h4("span", { className: "ti-mp-rule-name" }, heading2.name || heading2.id)));
+      }
+      rows.push(h4(ModelOption, {
+        key: item.key,
+        item,
+        index,
+        optionId,
+        top,
+        height,
+        setSize: flatOptions.length,
+        selected: index === selectedIndex,
+        highlighted: index === highlightedIndex,
+        disabled: isDisabled,
+        optionRefs,
+        setActiveIndex,
+        selectModel,
+        close,
+        locale,
+        showDescriptions
+      }));
+    }
+    return virtualHeight ? h4("div", { className: "ti-mp-window", role: "presentation", style: { height: virtualHeight } }, rows) : rows;
+  };
   return h4(
     "span",
     { className: "ti-mp-seat", "data-ti-enhanced-model-picker": "true" },
@@ -4105,7 +4467,7 @@ function ModelPicker({
         h4("span", { key: "label", className: "ti-mp-label" }, displayName),
         h4(import_dsh_client_ui_primitives.IconChevronDownOutlineRegular, { key: "chev", className: "ti-mp-chev", "aria-hidden": true })
       ]
-    }, (close) => h4(
+    }, (close) => menuOpen && h4(
       "div",
       {
         className: "ti-mp-menu",
@@ -4132,7 +4494,7 @@ function ModelPicker({
             disabled: isDisabled,
             onChange: (event) => {
               setQuery(event.target.value);
-              setActiveIndex(0);
+              resetListPosition();
             }
           }),
           query ? h4("button", {
@@ -4141,7 +4503,7 @@ function ModelPicker({
             "aria-label": t(locale, "clearSearchAria"),
             onClick: () => {
               setQuery("");
-              setActiveIndex(0);
+              resetListPosition();
               searchInputRef.current?.focus?.({ preventScroll: true });
             }
           }, h4(Icon, { name: "x", size: 12 })) : null
@@ -4155,83 +4517,34 @@ function ModelPicker({
             "aria-pressed": activeVendorFilter === "all",
             onClick: () => {
               setVendorFilter("all");
-              setActiveIndex(0);
+              resetListPosition();
             }
           }, t(locale, "allVendors")),
-          ...vendorPills.map((pill) => h4(
+          ...Array.from(catalog.vendors, (brand) => h4(
             "button",
             {
-              key: pill.id,
+              key: brand,
               type: "button",
               className: "ti-mp-pill",
-              "aria-pressed": activeVendorFilter === pill.id,
+              "aria-pressed": activeVendorFilter === brand,
               onClick: () => {
-                setVendorFilter(pill.id);
-                setActiveIndex(0);
+                setVendorFilter(brand);
+                resetListPosition();
               }
             },
-            h4(BrandIcon, { brand: pill.id, size: 12 }),
-            pill.label
+            h4(BrandIcon, { brand, size: 12 }),
+            VENDOR_LABELS[brand] ?? brand
           ))
         )
       ),
-      h4(
-        "div",
-        { id: listboxId, className: "ti-mp-list", role: "listbox", "aria-label": t(locale, "modelListAria") },
-        !filteredGroups.length ? h4("div", { className: "ti-mp-empty" }, groups.length ? t(locale, "noMatchingModels") : t(locale, "noAvailableModels")) : filteredGroups.flatMap((group) => [
-          filteredGroups.length > 1 ? h4(
-            "div",
-            { key: "g:" + group.id, className: "ti-mp-rule", role: "presentation" },
-            h4("span", { className: "ti-mp-rule-name" }, group.name || group.id)
-          ) : null,
-          ...group.models.map((model) => {
-            const key = `${group.id}:${model.id}`;
-            const flatIdx = optionIndexByKey.get(key) ?? -1;
-            const option = flatIdx >= 0 ? flatOptions[flatIdx] : null;
-            const selected = Boolean(option?.selected);
-            const highlighted = flatIdx === highlightedIndex;
-            const brand = detectModelBrand(model.id, model.name, group.id);
-            const label = formatPickerModelName(model.name || model.id, group.id);
-            const hasReasoning = Array.isArray(model?.reasoning?.efforts) && model.reasoning.efforts.length > 0;
-            return h4(
-              "button",
-              {
-                key,
-                id: option?.optionId,
-                ref: (el) => {
-                  if (!option) return;
-                  if (el) optionRefs.current.set(option.optionId, el);
-                  else optionRefs.current.delete(option.optionId);
-                },
-                type: "button",
-                role: "option",
-                className: "ti-mp-item",
-                disabled: isDisabled,
-                "aria-selected": selected,
-                "data-highlighted": highlighted ? "true" : void 0,
-                onMouseEnter: () => {
-                  if (flatIdx >= 0) setActiveIndex(flatIdx);
-                },
-                onClick: () => selectModel(group.id, model, close)
-              },
-              h4(BrandIcon, { brand, size: 18 }),
-              h4(
-                "span",
-                { className: "ti-mp-item-copy" },
-                h4(
-                  "span",
-                  { className: "ti-mp-item-line" },
-                  h4("span", { className: "ti-mp-item-name" }, label),
-                  model.fast === true ? h4("span", { className: "ti-mp-item-tag" }, "Fast") : null,
-                  hasReasoning ? h4("span", { className: "ti-mp-item-tag ti-mp-item-tag-reason" }, t(locale, "reasoningTag")) : null
-                ),
-                showDescriptions && model.description ? h4("span", { className: "ti-mp-item-desc" }, model.description) : null
-              ),
-              selected ? h4(Icon, { name: "check", size: 14, className: "ti-mp-item-check" }) : null
-            );
-          })
-        ].filter(Boolean))
-      ),
+      h4("div", {
+        ref: listRef,
+        id: listboxId,
+        className: "ti-mp-list",
+        role: "listbox",
+        "aria-label": t(locale, "modelListAria"),
+        onScroll: virtualHeight ? (event) => setFirstVisible(firstVisibleIndex(flatOptions, event.currentTarget.scrollTop)) : void 0
+      }, renderOptions(close)),
       h4(
         "div",
         { className: "ti-mp-foot" },
@@ -4500,19 +4813,13 @@ function isDarkThemeActive() {
     document.body?.hasAttribute?.("data-ds-dark-theme") || document.documentElement?.hasAttribute?.("data-ds-dark-theme")
   );
 }
-function useDarkTheme() {
-  return import_react8.default.useSyncExternalStore(
-    (listener) => {
-      if (typeof document === "undefined" || typeof MutationObserver !== "function") return () => {
-      };
-      const obs = new MutationObserver(() => listener());
-      if (document.body) obs.observe(document.body, { attributes: true, attributeFilter: ["data-ds-dark-theme"] });
-      if (document.documentElement) obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-ds-dark-theme"] });
-      return () => obs.disconnect();
-    },
-    isDarkThemeActive,
-    isDarkThemeActive
-  );
+function subscribeDarkTheme(listener) {
+  if (typeof document === "undefined" || typeof MutationObserver !== "function") return () => {
+  };
+  const obs = new MutationObserver(() => listener());
+  if (document.body) obs.observe(document.body, { attributes: true, attributeFilter: ["data-ds-dark-theme"] });
+  if (document.documentElement) obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-ds-dark-theme"] });
+  return () => obs.disconnect();
 }
 var localFontDetectCache = /* @__PURE__ */ new Map();
 function checkLocalFontInstalled(fontName) {
@@ -4550,10 +4857,10 @@ function mountSettings(ctx) {
   function Panel({ scope, view, ctx: panelCtx }) {
     useManagedStyle("settings", sheet);
     const locale = useUiLocale(panelCtx);
-    const dark = useDarkTheme();
+    const dark = import_react8.default.useSyncExternalStore(subscribeDarkTheme, isDarkThemeActive, isDarkThemeActive);
     const isZh = locale !== "en";
     const snapshot = import_react8.default.useSyncExternalStore(
-      (fn) => scope.subscribe(fn),
+      import_react8.default.useCallback((fn) => scope.subscribe(fn), [scope]),
       () => scope.getSnapshot(),
       () => scope.getSnapshot()
     );
