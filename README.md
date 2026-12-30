@@ -2,9 +2,11 @@
 
 中文 | [English](./README.en.md)
 
+[![npm 版本](https://img.shields.io/npm/v/dsh-theme-integration)](https://www.npmjs.com/package/dsh-theme-integration)
+
 为 DeepSeek Harness（DSH）自定义主题、字体和背景，并增强模型选择与历史消息操作。外观设置实时生效。
 
-[安装](#安装) · [模型选择器](#4-命令式模型选择器与推理等级滑块) · [历史消息操作](#5-历史消息编辑与轮次操作)
+[安装](#安装) · [更新与迁移](#更新与迁移) · [离线安装](#离线安装) · [模型选择器](#4-命令式模型选择器与推理等级滑块) · [历史消息操作](#5-历史消息编辑与轮次操作)
 
 安装后打开 **设置 → 主题集成**。可以先选一个品牌和背景，在设置页预览中文、西文和代码字体，再按需要启用增强模型选择器与历史消息操作。
 
@@ -37,26 +39,57 @@
 
 ## 安装
 
-环境要求：**Node.js >= 24.9**。
+需要 **Node.js 24.9 或更高版本**。
 
-### 方式一：通过 GitHub Release 预构建包安装（推荐）
+### 通过 npm 安装（推荐）
 
-1. 从 [最新 GitHub Release](https://github.com/qinvnb/dsh-theme-integration/releases/latest) 的 **Assets** 下载 `dsh-theme-integration-<version>.tgz`。
-2. 打开 DSH **设置 → 插件 → 添加插件**，填写下载包的本机绝对路径并安装。
+在 DSH 的 **插件 → 添加插件** 中输入 [`dsh-theme-integration`](https://www.npmjs.com/package/dsh-theme-integration)，安装并启用。启用后打开 **设置 → 主题集成** 或插件详情页即可调整外观，修改实时生效。
+
+如果使用命令行，请按运行环境选择下面的一条命令。
+
+**桌面端**
+
+先启动一次桌面应用以初始化配置。请使用桌面版自带的 `dsh` 命令，可在应用菜单的「管理 dsh 命令…」中安装或修复。执行命令前完全退出应用，完成后重新打开。
+
+```sh
+dsh plugin --profile desktop add dsh-theme-integration
+```
+
+**Web 端**
+
+```sh
+dsh plugin --profile web add dsh-theme-integration
+```
+
+### 更新与迁移
+
+在原来的安装环境中运行对应的 `@latest` 命令，即可更新到 npm 最新版。如果之前通过本地 `.tgz` 安装，这条命令也会将安装来源切换到 npm，无需先卸载。确认 DSH 显示新版本且插件可用前，请保留旧安装包。
+
+**桌面端**（先完全退出应用）
+
+```sh
+dsh plugin --profile desktop add dsh-theme-integration@latest
+```
+
+**Web 端**
+
+```sh
+dsh plugin --profile web add dsh-theme-integration@latest
+```
+
+### 离线安装
+
+从 [最新 GitHub Release](https://github.com/qinvnb/dsh-theme-integration/releases/latest) 的 **Assets** 下载 `dsh-theme-integration-<version>.tgz`，将文件放到目标机器的固定位置。在 **插件 → 添加插件** 中输入文件的绝对路径，安装后保留该文件。
+
+Web 端也可使用命令行，将示例路径替换为实际文件的绝对路径。
 
 ```sh
 dsh plugin --profile web add "/absolute/path/to/dsh-theme-integration-<version>.tgz"
 ```
 
-通过 CLI 安装时，将示例路径替换为下载包的本机绝对路径。
+### 从源码安装
 
-### 方式二：通过 DSH 插件市场或 GitHub 仓库安装
-
-```sh
-dsh plugin --profile web add github:qinvnb/dsh-theme-integration
-```
-
-安装启用后，在 DSH 中打开 **设置 → 主题集成**（英文界面为 **Settings → Theme Integration**）或插件详情页即可配置，全部选项实时生效。
+如需从 GitHub 安装源码，请在 Web 端运行 `dsh plugin --profile web add github:qinvnb/dsh-theme-integration`。
 
 ## 数据存储与边界
 

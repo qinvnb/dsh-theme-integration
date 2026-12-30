@@ -2,9 +2,11 @@
 
 [中文](./README.md) | English
 
+[![npm version](https://img.shields.io/npm/v/dsh-theme-integration)](https://www.npmjs.com/package/dsh-theme-integration)
+
 Customize the theme, fonts, and background in DeepSeek Harness (DSH), and add a keyboard-driven model picker and actions for past messages. Appearance settings apply immediately.
 
-[Install](#installation) · [Model picker](#4-command-style-model-picker--reasoning-effort-slider) · [Turn actions](#5-historical-message-editing--turn-actions)
+[Install](#installation) · [Updates and migration](#updates-and-migration) · [Offline installation](#offline-installation) · [Model picker](#4-command-style-model-picker--reasoning-effort-slider) · [Turn actions](#5-historical-message-editing--turn-actions)
 
 After installing, open **Settings → Theme Integration**. Try a brand preset and background, preview your CJK, Latin, and code fonts, then enable the model picker and turn actions as needed.
 
@@ -37,26 +39,57 @@ After installing, open **Settings → Theme Integration**. Try a brand preset an
 
 ## Installation
 
-Requires **Node.js >= 24.9**.
+Requires **Node.js 24.9 or later**.
 
-### Option 1: Install from GitHub Release tarball (recommended)
+### Install from npm (recommended)
 
-1. Download `dsh-theme-integration-<version>.tgz` from **Assets** on the [latest GitHub release](https://github.com/qinvnb/dsh-theme-integration/releases/latest).
-2. In DSH, open **Settings → Plugins → Add plugin** and enter the absolute path to the downloaded file.
+In DSH, open **Plugins → Add plugin**, enter [`dsh-theme-integration`](https://www.npmjs.com/package/dsh-theme-integration), then install and enable the plugin. Open **Settings → Theme Integration** or the plugin details page to customize the appearance. Changes take effect immediately.
+
+If you prefer the command line, choose the command for your environment.
+
+**Desktop**
+
+Launch the app once to initialize its profile. Use the `dsh` command bundled with Desktop. You can install or repair it from **Manage dsh Command…** in the app menu. Quit the app completely before running the command, then reopen it.
+
+```sh
+dsh plugin --profile desktop add dsh-theme-integration
+```
+
+**Web**
+
+```sh
+dsh plugin --profile web add dsh-theme-integration
+```
+
+### Updates and migration
+
+Run the `@latest` command for the profile where you installed the plugin. This updates it to the latest npm release. If you installed a local `.tgz`, the same command switches the plugin to npm without an uninstall. Keep the old file until you verify the new version in DSH’s plugin list.
+
+**Desktop** (quit the app first)
+
+```sh
+dsh plugin --profile desktop add dsh-theme-integration@latest
+```
+
+**Web**
+
+```sh
+dsh plugin --profile web add dsh-theme-integration@latest
+```
+
+### Offline installation
+
+Download `dsh-theme-integration-<version>.tgz` from **Assets** on the [latest GitHub release](https://github.com/qinvnb/dsh-theme-integration/releases/latest). Save it in a permanent location on the target machine. Enter its absolute path in **Plugins → Add plugin** and keep the file in place after installation.
+
+For Web, you can also use the CLI. Replace the example path with the absolute path to the downloaded file.
 
 ```sh
 dsh plugin --profile web add "/absolute/path/to/dsh-theme-integration-<version>.tgz"
 ```
 
-For CLI installation, replace the example path with the absolute path to your download.
+### Install from source
 
-### Option 2: Install from GitHub source
-
-```sh
-dsh plugin --profile web add github:qinvnb/dsh-theme-integration
-```
-
-Open **Settings → Theme Integration** (or the plugin's configuration panel) to customize appearance live.
+For a Web installation from GitHub, run `dsh plugin --profile web add github:qinvnb/dsh-theme-integration`.
 
 ## Data & Privacy
 
